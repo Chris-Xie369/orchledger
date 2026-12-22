@@ -79,6 +79,11 @@ for line in sys.stdin:
         send(id=key, result={"userAgent": "fixture"})
     elif method in ("thread/start", "thread/resume"):
         thread = params.get("threadId") or str(uuid.uuid4())
+        if method == "thread/resume" and fault in ("archived", "other-archived"):
+            name = thread if fault == "archived" else str(uuid.uuid4())
+            reason = f"session {name} is archived. Run `codex unarchive {name}` to unarchive it first."
+            send(id=key, error={"code": -32600, "message": reason})
+            continue
         if method == "thread/resume" and fault in ("missing", "auth"):
             reason = "no rollout found for thread id " + thread if fault == "missing" else "login required"
             send(id=key, error={"code": -32600, "message": reason})
@@ -504,6 +509,20 @@ def test_rotation_cannot_bypass_a_failed_resume(client, fault):
     cli.fault = fault
     cli(*READ, *options, code=1)
     assert len(calls("thread/start")) == 1 and len(calls("turn/start")) == 2
+
+
+def test_archive_is_distinct_from_missing_and_keeps_the_previous_binding(client):
+    cli, calls, _ = client
+    first = cli(*READ)
+    for fault in ("archived", "other-archived"):
+        cli.fault = fault
+        error = cli(*READ, "--compact-after", "1", code=1)["message"]
+        assert ("archived" in error) == (fault == "archived")
+        assert first["thread_id"] not in error
+        assert len(calls("turn/start")) == len(calls("thread/start")) == 1
+        assert not calls("thread/unarchive")
+    cli.fault = ""
+    assert cli(*READ)["thread_id"] == first["thread_id"]
 
 
 def test_compacted_review_keeps_latest_verification_without_resending_logs(client):

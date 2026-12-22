@@ -81,9 +81,15 @@ class Codex:
                 continue
             if "error" in message:
                 error = message["error"]
-                if (method == "thread/resume" and error.get("code") == -32600
-                        and error.get("message") == "no rollout found for thread id " + params["threadId"]):
-                    raise MissingThread("Codex history unavailable.")
+                if method == "thread/resume" and error.get("code") == -32600:
+                    thread = params["threadId"]
+                    if error.get("message") == "no rollout found for thread id " + thread:
+                        raise MissingThread("Codex history unavailable.")
+                    if error.get("message") == (f"session {thread} is archived. "
+                                                 f"Run `codex unarchive {thread}` to unarchive it first."):
+                        # An intentional archive is not proof that history is missing.
+                        raise ledger.LedgerError("Codex role session is archived. Check the original role "
+                                                 "in usage --details before restoring it or requesting --fresh.")
                 raise ledger.LedgerError("Codex rejected {} ({}).".format(method, error.get("code")))
             return message["result"]
 
