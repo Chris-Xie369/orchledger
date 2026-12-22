@@ -39,9 +39,57 @@ def _build_role_overrides(
     return overrides
 
 
-def _print_json(data: Dict[str, Any]) -> None:
-    sys.stdout.write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+def _print_json(data: Dict[str, Any], *, compact: bool = False) -> None:
+    sys.stdout.write(json.dumps(data, indent=None if compact else 2, ensure_ascii=False) + "\n")
     sys.stdout.flush()
+
+
+def _brief_evidence(record: Dict[str, Any]) -> Dict[str, Any]:
+    keys = (
+        "evidence_id", "passed", "adhoc", "exit_code", "expected_exit_code",
+        "fingerprint_version", "error",
+    )
+    return {key: record[key] for key in keys if key in record}
+
+
+def _brief_audit(audit: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "ok": audit["ok"],
+        "integrity_mode": audit["integrity_mode"],
+        "checked_count": len(audit["checked_files"]),
+    }
+
+
+def _print_run(args: argparse.Namespace, state: Dict[str, Any]) -> None:
+    """Project the response only. The ledger and its verification records stay intact."""
+    if not args.brief or state["phase"] == "HALTED" or state["circuit_breaker"].get("tripped"):
+        _print_json(state)
+        return
+    keys = [
+        "run_id", "active_mode", "phase", "plan_path", "planned_sha256",
+        "resume_phase", "milestone_id", "evidence_scope",
+    ]
+    if args.command in ("init", "status"):
+        keys.extend(("model_config", "integrity_mode"))
+    if args.command in ("replan", "status"):
+        keys.extend(("counters", "limits"))
+    summary = {key: state[key] for key in keys if state.get(key) is not None}
+    if args.command == "scope":
+        summary["allowed_count"] = len(state["allowed_write_paths"])
+        summary["locked_count"] = len(state["locked_tests"])
+    if args.command == "delegate":
+        summary["delegate_count"] = len(state.get("delegate_sessions", []))
+    if state["phase"] == "REPLAN_REQUIRED" and state["escalation_history"]:
+        summary["last_escalation"] = state["escalation_history"][-1]
+    # Replanning can leave the old execution in the ledger until the next freeze.
+    if state["phase"] not in ("PLANNING", "REPLAN_REQUIRED"):
+        if (state.get("execution") or {}).get("id"):
+            summary["execution_id"] = state["execution"]["id"]
+        if state.get("latest_verification"):
+            summary["latest_verification"] = _brief_evidence(state["latest_verification"])
+        if state.get("integration_review"):
+            summary["integration_review"] = state["integration_review"]
+    _print_json(summary, compact=True)
 
 
 def _require_ledger(workspace: str, run_id: Optional[str] = None) -> ledger.RunLedger:
@@ -212,6 +260,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_tw.add_argument("--modified-file", action="append", default=[], dest="modified_files")
     p_tw.add_argument("--next-milestone", default=None)
 
+    for command in (p_init, p_status, p_scope, p_delegate, p_phase, p_replan, p_ver, p_audit, p_close):
+        command.add_argument("--brief", action="store_true", help="Summarize successful JSON output")
+
     return parser
 
 
@@ -246,7 +297,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                     "executor": resolved_cfg["executor"],
                 },
             )
-            _print_json(run_ledger.load())
+            _print_run(args, run_ledger.load())
             return 0
 
         if args.command == "config":
@@ -292,7 +343,13 @@ def main(argv: Optional[List[str]] = None) -> int:
 
         if args.command == "status":
             run_ledger = _require_ledger(ws, args.run_id)
-            _print_json(dict(run_ledger.get_diagnostic_report(), build=build_info()))
+            if args.brief:
+                state = run_ledger.load()
+                if state["phase"] not in ledger.TERMINAL_PHASES:
+                    _print_run(args, state)
+                    return 0
+            # Preserve historical evidence scope and the full halted-run diagnosis.
+            _print_run(args, dict(run_ledger.get_diagnostic_report(), build=build_info()))
             return 0
 
         if args.command == "scope":
@@ -303,24 +360,24 @@ def main(argv: Optional[List[str]] = None) -> int:
                 locked_tests=args.locked_tests,
                 negative_constraints=args.negative_constraints,
             )
-            _print_json(state)
+            _print_run(args, state)
             return 0
 
         if args.command == "delegate":
             run_ledger = _require_ledger(ws)
-            _print_json(run_ledger.set_session("{}:{}".format(args.host, args.session), delegate=True))
+            _print_run(args, run_ledger.set_session("{}:{}".format(args.host, args.session), delegate=True))
             return 0
 
         if args.command == "phase":
             run_ledger = _require_ledger(ws, args.run_id)
             state = run_ledger.transition_phase(args.to, reason=args.reason)
-            _print_json(state)
+            _print_run(args, state)
             return 0
 
         if args.command == "replan":
             run_ledger = _require_ledger(ws, args.run_id)
             state = run_ledger.trigger_replan(args.trigger, reason=args.reason)
-            _print_json(state)
+            _print_run(args, state)
             return 2 if state["phase"] == "HALTED" else 0
 
         if args.command == "record-result":
@@ -341,13 +398,23 @@ def main(argv: Optional[List[str]] = None) -> int:
                 raise ledger.LedgerError("Missing verification command after 'verify --'.")
             run_ledger = _require_ledger(ws, args.run_id)
             code, report = run_ledger.verify(cmd_parts, timeout=args.timeout, adhoc=args.adhoc)
-            _print_json(report)
+            if args.brief and code == 0:
+                evidence = _brief_evidence(report["evidence"])
+                if report["evidence"].get("integration_review"):
+                    evidence["integration_review"] = report["evidence"]["integration_review"]
+                _print_json({
+                    "ok": report["ok"], "phase": report["phase"], "run_id": run_ledger.run_id,
+                    "audit": _brief_audit(report["audit"]), "evidence": evidence,
+                }, compact=True)
+            else:
+                _print_json(report)
             return code
 
         if args.command == "audit-tests":
             run_ledger = _require_ledger(ws, args.run_id)
             audit = run_ledger.audit_locked_tests()
-            _print_json(audit)
+            brief = args.brief and audit["ok"]
+            _print_json(_brief_audit(audit) if brief else audit, compact=brief)
             return 0 if audit["ok"] else 3
 
         if args.command == "close":
@@ -360,7 +427,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             state = run_ledger.close_run(
                 status=args.status, reason=args.reason, clear_active=clear_active
             )
-            _print_json(state)
+            _print_run(args, state)
             return 0
 
         if args.command == "unhalt":

@@ -352,7 +352,10 @@ class RunLedger:
     def _capture_baselines(self, paths: List[str]) -> None:
         if paths:
             try:
-                evidence.capture_baselines(self.workspace_root, self.run_dir, paths, preserve=True)
+                evidence.capture_baselines(
+                    self.workspace_root, self.run_dir, paths, preserve=True,
+                    previously_locked=self.load()["locked_tests"] if self.state_path.exists() else [],
+                )
             except (OSError, ValueError) as exc:
                 raise LedgerError("Could not snapshot locked tests: {}".format(exc)) from exc
 
@@ -1020,6 +1023,16 @@ class RunLedger:
                 self.workspace_root, assignments, shared_base=shared_base, lock_path=self.run_dir / "parallel-lock.json"
             )
 
+    def _check_integration_scope(self, state: Dict[str, Any], head: str) -> None:
+        # Conflict resolutions and direct fixes can add changes outside worker diffs.
+        integration = state["integration"]
+        scope = state["execution"]["scope"]
+        paths = worktree.changed_paths(Path(integration["path"]), integration["base_commit"], head)
+        outside = [path for path in paths if not plan.matches_path(path, scope["allowed_files"])
+                   or plan.matches_path(path, scope["forbidden_files"])]
+        if outside:
+            raise InvalidTransitionError("Integration changed paths outside the plan: " + ", ".join(outside))
+
     def _freeze_integration_review(self, state: Dict[str, Any]) -> Dict[str, Any]:
         self._frozen_execution(state)
         lock = worktree.load_parallel_lock(self.workspace_root, run_dir=self.run_dir) or {}
@@ -1032,6 +1045,7 @@ class RunLedger:
             raise InvalidTransitionError("Integration branch must be checked out before entering REVIEWING.")
         if worktree.has_uncommitted_changes(integration_root):
             raise InvalidTransitionError("Commit integration changes before entering REVIEWING.")
+        self._check_integration_scope(state, head)
         workers = {}
         branches = {}
         for name in sorted(lock["workers"]):
@@ -1060,6 +1074,7 @@ class RunLedger:
         root = self.verification_workspace(state)
         if not worktree.is_checked_out_branch(root, review["branch"], review["commit"]):
             raise InvalidTransitionError("Integration branch changed after review started. Return to EXECUTING.")
+        self._check_integration_scope(state, review["commit"])
         if self._workspace_fingerprint(state) != review["fingerprint"]:
             raise InvalidTransitionError("Integration changed after review started. Return to EXECUTING and enter REVIEWING again.")
 
@@ -1235,10 +1250,13 @@ class RunLedger:
         }
         if state["phase"] == "COMPLETED":
             latest = state.get("latest_verification") or {}
-            report["evidence_scope"] = (
-                "git, locked tests and declared inputs" if latest.get("fingerprint_version") == evidence.FINGERPRINT_VERSION
-                else "historical fingerprint (before declared inputs)"
-            )
+            version = latest.get("fingerprint_version")
+            if version == evidence.FINGERPRINT_VERSION:
+                report["evidence_scope"] = "git, locked tests and declared inputs"
+            elif version == 2:
+                report["evidence_scope"] = "historical v2 fingerprint (limited directory symlink coverage)"
+            else:
+                report["evidence_scope"] = "historical fingerprint (before declared inputs)"
         if state.get("model_config") is not None:
             report["model_config"] = state["model_config"]
         return report

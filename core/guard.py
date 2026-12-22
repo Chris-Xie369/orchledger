@@ -539,6 +539,10 @@ def evaluate_policy(norm_event: Dict[str, Any]) -> GuardDecision:
                 state["counters"]["challenge_rounds"],
                 state["limits"]["max_challenge_rounds"],
             )
+        if state.get("planned_sha256"):
+            summary += ", plan=" + state["planned_sha256"][:12]
+        if phase in ("EXECUTING", "REVIEWING") and state.get("execution"):
+            summary += ", execution=" + state["execution"]["id"][:12]
         summary += ")."
         if neg_constraints:
             summary += " Constraints: " + "; ".join(neg_constraints[:5])
@@ -792,7 +796,7 @@ def evaluate_policy(norm_event: Dict[str, Any]) -> GuardDecision:
 
         return GuardDecision(
             allowed=True,
-            action="allow",
+            action="defer",
             reason="PostToolUse checks passed.",
         )
 
@@ -899,15 +903,20 @@ def format_host_response(host: str, event: str, decision: GuardDecision) -> Dict
     if host == "codex":
         if decision.action == "defer":
             return {}
-        payload = {
-            "hookEventName": canonical,
-            "decision": "approve" if decision.allowed else "block",
-            "continue": bool(decision.allowed),
-            "reason": decision.reason,
-        }
-        if decision.injected_context:
-            payload["systemMessage"] = decision.injected_context
-        return payload
+        if not decision.allowed:
+            if canonical == "PreToolUse":
+                return {"hookSpecificOutput": {
+                    "hookEventName": canonical, "permissionDecision": "deny",
+                    "permissionDecisionReason": decision.reason,
+                }}
+            return {"decision": "block", "reason": decision.reason}
+        if canonical == "UserPromptSubmit" and decision.injected_context:
+            return {"continue": True, "hookSpecificOutput": {
+                "hookEventName": canonical, "additionalContext": decision.injected_context,
+            }}
+        if canonical == "PostToolUse":
+            return {"hookSpecificOutput": {"hookEventName": canonical, "additionalContext": decision.reason}}
+        return {"continue": True} if canonical == "Stop" else {}
 
     if host == "opencode":
         return {"action": decision.action, "reason": decision.reason}
@@ -979,6 +988,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     sys.stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
     sys.stdout.flush()
     if args.fail_closed_exit and not decision.allowed:
+        if args.host == "codex":
+            # Codex consumes stderr, not the JSON on stdout, on exit 2.
+            print(decision.reason, file=sys.stderr)
         return 2
     return 0
 

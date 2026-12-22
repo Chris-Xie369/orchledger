@@ -267,6 +267,9 @@ def _extract_verify_inner_tokens(rest: List[str]) -> List[str]:
         if tok == "--":
             idx += 1
             break
+        if tok in ("--brief", "--adhoc"):
+            idx += 1
+            continue
         if tok in ("--run-id", "--timeout"):
             idx += 2
             continue

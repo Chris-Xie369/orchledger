@@ -98,7 +98,7 @@ def test_planning_phase_blocks_mutations_and_allows_reads(tmp_path: Path, host: 
     elif host == "claude-code":
         assert out_write["hookSpecificOutput"]["permissionDecision"] == "deny"
     elif host == "codex":
-        assert out_write["decision"] == "block"
+        assert out_write["hookSpecificOutput"]["permissionDecision"] == "deny"
     elif host == "hermes":
         assert out_write["action"] == "deny"
 
@@ -230,7 +230,7 @@ def test_corrupted_ledger_and_malformed_stdin_fail_closed(tmp_path: Path) -> Non
         json.dumps(_build_raw_payload("codex", "PreToolUse", tmp_path)),
     )
     assert dec_corrupt.allowed is False
-    assert out_corrupt["decision"] == "block"
+    assert out_corrupt["hookSpecificOutput"]["permissionDecision"] == "deny"
 
 
 def test_codex_cli_fail_closed_exit_code_2(tmp_path: Path) -> None:
@@ -260,7 +260,8 @@ def test_codex_cli_fail_closed_exit_code_2(tmp_path: Path) -> None:
     )
     assert proc.returncode == 2
     parsed = json.loads(proc.stdout)
-    assert parsed["decision"] == "block"
+    assert "Blocked in read-only phase" in proc.stderr
+    assert parsed["hookSpecificOutput"]["permissionDecision"] == "deny"
 
 
 def test_post_tool_consecutive_failures_and_halted_state_blocking(tmp_path: Path) -> None:
@@ -333,3 +334,33 @@ def test_post_tool_consecutive_failures_and_halted_state_blocking(tmp_path: Path
     assert dec_stop.allowed is True
     assert out_stop["decision"] == "allow"
 
+
+def test_codex_refreshes_context_on_replaced_plan_and_session_change(tmp_path: Path) -> None:
+    run = ledger.init_run(str(tmp_path), "orch-loop")
+    stage_plan(run)
+
+    def submit(session):
+        payload = json.dumps({"session_id": session, "cwd": str(tmp_path)})
+        return guard.process_hook_stdin("codex", "UserPromptSubmit", payload)[0]
+
+    first = submit("planner")["hookSpecificOutput"]["additionalContext"]
+    assert "phase=PLANNING" in first
+    assert submit("planner") == {}
+    assert submit("executor")["hookSpecificOutput"]["additionalContext"] == first
+    stage_plan(run, [sys.executable, "-V"])
+    second = submit("planner")["hookSpecificOutput"]["additionalContext"]
+    assert second != first and run.load()["planned_sha256"][:12] in second
+    assert submit("planner") == {}
+    run.transition_phase("EXECUTING")
+    assert run.load()["execution"]["id"][:12] in submit("executor")["hookSpecificOutput"]["additionalContext"]
+
+
+@pytest.mark.parametrize("host", ["codex", "claude-code"])
+def test_successful_write_does_not_echo_routine_context(tmp_path: Path, host: str) -> None:
+    run = ledger.init_run(str(tmp_path), "orch-loop", allowed_write_paths=["a.py"])
+    stage_plan(run)
+    run.transition_phase("EXECUTING")
+    raw = json.dumps({"cwd": str(tmp_path), "tool_name": "Edit", "tool_input": {"path": "a.py"}})
+    output, decision = guard.process_hook_stdin(host, "PostToolUse", raw)
+    assert decision.allowed and output == {}
+    assert run.load()["counters"]["execution_steps"] == 1

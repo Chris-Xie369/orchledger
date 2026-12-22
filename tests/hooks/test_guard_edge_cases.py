@@ -145,7 +145,7 @@ def test_non_object_or_bad_stdin_fails_closed_across_hosts(
     elif host == "claude-code":
         assert out["hookSpecificOutput"]["permissionDecision"] == "deny"
     elif host == "codex":
-        assert out["decision"] == "block"
+        assert out["hookSpecificOutput"]["permissionDecision"] == "deny"
     elif host == "hermes":
         assert out["action"] == "deny"
 
