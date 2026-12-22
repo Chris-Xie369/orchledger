@@ -137,10 +137,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_role.add_argument("--context-file", action="append", default=[],
                         help="UTF-8 workspace file for new threads only, repeatable")
     p_role.add_argument("--fresh", action="store_true", help="Replace this role's binding with a new thread")
-    p_role.add_argument("--compact-after", type=int, metavar="N",
-                        help="After N calls per thread, replace history with a short ledger summary")
+    pressure = p_role.add_mutually_exclusive_group()
+    pressure.add_argument("--smart-compact", action="store_true",
+                          help="Rotate under context pressure using growth and recent cache coverage")
+    pressure.add_argument("--compact-after", type=int, metavar="N",
+                          help="After N calls per thread, replace history with a short ledger summary")
     p_role.add_argument("--handoff-file", help="Optional UTF-8 notes for compacted threads only (8 KiB)")
-    p_role.add_argument("--write-file", help="Allow the executing role to update one in-scope text file")
+    p_role.add_argument("--context-budget", type=int, help="Optional soft token limit for --smart-compact")
+    p_role.add_argument("--memory-file", help="Pin a JSON file with approved requirements, decisions, pending and anchors")
+    p_role.add_argument("--write-file", action="append", help="Existing in-scope text file to update, repeat up to 8 times")
     p_role.add_argument("--timeout", type=int, default=180)
     p_usage = sub.add_parser("usage", help="Summarize recorded Codex role usage")
     p_usage.add_argument("--run-id")
@@ -365,7 +370,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                         raise ledger.LedgerError("Run role from the active project's root.")
                     prompt = args.prompt if args.prompt is not None else sys.stdin.read()
                     _print_json(roles.dispatch(run, prompt, args.context_file, args.fresh, args.timeout,
-                                               args.compact_after, args.handoff_file, args.write_file))
+                                               args.compact_after, args.handoff_file, args.write_file,
+                                               args.smart_compact, args.context_budget, args.memory_file))
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 raise ledger.LedgerError("Unable to read role context or session state.") from exc
             return 0

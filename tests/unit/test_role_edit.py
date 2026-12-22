@@ -1,7 +1,8 @@
-"""An executor can publish a change only to its single staged execution file."""
+"""The executor can publish changes only to explicitly staged execution files."""
 import json
 import os
 import stat
+from pathlib import Path
 
 import pytest
 
@@ -140,3 +141,120 @@ def test_linked_files_cannot_redirect_writes(execution, tmp_path, link):
             pytest.skip("Host does not permit symbolic links")
         edit.apply()
     assert protected.read_bytes() == (tmp_path / "src/task.py").read_bytes() == b"original\r\n"
+
+
+@pytest.fixture
+def targets(execution, tmp_path):
+    names = ["src/alpha.py", "src/lib/beta.py", "src/lib/gamma.py", "src/task.py"]
+    for name in names[:-1]:
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_bytes(b"original\r\n")
+    return names
+
+
+def test_stage_many_shares_parent_directories_and_publishes_only_changes(execution, targets, tmp_path):
+    with role_edit.stage_many(*execution, ["./" + name for name in reversed(targets)]) as edit:
+        assert edit.names == targets
+        assert sorted(p.relative_to(edit.root).as_posix() for p in edit.root.rglob("*") if p.is_file()) == targets
+        assert not edit.apply(confirmed_paths=[])
+        for name in targets[1:]:
+            (edit.root / name).write_text(name)
+            assert (tmp_path / name).read_bytes() == b"original\r\n"
+        assert edit.apply(confirmed_paths=targets[1:]) == targets[1:]
+    assert not edit.root.exists()
+    assert (tmp_path / targets[0]).read_bytes() == b"original\r\n"
+    assert all((tmp_path / name).read_text() == name for name in targets[1:])
+    assert not list(tmp_path.rglob(".orch-edit-*"))
+
+
+@pytest.mark.parametrize("names", [
+    [], ["src/task.py", "./src/task.py"], ["src/task.py", "src/locked.py"],
+    ["src/secret.py", "src/task.py"], ["src/task.py", "outside.py"], ["src/task.py", "src/unknown"],
+    [f"src/{i}.py" for i in range(9)],
+])
+def test_stage_many_rejects_entire_invalid_selection(execution, names):
+    with pytest.raises(ledger.LedgerError), role_edit.stage_many(*execution, names):
+        pytest.fail("Staged a partially invalid selection")
+
+
+def test_stage_many_allows_eight_files(execution, tmp_path):
+    names = [f"src/{i}.py" for i in range(8)]
+    for name in names:
+        (tmp_path / name).write_text("old")
+    with role_edit.stage_many(*execution, names) as edit:
+        for name in names:
+            (edit.root / name).write_text("new")
+        assert edit.apply() == names
+    assert all((tmp_path / name).read_text() == "new" for name in names)
+
+
+@pytest.mark.parametrize("failure", ["extra", "deleted", "tamper", "unconfirmed", "linked", "concurrent"])
+def test_stage_many_validates_entire_tree_before_replacing_anything(execution, targets, tmp_path, failure, monkeypatch):
+    def unexpected(*args):
+        pytest.fail("Wrote a file before all checks passed")
+
+    monkeypatch.setattr(os, "replace", unexpected)
+    with pytest.raises(ledger.LedgerError), role_edit.stage_many(*execution, targets) as edit:
+        (edit.root / targets[0]).write_text("changed")
+        last = edit.root / targets[-1]
+        if failure == "extra":
+            (edit.root / "src/lib/unexpected").mkdir()
+        elif failure == "deleted":
+            last.unlink()
+        elif failure == "tamper":
+            (edit.root / "src/lib").rename(edit.root / "src/renamed")
+        elif failure == "unconfirmed":
+            last.write_text("unconfirmed")
+        elif failure == "linked":
+            last.unlink()
+            try:
+                os.link(edit.root / targets[0], last)
+            except OSError:
+                pytest.skip("Hardlinks unsupported")
+        elif failure == "concurrent":
+            # An untouched staged file is still an input to the edit.
+            (tmp_path / targets[-1]).write_text("newer")
+        edit.apply(confirmed_paths=[targets[0]])
+    assert (tmp_path / targets[0]).read_bytes() == b"original\r\n"
+
+
+@pytest.mark.parametrize("failure", ["io_error", "future_source", "published_source", "published_alias"])
+def test_stage_many_rolls_back_prior_replacements_without_clobbering_edits(
+        execution, targets, tmp_path, monkeypatch, failure):
+    real_replace = os.replace
+    paths = [tmp_path / name for name in targets]
+    original_modes = [stat.S_IMODE(p.stat().st_mode) for p in paths]
+    replaced = []
+
+    def replace(temp, dest):
+        dest = Path(dest)
+        if dest == paths[2]:
+            if failure == "published_source":
+                paths[0].write_text("newer")
+            elif failure == "published_alias":
+                unrelated = tmp_path / "newer"
+                unrelated.write_text("change")
+                real_replace(unrelated, paths[0])
+            raise OSError("simulated publication failure")
+        real_replace(temp, dest)
+        replaced.append(dest)
+        if failure == "future_source" and dest == paths[1] and paths[1].read_text() == "change":
+            paths[2].write_text("newer")
+
+    monkeypatch.setattr(os, "replace", replace)
+    with pytest.raises(ledger.LedgerError) as error, role_edit.stage_many(*execution, targets) as edit:
+        for name in targets:
+            (edit.root / name).write_text("change")
+        edit.apply()
+    assert replaced[:2] == paths[:2]
+    if failure.startswith("published"):
+        assert "Rollback incomplete" in str(error.value) and targets[0] in str(error.value)
+        assert paths[0].read_text() == ("newer" if failure == "published_source" else "change")
+        assert replaced[2:] == [paths[1]]
+    else:
+        assert replaced[2:] == [paths[1], paths[0]]
+        assert paths[0].read_bytes() == b"original\r\n"
+        assert [stat.S_IMODE(p.stat().st_mode) for p in paths] == original_modes
+    assert paths[1].read_bytes() == paths[3].read_bytes() == b"original\r\n"
+    assert paths[2].read_bytes() == (b"newer" if failure == "future_source" else b"original\r\n")
+    assert not list(tmp_path.rglob(".orch-edit-*"))

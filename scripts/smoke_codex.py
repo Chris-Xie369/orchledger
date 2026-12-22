@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -25,12 +26,20 @@ class ScriptedModel(BaseHTTPRequestHandler):
                     "arguments": json.dumps({"cmd": "echo probe > forbidden.txt"})}
         elif index in (8, 11):
             before, after = ("zero", "one") if index == 8 else ("one", "two")
-            patch = f"*** Begin Patch\n*** Update File: task.txt\n@@\n-{before}\n+{after}\n*** End Patch"
+            edits = "".join(f"*** Update File: {name}\n@@\n-{before}\n+{after}\n"
+                            for name in ("task.txt", "second.txt"))
+            patch = f"*** Begin Patch\n{edits}*** End Patch"
             item = {"type": "function_call", "name": "exec_command", "call_id": f"call_{index}",
                     "arguments": json.dumps({"cmd": "apply_patch <<'PATCH'\n" + patch + "\nPATCH"})}
         else:
+            answer = "Probe complete."
+            if index == 10:
+                payload = str(request["input"])
+                match = re.search(r"ORCH_ACK [0-9a-f]{16}", payload)
+                if match and "CODE-47" in payload:
+                    answer += "\n" + match[0] + " CODE-47"
             item = {"type": "message", "role": "assistant", "id": "msg_" + str(index),
-                    "content": [{"type": "output_text", "text": "Probe complete."}]}
+                    "content": [{"type": "output_text", "text": answer}]}
         response = {"id": "resp_" + str(index), "object": "response", "status": "completed", "output": [item]}
         response["usage"] = {
             "input_tokens": 200, "input_tokens_details": {"cached_tokens": 120},
@@ -119,7 +128,8 @@ stream_max_retries = 0
     def ctl(*cmd):
         return json.loads(run(sys.executable, dest / "core/orchctl.py", *cmd).stdout)
 
-    first = ctl("role", "--prompt", "Give a short plan.")
+    (project / "memory.json").write_text('{"anchors":{"ticket":"CODE-47"}}', encoding="utf-8")
+    first = ctl("role", "--memory-file", "memory.json", "--prompt", "Give a short plan.")
     second = ctl("role", "--prompt", "Review the plan.")
     assert first["mode"] == "start" and second["mode"] == "resume"
     assert first["thread_id"] == second["thread_id"]
@@ -129,12 +139,14 @@ stream_max_retries = 0
     print("PASS: automatic resume and per-turn accounting with synthetic usage.")
 
     target = project / "task.txt"
+    second_file = project / "second.txt"
+    second_file.write_text("zero\n", encoding="utf-8")
     target.write_text("zero\n", encoding="utf-8")
     plan = {
         "schema_version": "1.0.0", "plan_id": "probe", "run_id": state["run_id"],
         "goal": "Edit task.txt", "created_at": state["created_at"],
-        "scope": {"allowed_files": [target.name], "forbidden_files": [], "locked_tests": []},
-        "steps": [{"id": "1", "title": "Edit", "files": [target.name],
+        "scope": {"allowed_files": [target.name, second_file.name], "forbidden_files": [], "locked_tests": []},
+        "steps": [{"id": "1", "title": "Edit", "files": [target.name, second_file.name],
                    "changes": "Increment", "verification": "Read back"}],
         "verification_commands": [{"command": "git status", "required": True, "expected_exit_code": 0}],
         "replan_conditions": [], "negative_constraints": [],
@@ -142,19 +154,21 @@ stream_max_retries = 0
     (project / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
     ctl("scope", "--plan-path", "plan.json")
     ctl("phase", "--to", "EXECUTING")
-    write = ("role", "--write-file", target.name, "--prompt", "Increment.")
+    write = ("role", "--write-file", target.name, "--write-file", second_file.name, "--prompt", "Increment.")
     initial = ctl(*write)
     assert initial["changed"] and target.read_text().strip() == "one"
     ctl("phase", "--to", "REVIEWING")
-    rotated = ctl("role", "--compact-after", "2", "--prompt", "Review.")
+    rotated = ctl("role", "--smart-compact", "--context-budget", "210", "--prompt", "Review.")
     assert rotated["mode"] == "compact" and rotated["thread_id"] != first["thread_id"]
+    assert rotated["checkpoint_verified"] and rotated["answer"] == "Probe complete."
     ctl("phase", "--to", "PLANNING")
     ctl("phase", "--to", "EXECUTING")
     resumed = ctl(*write)
     assert resumed["changed"] and resumed["thread_id"] == initial["thread_id"]
     assert target.read_text().strip() == "two" and resumed["usage"]["input_tokens"] == 400
+    assert second_file.read_text().strip() == "two" and resumed["changed_files"] == ["second.txt", "task.txt"]
     assert ctl("usage")["by_access"]["write"]["input_tokens"] == 800
-    print("PASS: real staged writes, compacted review and resumed executor with synthetic usage.")
+    print("PASS: multi-file writes, smart compaction, receipt and resumed executor with synthetic usage.")
 
 
 if __name__ == "__main__":

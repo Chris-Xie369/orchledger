@@ -126,9 +126,9 @@ python3 "$ORCHCTL" role --context-file src/target.py --prompt "Suggest the next 
 python3 "$ORCHCTL" usage --details
 ```
 
-The controller selects the planner for planning, replanning and review, and the executor for execution. Each role resumes its own run-local thread. The default is read-only. During execution, `role --write-file src/target.py --prompt "…"` authorizes publication of edits to one existing file in the frozen scope. Inspect the diff and verify before closing. Switching permissions or targets requires an explicit new thread.
+The controller selects the planner for planning, replanning and review, and the executor for execution. Each role resumes its own run-local thread. The default is read-only. During execution, repeat `--write-file` to authorize edits to up to eight existing files in the frozen scope. Inspect the diff and verify before closing. Changing permissions or the set of targets requires an explicit new thread.
 
-Optionally pass `--compact-after N` on each call to start a smaller thread after N completed turns of that role. The controller carries forward ledger metadata and constraints. Preserve any other essential decisions in an approved `--handoff-file`. Check `usage --details` for `switched_write_resume` and the cost of `by_mode.compact`. Total tokens include cached input. See [Codex setup and recovery](adapters/codex/README.md#role-consultations) and [paired trials](docs/role-long-0.4.0.zh-CN.md).
+Opt in per call with `--smart-compact` to consider context size, growth and recent cache coverage. Use `--context-budget N` to set a soft limit or use `--compact-after N` alone to rotate on a fixed schedule. Pin approved requirements, decisions, unresolved items and check codes once per role with `--memory-file facts.json`. Check `usage --details` for policy decisions, checkpoint receipts, `switched_write_resume` and `by_mode.compact`. Total tokens include cached input. See [Codex setup and recovery](adapters/codex/README.md#role-consultations) and [paired multi-file trials](docs/role-smart-0.4.0.zh-CN.md).
 
 ## Upgrading to 0.3.0
 

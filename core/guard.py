@@ -15,7 +15,7 @@ _REPO_ROOT = str(Path(__file__).resolve().parent.parent)
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from core import evidence, ledger, shellparse, worktree  # noqa: E402
+from core import codex_rpc, evidence, ledger, shellparse, worktree  # noqa: E402
 
 SUPPORTED_HOSTS = ("antigravity", "claude-code", "codex", "hermes", "opencode")
 SUPPORTED_EVENTS = (
@@ -427,28 +427,34 @@ def _verification_command(command: str, state: Dict[str, Any]) -> bool:
 
 
 def _staged_role(run: ledger.RunLedger, state: dict, event: dict) -> Optional[GuardDecision]:
-    """Recognize only the pending executor in its disposable, single-file directory."""
+    """Recognize only the pending executor in its disposable staging directory."""
     instance = state.get("role_instance")
     if (not isinstance(instance, str) or not re.fullmatch("[0-9a-f]{32}", instance)
             or event["host"] != "codex"):
         return None
     staging = run.run_dir / "roles" / ("write-" + instance)
-    if Path(event["cwd"]).resolve() != staging:
+    cwd = Path(event["cwd"]).resolve()
+    if not cwd.is_relative_to(staging):
         return None
     deny = GuardDecision(allowed=False, action="deny", reason="Only the pending staged patch is allowed.")
     try:
         history = ledger._read_json_strict(run.run_dir / "roles.json", "role history")
         worker = history["bindings"]["executor"]
-        name = worker["key"]["write_file"]
-        if (history["instance"] != instance or history["run_id"] != run.run_id
+        key = worker["key"]
+        if ("write_files" in key) == ("write_file" in key):
+            return deny
+        names = key["write_files"] if "write_files" in key else [key["write_file"]]
+        if (cwd != staging or history["instance"] != instance or history["run_id"] != run.run_id
                 or history["workspace"] != str(run.workspace_root) or not worker.get("pending")
                 or event["session"] != "codex:" + worker["thread_id"] or state["phase"] != "EXECUTING"
-                or state["active_mode"] != "orch-loop" or state["circuit_breaker"]["tripped"]
-                or _scope_denies(state, name) or name in state["locked_tests"]):
+                or state["active_mode"] != "orch-loop" or state["circuit_breaker"]["tripped"]):
             return deny
         run._frozen_execution(state)
         if event["event"] == "PreToolUse":
             if Path(event["tool_cwd"]).resolve() != staging:
+                return deny
+            allowed = codex_rpc.staged_names(staging, names)
+            if names != sorted(allowed) or any(_scope_denies(state, n) or n in state["locked_tests"] for n in names):
                 return deny
             args = event["tool_args"]
             patch = args.get("input") or args.get("patch") or ""
@@ -458,14 +464,24 @@ def _staged_role(run: ledger.RunLedger, state: dict, event: dict) -> Optional[Gu
                 if not match or match[1] in match[2].splitlines():
                     return deny
                 patch = match[2]
-            elif event["tool_name"].lower() != "apply_patch" or event["command"]:
+            elif (event["tool_name"].lower() != "apply_patch" or event["command"]
+                  or ("input" in args and "patch" in args)):
                 return deny
-            lines = [line for line in patch.splitlines() if line.startswith("*** ")]
-            if (lines != ["*** Begin Patch", "*** Update File: " + name, "*** End Patch"]
-                    or not (staging / name).resolve().is_relative_to(staging)
-                    or (event["target_path"] and _resolve_target_path(staging, event["target_path"]) != staging / name)):
+            lines = patch.splitlines()
+            if len(lines) < 3 or lines[0] != "*** Begin Patch" or lines[-1] != "*** End Patch":
                 return deny
-    except (ledger.LedgerError, OSError, KeyError, TypeError, AttributeError, ValueError):
+            updated = set()
+            prefix = "*** Update File: "
+            for line in lines[1:-1]:
+                if line.startswith("***") and line != "*** End of File":
+                    if not line.startswith(prefix) or line[len(prefix):] not in allowed:
+                        return deny
+                    updated.add(line[len(prefix):])
+            if not updated:
+                return deny
+            if event["target_path"]:
+                codex_rpc.patch_name(staging, event["target_path"], updated)
+    except (ledger.LedgerError, OSError, KeyError, TypeError, AttributeError, ValueError, RuntimeError):
         return deny
     # The controller rechecks and accounts for publication in the actual project.
     return GuardDecision(allowed=True, action="defer", reason="Isolated executor staging only.")
@@ -740,7 +756,8 @@ def evaluate_policy(norm_event: Dict[str, Any]) -> GuardDecision:
         if call_key and phase in ("EXECUTING", *ledger.READ_ONLY_PHASES) and (
             mutating or (shell and command and not shellparse.is_read_only_command(command))
         ) and not controller_command:
-            root = (tool_wt or target_wt)[1] if (tool_wt or target_wt) else ws_root
+            worktree_info = tool_wt or target_wt
+            root = worktree_info[1] if worktree_info else ws_root
             if integration_root is not None and (
                 in_integration or base_dir == integration_root or integration_root in base_dir.parents
             ):

@@ -126,9 +126,11 @@ python3 "$ORCHCTL" role --context-file src/target.py --prompt "请根据当前�
 python3 "$ORCHCTL" usage --details
 ```
 
-规划、重规划和评审共用一条规划会话，执行使用另一条会话。切回时自动续接，无需手填编号。默认只读。仅在执行阶段使用 `role --write-file src/target.py --prompt "…"`，才授权将修改应用到计划范围内的一个已有文件。变更权限或目标文件需要显式换新。完成后检查差异并重新验证。
+规划、重规划和评审共用一条规划会话，执行使用另一条会话。切回时自动续接，无需手填编号。默认只读。在执行阶段，每个 `--write-file` 指定一个允许修改的已有文件，一次最多 8 个，必须符合冻结计划。变更权限或目标集合需要显式换新。完成后检查差异并重新验证。
 
-每次调用可加 `--compact-after N`。同一角色完成 N 轮后，下次用账本摘要开启短会话。初始材料不会自动重发，关键决定请记入计划约束或 `--handoff-file`。在 `usage --details` 中查看写入角色切回的 `switched_write_resume` 和压缩首轮的 `by_mode.compact`。详见[长任务对照与限制](docs/role-long-0.4.0.zh-CN.md)和[只读实测](docs/role-reuse-0.4.0.zh-CN.md)。
+每次调用可加 `--smart-compact`，按角色的上下文占用、增长和缓存命中情况判断是否需要换短会话。可选 `--context-budget N` 指定软预算。也可单独用 `--compact-after N` 固定轮次。压缩时不重发初始材料。第一次调用每个角色时用 `--memory-file facts.json` 固定需要保留的要求、决定、待办和校验值。换短会话后，控制器先核对回执，再应用改动。
+
+在 `usage --details` 中查看策略判断、回执和每轮用量。详见[多文件自主开发对照与使用示例](docs/role-smart-0.4.0.zh-CN.md)、[固定轮次压缩实测](docs/role-long-0.4.0.zh-CN.md)和[只读实测](docs/role-reuse-0.4.0.zh-CN.md)。
 
 ## 升级到 0.3.0
 

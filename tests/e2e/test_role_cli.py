@@ -1,4 +1,5 @@
 """Exercise role routing through real JSON-lines pipes without starting Codex."""
+import hashlib
 import json
 import shutil
 import subprocess
@@ -13,6 +14,7 @@ from core import codex_rpc, guard, ledger, orchctl
 
 # Each CLI call opens a new server. Keep the request log and last turn IDs outside the project.
 SERVER = """
+import hashlib
 import json
 import sys
 import uuid
@@ -35,7 +37,25 @@ def usage(ids, n):
     total = tokens(n)
     prior = tokens(n - 1) if n > 1 else {}
     last = {k: v - prior.get(k, 0) for k, v in total.items()}
-    send(method="thread/tokenUsage/updated", params=dict(**ids, tokenUsage=dict(last=last, total=total)))
+    send(method="thread/tokenUsage/updated",
+         params=dict(**ids, tokenUsage=dict(last=last, total=total, modelContextWindow=4096)))
+
+def answer(message):
+    # Read facts from the actual wire prompt, without consulting the ledger or memory file.
+    text = "Fixture answer"
+    body, _, request = message.partition("\\nCurrent request:\\n")
+    if "ORCH_ACK " not in request or fault == "no-receipt":
+        return text
+    digest = hashlib.sha256(body.encode("utf-8")).hexdigest()[:16]
+    assert "ORCH_ACK " + digest in request
+    facts = json.loads(body.partition("\\nPinned facts:\\n")[2] or "{}")
+    anchors = facts.get("anchors", {})
+    codes = [anchors[name] for name in sorted(anchors)]
+    if fault == "bad-receipt":
+        digest = "incorrect"
+    if fault == "bad-anchor":
+        codes = ["WRONG"]
+    return text + "\\n" + " ".join(["ORCH_ACK", digest] + codes)
 
 for line in sys.stdin:
     request = json.loads(line)
@@ -97,7 +117,7 @@ for line in sys.stdin:
             if fault == "lost-write":
                 break
         send(method="item/completed", params=dict(**ids, item=dict(
-            type="agentMessage", phase="final_answer", id="answer", text="Fixture answer")))
+            type="agentMessage", phase="final_answer", id="answer", text=answer(params["input"][0]["text"]))))
         usage(ids, n)
         # Interleaved events must not overwrite this turn's usage or answer.
         send(method="thread/tokenUsage/updated", params=dict(
@@ -538,3 +558,174 @@ def test_compaction_marks_a_pre_edit_check_historical(scoped):
     cli(*WRITE, "--compact-after", "1")
     summary = calls("turn/start")[-1]["input"][0]["text"]
     assert '"historical_passed":true' in summary and '"evidence_current":false' in summary
+
+
+@pytest.mark.parametrize("options", [
+    ("--context-budget", "1000"), ("--smart-compact", "--context-budget", "0"),
+    ("--smart-compact", "--context-budget", "-1"),
+])
+def test_incompatible_context_budget_fails_before_call(client, options):
+    cli, calls, _ = client
+    cli(*READ, *options, code=1)
+    assert not calls("turn/start")
+
+
+def test_smart_compaction_projects_growth_after_two_complete_turns(client):
+    cli, _, _ = client
+    options = ("--smart-compact", "--context-budget", "375")
+    first, second, third = [cli(*READ, *options) for _ in range(3)]
+    assert [r["mode"] for r in (first, second, third)] == ["start", "resume", "compact"]
+    assert second["policy"]["reason"] == "warmup"
+    assert (first["context_tokens"], second["context_tokens"]) == (110, 210)
+    policy = third["policy"]
+    assert policy["reason"] == "low_cache" and policy["cache_hit_pct"] == 85
+    assert policy["budget"] == 375 and policy["context_window"] == 4096
+    assert policy["context_tokens"] == 210 and policy["projected_tokens"] == 310
+    assert third["checkpoint_verified"] and third["answer"] == "Fixture answer"
+
+
+def test_smart_writes_use_final_request_and_avoid_repeated_cold_starts(scoped):
+    cli, _, run, target = scoped
+    run.transition_phase("EXECUTING")
+    options = ("--smart-compact", "--context-budget", "300")
+    first, second, third = [cli(*WRITE, *options) for _ in range(3)]
+    # Each write has two requests. The second write uses 420 tokens across both,
+    # yet only its final 210-token request contributes to the next pressure check.
+    assert second["usage"]["total_tokens"] == 420 and second["context_tokens"] == 210
+    assert first["thread_id"] == second["thread_id"] == third["thread_id"]
+    assert third["policy"]["reason"] == "keep"
+    low = ("--smart-compact", "--context-budget", "210")
+    rotated, warm, steady = [cli(*WRITE, *low) for _ in range(3)]
+    assert rotated["policy"]["reason"] == "hard_limit" and rotated["checkpoint_verified"]
+    assert first["thread_id"] != rotated["thread_id"] == warm["thread_id"] == steady["thread_id"]
+    assert warm["policy"]["reason"] == "warmup" and steady["policy"]["reason"] == "small_gain"
+    assert target.read_text() == "value = 6\n"
+
+
+def _memory(root, name="planner", code="CEDAR-872"):
+    path = root / (name + ".json")
+    facts = {"requirements": [name + " requirement"], "decisions": [name + " decision"],
+             "pending": [name + " follow-up"], "anchors": {"design": code, "audit": "MAPLE-21"}}
+    path.write_text(json.dumps(facts), encoding="utf-8")
+    return path
+
+
+def test_role_memory_is_pinned_separately_and_reloaded_only_for_rotation(scoped):
+    cli, calls, run, _ = scoped
+    reference = run.workspace_root / "context.txt"
+    reference.write_text("entire baseline snapshot")
+    notes = [_memory(run.workspace_root), _memory(run.workspace_root, "executor", "OAK-405")]
+    options = ("--context-file", reference.name, "--smart-compact", "--context-budget", "210")
+    rows = []
+    for step in range(3):
+        for i, request in enumerate((READ, WRITE)):
+            if i:
+                if step:
+                    run.transition_phase("PLANNING")
+                run.transition_phase("EXECUTING")
+            pin = ("--memory-file", notes[i].name) if not step else ()
+            rows.append(cli(*request, *options, *pin))
+        run.transition_phase("REVIEWING")
+
+    assert [r["mode"] for r in rows] == ["start"] * 2 + ["resume"] * 2 + ["compact"] * 2
+    messages = [r["input"][0]["text"] for r in calls("turn/start")]
+    assert [i for i, msg in enumerate(messages) if "entire baseline snapshot" in msg] == [0, 1]
+    history = (run.run_dir / "roles.json").read_text(encoding="utf-8")
+    for i, path in enumerate(notes):
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        assert all(r["memory_sha256"] == digest for r in rows[i::2])
+        facts = json.loads(path.read_text())
+        for value in facts["requirements"] + facts["decisions"] + facts["pending"] + [facts["anchors"]["design"]]:
+            assert [j for j, msg in enumerate(messages) if value in msg] == [i, i + 4]
+            assert value not in history
+        assert rows[i + 4]["checkpoint_verified"] and rows[i + 4]["answer"] == "Fixture answer"
+        assert "Exercise a planned run" in messages[i + 4] and "Implement" in messages[i + 4]
+
+
+@pytest.mark.parametrize("invalid", [
+    b"not JSON", b"\xff", b"{}", b'{"requirements":[""]}', b'{"decisions":"x"}', b'{"pending":[1]}',
+    b'{"extra":["x"]}', b'{"anchors":{"design":"A","design":"B"}}', b'{"anchors":{"key":"two words"}}',
+    b'{"anchors":{"bad key":"A"}}', b'{"anchors":{"x":false}}',
+    json.dumps({"anchors": {"x": "A" * 65}}).encode(),
+    json.dumps({"anchors": {str(n): "A" for n in range(9)}}).encode(),
+    json.dumps({"requirements": ["A" * 8192]}).encode(),
+])
+def test_invalid_role_memory_is_never_submitted(client, invalid):
+    cli, calls, run = client
+    memory = run.workspace_root / "invalid.json"
+    memory.write_bytes(invalid)
+    cli(*READ, "--memory-file", memory.name, code=1)
+    assert not calls("turn/start")
+
+
+@pytest.mark.parametrize("mutation", ["missing", "changed", "symlink"])
+def test_pinned_memory_is_checked_before_resume_and_can_be_explicitly_replaced(client, mutation):
+    cli, calls, run = client
+    path = _memory(run.workspace_root)
+    first = cli(*READ, "--memory-file", path.name)
+    replacement = _memory(run.workspace_root, "revision", "PINE-12")
+    if mutation == "changed":
+        path.write_bytes(replacement.read_bytes())
+    elif mutation == "missing":
+        path.unlink()
+    else:
+        # Keep identical bytes so only the path's new link status changes.
+        copy = path.rename(path.with_name("copy.json"))
+        try:
+            path.symlink_to(copy)
+        except OSError:
+            pytest.skip("Symlinks unavailable on this runner")
+    cli(*READ, code=1)
+    cli(*READ, "--memory-file", replacement.name, code=1)
+    assert len(calls("turn/start")) == 1
+    new = cli(*READ, "--fresh", "--memory-file", replacement.name)
+    assert new["thread_id"] != first["thread_id"] and new["memory_sha256"] != first["memory_sha256"]
+
+
+@pytest.mark.parametrize("name", ["src.py", "SRC.PY"])
+def test_execution_cannot_edit_its_own_memory_even_through_case_alias(scoped, name):
+    cli, calls, run, target = scoped
+    target.write_bytes(_memory(run.workspace_root).read_bytes())
+    run.transition_phase("EXECUTING")
+    cli(*WRITE, "--memory-file", name, code=1)
+    assert not calls("turn/start")
+
+
+def test_execution_cannot_edit_planner_memory(scoped):
+    cli, calls, run, target = scoped
+    target.write_bytes(_memory(run.workspace_root).read_bytes())
+    cli(*READ, "--memory-file", target.name)
+    run.transition_phase("EXECUTING")
+    cli(*WRITE, code=1)
+    assert len(calls("turn/start")) == 1
+
+
+@pytest.mark.parametrize("fault", ["no-receipt", "bad-receipt", "bad-anchor", "memory-change"])
+def test_unverified_compact_write_is_charged_but_not_applied(scoped, monkeypatch, fault):
+    cli, calls, run, target = scoped
+    run.transition_phase("EXECUTING")
+    path = _memory(run.workspace_root, "executor")
+    cli(*WRITE, "--memory-file", path.name)
+    assert target.read_text() == "value = 1\n"
+    cli.fault = fault
+    if fault == "memory-change":
+        original = codex_rpc.Codex.turn
+
+        def race(self, identity, message):
+            reply = original(self, identity, message)
+            path.write_text('{"pending":["changed during execution"]}')
+            return reply
+
+        monkeypatch.setattr(codex_rpc.Codex, "turn", race)
+    cli(*WRITE, "--compact-after", "1", code=1)
+    assert target.read_text() == "value = 1\n"
+    assert run.load()["counters"]["execution_steps"] == 1
+    report = cli("usage", "--details")
+    assert report["overall"]["total_tokens"] == 640 and report["unconfirmed_roles"] == ["executor"]
+    rejected = report["turns"][-1]
+    assert rejected["mode"] == "compact" and rejected["rejected"] and not rejected["changed"]
+    assert rejected["patch_events"] == 1 and rejected["usage"]["total_tokens"] == 320
+    if fault != "memory-change":
+        assert rejected["checkpoint_verified"] is False
+    cli(*WRITE, code=1)
+    assert len(calls("turn/start")) == 2

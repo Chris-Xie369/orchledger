@@ -8,20 +8,48 @@ import subprocess
 import threading
 import uuid
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any, Dict, Iterator, List, Optional, Set, Union
 
-from core import __version__, ledger
+from core import __version__, ledger, plan
 
 
 class MissingThread(ledger.LedgerError):
     """The server explicitly confirmed that the requested history is absent."""
 
 
+def staged_names(root: Path, names: List[str]) -> Set[str]:
+    """Check the same exact staged files before submission, in hooks and after patches."""
+    if not isinstance(names, list) or not names or any(not isinstance(n, str) for n in names):
+        raise ledger.LedgerError("Missing staged file names.")
+    try:
+        if plan.normalize_paths(root, names) != names:
+            raise ledger.LedgerError("Use unique canonical staged file names.")
+        for name in names:
+            path = root / name
+            if (any(part.lower() in (".git", ".orch") or ":" in part for part in Path(name).parts)
+                    or path.resolve(strict=True) != path or not path.is_file() or path.stat().st_nlink != 1):
+                raise ledger.LedgerError("Invalid staged file or link.")
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise ledger.LedgerError("Could not validate staged files.") from exc
+    return set(names)
+
+
+def patch_name(root: Path, path: str, allowed: Set[str]) -> str:
+    """Compare the host's path with the staged set before following any aliases."""
+    if isinstance(path, str):
+        candidate = root / path
+        if candidate.is_relative_to(root):
+            name = candidate.relative_to(root).as_posix()
+            if name in allowed:
+                return name
+    raise ledger.LedgerError("Unexpected Codex file change.")
+
+
 class Codex:
     def __init__(self, process: subprocess.Popen):
         self.process = process
         self.sequence = 0
-        self.target: Optional[Path] = None
+        self.targets: Set[str] = set()
         self.root: Optional[Path] = None
 
     def send(self, message: dict) -> None:
@@ -60,10 +88,11 @@ class Codex:
             return message["result"]
 
     def open_thread(self, cwd: Path, model: str, effort: str, previous: Optional[dict],
-                    write_file: Optional[str] = None) -> dict:
+                    write_file: Optional[Union[str, List[str]]] = None) -> dict:
         config: Dict[str, Any] = {"web_search": "disabled", "features.shell_tool": False}
         self.root = cwd
-        self.target = cwd / write_file if write_file else None
+        names = [write_file] if isinstance(write_file, str) else write_file
+        self.targets = staged_names(cwd, names) if names is not None else set()
         if write_file:
             config.update({
                 # This CLI only advertises apply_patch with its shell tool family.
@@ -123,6 +152,7 @@ class Codex:
         turn_id = result["turn"]["id"]
         answer: List[str] = []
         usage: Dict[str, Any] = {}
+        patch_paths: Set[str] = set()
         patches = updates = 0
         while True:
             event = self.receive()
@@ -135,8 +165,10 @@ class Codex:
                     raise ledger.LedgerError("Codex turn did not complete. Check your login and model availability.")
                 if not any(text.strip() for text in answer):
                     raise ledger.LedgerError("Codex returned no final text.")
+                window = usage.get("modelContextWindow")
                 return {"turn_id": turn_id, "answer": "\n".join(answer), "counters": usage,
-                        "patch_events": patches, "usage_updates": updates}
+                        "patch_events": patches, "patch_paths": sorted(patch_paths), "usage_updates": updates,
+                        "context_window": window if type(window) is int and window > 0 else None}
             if params.get("turnId") != turn_id:
                 continue
             if method == "thread/tokenUsage/updated":
@@ -144,15 +176,25 @@ class Codex:
                 updates += 1
             elif method == "item/completed":
                 item = params["item"]
-                if self.target and item["type"] in ("commandExecution", "mcpToolCall", "collabAgentToolCall"):
+                if self.targets and item["type"] not in (
+                    "userMessage", "hookPrompt", "agentMessage", "reasoning", "plan", "fileChange",
+                    "contextCompaction", "functionCallOutput",
+                ):
                     raise ledger.LedgerError("Only patch edits are accepted from a staged executor.")
                 if item["type"] == "agentMessage" and item.get("phase") != "commentary":
                     answer.append(item["text"])
                 elif item["type"] == "fileChange" and item["status"] == "completed":
-                    if (not self.root or not self.target or not item.get("changes")
-                            or any((self.root / entry["path"]).resolve() != self.target
-                                   for entry in item["changes"])):
+                    changes = item.get("changes")
+                    if not self.root or not self.targets or not isinstance(changes, list) or not changes:
                         raise ledger.LedgerError("Unexpected Codex file change.")
+                    staged_names(self.root, sorted(self.targets))
+                    for change in changes:
+                        kind = change.get("kind") if isinstance(change, dict) else None
+                        if (not isinstance(kind, dict) or kind.get("type") != "update"
+                                or any(d.get(key) is not None for d in (change, kind)
+                                       for key in ("move_path", "movePath"))):
+                            raise ledger.LedgerError("Staged edits must update existing files in place.")
+                        patch_paths.add(patch_name(self.root, change.get("path"), self.targets))
                     patches += 1
 
 

@@ -46,14 +46,31 @@ python3 "$ORCHCTL" usage --run-id "<completed-run-id>"
 
 ### Scoped writes and shorter threads
 
-Use the following example only in `EXECUTING` with an approved target. The controller will apply a successful edit directly to that file.
+Use the following example only in `EXECUTING` with an approved target. The controller applies successful edits to the approved files.
 
 ```bash
-python3 "$ORCHCTL" role --write-file src/target.py --compact-after 8 --handoff-file decisions.txt --prompt "Apply the agreed change."
+python3 "$ORCHCTL" role --write-file src/target.py --write-file src/cli.py \
+  --smart-compact --memory-file facts.json --prompt "Implement the approved CLI change using the supplied context."
 python3 "$ORCHCTL" usage --details
 ```
 
-- The executor gets a disposable directory with one copy of an existing in-scope UTF-8 file up to 1 MiB. It needs the current snippet or an approved reference in the prompt to compose a patch. Codex receives a workspace-write sandbox with no extra writable roots or sandbox network access. CLI tool availability and read access still depend on your host. The controller checks completed patch events and rejects other command results. This check occurs after tool use. Use trusted projects, prompts and host settings.
-- The controller checks the frozen plan, locked tests, original file, permissions and staging tree before replacing the file. Check the actual diff and rerun verification. A completed response rejected at publication can still appear in usage with `rejected`. An unconfirmed operation can leave a staging directory after a crash. Inspect it before retrying. Changing the target or read/write mode requires `--fresh`.
-- Compaction is opt-in on each call. `--compact-after N` checks the completed turns on that role's current thread. At the threshold the next call validates the old thread and starts a distinct one. No summarization model is called. The checkpoint includes ledger scope, constraints, recent phases and edited paths, verification metadata and optional UTF-8 notes up to 8 KiB. Approve this content for your provider first. The checkpoint replaces the normal initial reference files. Unrecorded details may disappear.
-- `usage` separates `by_access.write`, `switched_write_resume` and `by_mode.compact`. Include compact turns in overall comparisons. A smaller thread may read less from cache. See the [paired experiment](../../docs/role-long-0.4.0.zh-CN.md).
+- Repeat `--write-file` for up to eight existing in-scope UTF-8 files, each up to 1 MiB. The executor gets a disposable directory with copies of exactly those files. It needs the current snippet or an approved reference in the prompt to compose a patch. Codex receives a workspace-write sandbox with no extra writable roots or sandbox network access. CLI tool availability and read access still depend on your host. The controller checks completed patch events and rejects other command results. This check occurs after tool use. Use trusted projects, prompts and host settings.
+- The controller checks the frozen plan, locked tests, original files, permissions and staging tree. Each changed path needs a confirmed patch event. Individual replacements are atomic. A later failure triggers best-effort rollback. A crash or concurrent external edit may require manual recovery. Check the actual diff and rerun verification. A completed response rejected at publication can still appear in usage with `rejected`. An unconfirmed operation can leave a staging directory after a crash. Inspect it before retrying. Changing the target set or read/write mode requires `--fresh`.
+- Compaction is opt-in on each call. Use `--smart-compact` with an optional `--context-budget N` in tokens, or `--compact-after N` for a fixed turn count. Smart mode uses the last request size, recent growth and cache coverage per thread. The soft budget can be lower than the model window. Absent reliable size or limit data, the controller keeps the thread. `usage --details` records the decision and threshold.
+- The controller validates the original thread before replacing it. No separate model call is made for summarization. Replacement uses a ledger checkpoint in place of the initial reference files. Smart mode adds the plan goal, step titles, scope, modification history and evidence status. Supply these only to an approved provider. Optional `--handoff-file` carries extra notes for the replacement.
+- Pin approved facts on each role's first call. Example `facts.json` follows.
+
+```json
+{
+  "requirements": ["Preserve the full CLI response."],
+  "decisions": ["Use a shared pure function for the short form."],
+  "pending": ["Check compatibility and the full test suite."],
+  "anchors": {"design": "CEDAR-872", "compatibility": "MAPLE-316"}
+}
+```
+
+The file must stay inside the project, outside the ledger and Git metadata, with no links. Use at most 8 KiB of UTF-8 JSON and eight short, nonsecret anchor codes. Each binding pins the path and digest. Review intentional changes, then explicitly start a replacement with `--fresh --memory-file facts.json` for each affected role. Raw facts and replies stay out of the role ledger. The provider and Codex history receive the supplied context.
+
+During a smart or pinned rotation the controller checks the checkpoint receipt and exact anchor codes in the final response before publishing. A mismatch rejects the result and records available usage. A receipt confirms transmission and code recall. Details outside the checkpoint, especially implicit decisions from conversation, may be lost. Keep checking the actual changes and tests.
+
+Compare `by_access.write`, `switched_write_resume`, `by_mode.compact` and `overall` in `usage`. Count cold starts and repair attempts. See the [autonomous development trial](../../docs/role-smart-0.4.0.zh-CN.md).
