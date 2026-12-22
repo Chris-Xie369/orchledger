@@ -117,6 +117,19 @@ python3 "$ORCHCTL" close --status COMPLETED --reason "已验证通过"
 
 验证命令还依赖本地配置或测试数据时，在计划中加上 `verification_inputs`。列表中的工作树相对文件、目录和通配符必须能匹配，目录会递归收集。计划可写文件也参与指纹检查，包括被 Git 忽略的文件。运行 `python3 "$ORCHCTL" version` 可查看版本、构建指纹和实际安装路径。
 
+## 自动复用 Codex 角色会话（0.4.0 开发版）
+
+在已有的 `orch-loop` 任务中，从项目根目录运行下面的命令。每次调用 `role` 会使用模型额度。单纯切换阶段不会调用模型。
+
+```bash
+python3 "$ORCHCTL" role --context-file src/target.py --prompt "请根据当前阶段给出下一步建议。"
+python3 "$ORCHCTL" usage --details
+```
+
+规划、重规划和评审共用一条规划会话，执行使用另一条会话。切回时自动续接，无需手填会话编号。两个角色都只提供文字建议，改动由主会话或已登记的执行者审核后应用。可在每次调用时附上相同的参考文件，只有新建或替换会话时才会发送文件内容。最新变更请在提问中说明。
+
+`switched_resume` 单独统计从另一个角色切回原会话的用量。缓存命中率按有记录的输入 Token 加权，命中部分仍计入总 Token。详见[实测数据与使用限制](docs/role-reuse-0.4.0.zh-CN.md)。
+
 ## 升级到 0.3.0
 
 - **在途任务**使用新版指纹，须重跑计划中的必测命令。Swarm 若已进入评审，请先回到 `EXECUTING`，检查集成改动，再进入 `REVIEWING`。Teamwork 若最终审核失效，请重新审核并交接。已完成的历史记录仍可查看。

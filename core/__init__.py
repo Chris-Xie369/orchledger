@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Dict
 
 __display_name__ = "OrchLedger"
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 
 def build_info(root: Path = Path(__file__).resolve().parent.parent) -> Dict[str, str]:

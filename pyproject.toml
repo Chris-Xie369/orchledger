@@ -1,6 +1,6 @@
 [project]
 name = "orch-suite"
-version = "0.3.0"
+version = "0.4.0"
 description = "OrchLedger cross-host agent delivery ledger for plans, evidence, and reviews."
 requires-python = ">=3.9"
 dependencies = []

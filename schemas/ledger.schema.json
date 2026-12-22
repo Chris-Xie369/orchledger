@@ -168,6 +168,7 @@
       }
     },
     "owner_session": { "type": "string" },
+    "role_instance": { "type": "string", "pattern": "^[a-f0-9]{32}$" },
     "delegate_sessions": { "type": "array", "items": { "type": "string" } },
     "resume_phase": { "type": "string", "enum": ["EXECUTING", "REVIEWING"] },
     "planned_sha256": { "type": "string" },

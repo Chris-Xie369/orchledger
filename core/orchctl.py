@@ -12,7 +12,7 @@ _REPO_ROOT = str(Path(__file__).resolve().parent.parent)
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from core import build_info, board, config, guard, ledger, router, teamwork, worktree  # noqa: E402
+from core import build_info, board, config, guard, ledger, roles, router, teamwork, worktree  # noqa: E402
 
 
 def _build_role_overrides(
@@ -131,6 +131,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_cfg.add_argument("--executor", default=None, help="Executor model[:effort]")
     p_cfg.add_argument("--planner-effort", default=None, help="Planner effort")
     p_cfg.add_argument("--executor-effort", default=None, help="Executor effort")
+
+    p_role = sub.add_parser("role", help="Consult the current orch-loop role via Codex (uses model quota)")
+    p_role.add_argument("--prompt", help="Task or handoff text (default: stdin)")
+    p_role.add_argument("--context-file", action="append", default=[],
+                        help="UTF-8 workspace file for new threads only, repeatable")
+    p_role.add_argument("--fresh", action="store_true", help="Replace this role's binding with a new thread")
+    p_role.add_argument("--timeout", type=int, default=180)
+    p_usage = sub.add_parser("usage", help="Summarize recorded Codex role usage")
+    p_usage.add_argument("--run-id")
+    p_usage.add_argument("--details", action="store_true", help="Include per-turn counters")
 
     p_status = sub.add_parser("status", help="Show active run diagnostic status")
     p_status.add_argument("--run-id", default=None)
@@ -340,6 +350,20 @@ def main(argv: Optional[List[str]] = None) -> int:
             if args.action == "ui":
                 config.run_config_wizard(ws, mode=args.mode, host=args.host)
                 return 0
+
+        if args.command in ("role", "usage"):
+            try:
+                run = _require_ledger(ws, getattr(args, "run_id", None))
+                if args.command == "usage":
+                    _print_json(roles.report(run, args.details))
+                else:
+                    if run.workspace_root != Path(ws):
+                        raise ledger.LedgerError("Run role from the active project's root.")
+                    prompt = args.prompt if args.prompt is not None else sys.stdin.read()
+                    _print_json(roles.dispatch(run, prompt, args.context_file, args.fresh, args.timeout))
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                raise ledger.LedgerError("Unable to read role context or session state.") from exc
+            return 0
 
         if args.command == "status":
             run_ledger = _require_ledger(ws, args.run_id)

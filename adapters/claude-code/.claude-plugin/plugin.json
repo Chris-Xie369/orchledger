@@ -1,6 +1,6 @@
 {
   "name": "orch-suite",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "OrchLedger cross-host agent delivery ledger and orchestration skills with deterministic ledger, test integrity guard, and orch-loop.",
   "author": {
     "name": "OrchLedger contributors"

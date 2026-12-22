@@ -117,6 +117,19 @@ Existing project settings in `.orch/config.json` remain readable when the shared
 
 Add `verification_inputs` to the plan for local configuration or fixtures used by verification. Workspace-relative files, directories, and glob patterns must match, and directories are collected recursively. The fingerprint also includes files in the plan's write scope, including Git-ignored files. Run `python3 "$ORCHCTL" version` to identify the version, build fingerprint, and actual installation path.
 
+## Reuse Codex role sessions (0.4.0 development)
+
+In an active `orch-loop`, run these commands from the project root. Each `role` call uses model quota. Changing phase alone makes no model request.
+
+```bash
+python3 "$ORCHCTL" role --context-file src/target.py --prompt "Suggest the next step for the current phase."
+python3 "$ORCHCTL" usage --details
+```
+
+The controller selects the planner for planning, replanning and review, and the executor for execution. Each role resumes its own run-local thread. Both return read-only advice. The owner or a registered worker applies approved edits. Include the latest changes in your next prompt. Only new or replacement threads receive the optional reference files.
+
+`switched_resume` counts returns to an existing thread after calling the other role. Cache coverage is the share of measured input tokens read from cache. Total tokens include cached input. See [Codex setup and recovery](adapters/codex/README.md#role-consultations) and [online trials](docs/role-reuse-0.4.0.zh-CN.md).
+
 ## Upgrading to 0.3.0
 
 - Re-run required verification for active runs using the older fingerprint. For Swarm already in review, return to `EXECUTING`, check the integration diff and enter `REVIEWING` again. Reopen stale final Teamwork reviews and repeat the gates and handoff. Completed receipts remain readable.

@@ -6,6 +6,11 @@ All notable changes to OrchLedger are documented in this file.
 
 ## [Unreleased]
 
+### 0.4.0 development
+
+- Add opt-in Codex `role` calls for `orch-loop` with separate planner and executor threads, automatic resume, checked fallback and explicit replacement.
+- Add `usage` with per-turn counters and weighted cache coverage by role, session mode and cross-role return. Include [two redacted online trials](docs/role-reuse-0.4.0.zh-CN.md) and an offline replay test.
+
 ## [0.3.0] - 2026-12-22
 
 - Add optional `--brief` CLI replies, refresh summaries when the plan changes and document per-role session reuse.

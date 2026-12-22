@@ -1,0 +1,275 @@
+{
+  "overall": {
+    "turns": 8,
+    "input_tokens": 204314,
+    "output_tokens": 553,
+    "total_tokens": 204867,
+    "cache_write_input_tokens": 0,
+    "reasoning_output_tokens": 59,
+    "cached_input_tokens": 103506,
+    "uncached_input_tokens": 100808,
+    "measured_turns": 8,
+    "cache_measured_turns": 8,
+    "cache_measured_input_tokens": 204314,
+    "cache_hit_pct": 50.66
+  },
+  "switched_resume": {
+    "turns": 3,
+    "input_tokens": 79650,
+    "output_tokens": 186,
+    "total_tokens": 79836,
+    "cache_write_input_tokens": 0,
+    "reasoning_output_tokens": 10,
+    "cached_input_tokens": 77590,
+    "uncached_input_tokens": 2060,
+    "measured_turns": 3,
+    "cache_measured_turns": 3,
+    "cache_measured_input_tokens": 79650,
+    "cache_hit_pct": 97.41
+  },
+  "by_role": {
+    "planner": {
+      "turns": 5,
+      "input_tokens": 128733,
+      "output_tokens": 373,
+      "total_tokens": 129106,
+      "cache_write_input_tokens": 0,
+      "reasoning_output_tokens": 59,
+      "cached_input_tokens": 78005,
+      "uncached_input_tokens": 50728,
+      "measured_turns": 5,
+      "cache_measured_turns": 5,
+      "cache_measured_input_tokens": 128733,
+      "cache_hit_pct": 60.59
+    },
+    "executor": {
+      "turns": 3,
+      "input_tokens": 75581,
+      "output_tokens": 180,
+      "total_tokens": 75761,
+      "cache_write_input_tokens": 0,
+      "reasoning_output_tokens": 0,
+      "cached_input_tokens": 25501,
+      "uncached_input_tokens": 50080,
+      "measured_turns": 3,
+      "cache_measured_turns": 3,
+      "cache_measured_input_tokens": 75581,
+      "cache_hit_pct": 33.74
+    }
+  },
+  "by_mode": {
+    "start": {
+      "turns": 2,
+      "input_tokens": 50877,
+      "output_tokens": 136,
+      "total_tokens": 51013,
+      "cache_write_input_tokens": 0,
+      "reasoning_output_tokens": 20,
+      "cached_input_tokens": 0,
+      "uncached_input_tokens": 50877,
+      "measured_turns": 2,
+      "cache_measured_turns": 2,
+      "cache_measured_input_tokens": 50877,
+      "cache_hit_pct": 0.0
+    },
+    "resume": {
+      "turns": 4,
+      "input_tokens": 106372,
+      "output_tokens": 255,
+      "total_tokens": 106627,
+      "cache_write_input_tokens": 0,
+      "reasoning_output_tokens": 19,
+      "cached_input_tokens": 103506,
+      "uncached_input_tokens": 2866,
+      "measured_turns": 4,
+      "cache_measured_turns": 4,
+      "cache_measured_input_tokens": 106372,
+      "cache_hit_pct": 97.31
+    },
+    "fresh": {
+      "turns": 2,
+      "input_tokens": 47065,
+      "output_tokens": 162,
+      "total_tokens": 47227,
+      "cache_write_input_tokens": 0,
+      "reasoning_output_tokens": 20,
+      "cached_input_tokens": 0,
+      "uncached_input_tokens": 47065,
+      "measured_turns": 2,
+      "cache_measured_turns": 2,
+      "cache_measured_input_tokens": 47065,
+      "cache_hit_pct": 0.0
+    }
+  },
+  "run_id": "20261222125328-94bcb1",
+  "unconfirmed_roles": [],
+  "turns": [
+    {
+      "thread_id": "bb9355d13dd0",
+      "model": "gpt-6.3-astra",
+      "provider": "openai",
+      "effort": "high",
+      "role": "planner",
+      "mode": "start",
+      "phase": "PLANNING",
+      "timestamp": "2026-12-22T12:53:40Z",
+      "usage": {
+        "input_tokens": 25373,
+        "cached_input_tokens": 0,
+        "uncached_input_tokens": 25373,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 98,
+        "reasoning_output_tokens": 20,
+        "total_tokens": 25471,
+        "cache_hit_pct": 0.0
+      }
+    },
+    {
+      "thread_id": "b52c67217e36",
+      "model": "gpt-6.3-astra",
+      "provider": "openai",
+      "effort": "medium",
+      "role": "executor",
+      "mode": "start",
+      "phase": "EXECUTING",
+      "timestamp": "2026-12-22T12:53:46Z",
+      "usage": {
+        "input_tokens": 25504,
+        "cached_input_tokens": 0,
+        "uncached_input_tokens": 25504,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 38,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 25542,
+        "cache_hit_pct": 0.0
+      }
+    },
+    {
+      "thread_id": "bb9355d13dd0",
+      "model": "gpt-6.3-astra",
+      "provider": "openai",
+      "effort": "high",
+      "role": "planner",
+      "mode": "resume",
+      "phase": "REVIEWING",
+      "timestamp": "2026-12-22T12:53:53Z",
+      "usage": {
+        "input_tokens": 25919,
+        "cached_input_tokens": 25370,
+        "uncached_input_tokens": 549,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 66,
+        "reasoning_output_tokens": 10,
+        "total_tokens": 25985,
+        "cache_hit_pct": 97.88
+      }
+    },
+    {
+      "thread_id": "bb9355d13dd0",
+      "model": "gpt-6.3-astra",
+      "provider": "openai",
+      "effort": "high",
+      "role": "planner",
+      "mode": "resume",
+      "phase": "PLANNING",
+      "timestamp": "2026-12-22T12:54:00Z",
+      "usage": {
+        "input_tokens": 26722,
+        "cached_input_tokens": 25916,
+        "uncached_input_tokens": 806,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 69,
+        "reasoning_output_tokens": 9,
+        "total_tokens": 26791,
+        "cache_hit_pct": 96.98
+      }
+    },
+    {
+      "thread_id": "b52c67217e36",
+      "model": "gpt-6.3-astra",
+      "provider": "openai",
+      "effort": "medium",
+      "role": "executor",
+      "mode": "resume",
+      "phase": "EXECUTING",
+      "timestamp": "2026-12-22T12:54:06Z",
+      "usage": {
+        "input_tokens": 26528,
+        "cached_input_tokens": 25501,
+        "uncached_input_tokens": 1027,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 70,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 26598,
+        "cache_hit_pct": 96.13
+      }
+    },
+    {
+      "thread_id": "7ee0292b79f9",
+      "model": "gpt-6.3-astra",
+      "provider": "openai",
+      "effort": "medium",
+      "role": "executor",
+      "mode": "fresh",
+      "phase": "EXECUTING",
+      "timestamp": "2026-12-22T12:54:13Z",
+      "usage": {
+        "input_tokens": 23549,
+        "cached_input_tokens": 0,
+        "uncached_input_tokens": 23549,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 72,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 23621,
+        "cache_hit_pct": 0.0
+      }
+    },
+    {
+      "thread_id": "bb9355d13dd0",
+      "model": "gpt-6.3-astra",
+      "provider": "openai",
+      "effort": "high",
+      "role": "planner",
+      "mode": "resume",
+      "phase": "REVIEWING",
+      "timestamp": "2026-12-22T12:54:42Z",
+      "usage": {
+        "input_tokens": 27203,
+        "cached_input_tokens": 26719,
+        "uncached_input_tokens": 484,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 50,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 27253,
+        "cache_hit_pct": 98.22
+      }
+    },
+    {
+      "thread_id": "b3c8af0900be",
+      "model": "gpt-6.3-astra",
+      "provider": "openai",
+      "effort": "high",
+      "role": "planner",
+      "mode": "fresh",
+      "phase": "REVIEWING",
+      "timestamp": "2026-12-22T12:54:51Z",
+      "usage": {
+        "input_tokens": 23516,
+        "cached_input_tokens": 0,
+        "uncached_input_tokens": 23516,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 90,
+        "reasoning_output_tokens": 20,
+        "total_tokens": 23606,
+        "cache_hit_pct": 0.0
+      }
+    }
+  ],
+  "base": "8faf2c7b90fad831ea96e9b85aea59acf64a4fcc",
+  "version": "0.4.0",
+  "build_id": "e0445bb0efc95efe6965253383928bbfc766c5653decde922eae83920401d4cb",
+  "executor_condition_matched": true,
+  "cli": "codex-cli 0.177.4",
+  "evidence": "ef5fb3c69f1641f99198739217624de9",
+  "test_result": "180 passed in 20.15s"
+}

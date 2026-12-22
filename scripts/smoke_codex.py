@@ -27,6 +27,10 @@ class ScriptedModel(BaseHTTPRequestHandler):
             item = {"type": "message", "role": "assistant", "id": "msg_" + str(index),
                     "content": [{"type": "output_text", "text": "Probe complete."}]}
         response = {"id": "resp_" + str(index), "object": "response", "status": "completed", "output": [item]}
+        response["usage"] = {
+            "input_tokens": 200, "input_tokens_details": {"cached_tokens": 120},
+            "output_tokens": 15, "output_tokens_details": {"reasoning_tokens": 0}, "total_tokens": 215,
+        }
         events = [
             {"type": "response.created", "response": {"id": response["id"]}},
             {"type": "response.output_item.done", "output_index": 0, "item": item},
@@ -101,6 +105,23 @@ stream_max_retries = 0
     turn("executor", executor)
     assert len(server.calls) == 5
     print("PASS: planning write denied by hook, two independent threads resumed.")
+
+    # Repeat through the installed controller without supplying any thread IDs.
+    config_file = dest / "config.toml"
+    config_file.write_text('model_provider="fixture"\nmodel="gpt-5.4"\n' +
+                           config_file.read_text(encoding="utf-8"), encoding="utf-8")
+
+    def ctl(*cmd):
+        return json.loads(run(sys.executable, dest / "core/orchctl.py", *cmd).stdout)
+
+    first = ctl("role", "--prompt", "Give a short plan.")
+    second = ctl("role", "--prompt", "Review the plan.")
+    assert first["mode"] == "start" and second["mode"] == "resume"
+    assert first["thread_id"] == second["thread_id"]
+    assert second["answer"] == "Probe complete."
+    totals = ctl("usage")["overall"]
+    assert totals["input_tokens"] == 400 and totals["cached_input_tokens"] == 240, totals
+    print("PASS: automatic resume and per-turn accounting with synthetic usage.")
 
 
 if __name__ == "__main__":

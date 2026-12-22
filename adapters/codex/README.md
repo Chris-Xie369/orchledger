@@ -27,3 +27,19 @@ It uses a temporary home and a scripted loopback endpoint, and trusts enabled
 hooks for **that invocation only**. Run it only on a clean machine where all
 system hooks have already been reviewed. The test sets effort explicitly and
 checks two resumed threads. It does not measure a provider's cache or charges.
+
+## Role consultations
+
+Use a signed-in CLI on your PATH with [Codex app-server](https://developers.openai.com/codex/app-server/) support. The tested version is 0.177.4. From an active `orch-loop` project root, use the installed controller at `$ORCHCTL`.
+
+```bash
+python3 "$ORCHCTL" role --prompt "Review the proposed change." --context-file src/target.py
+python3 "$ORCHCTL" usage --details
+python3 "$ORCHCTL" usage --run-id "<completed-run-id>"
+```
+
+- `role` accepts a prompt on stdin when `--prompt` is absent. The optional repeatable `--context-file` accepts UTF-8 workspace files outside `.git` and `.orch`, up to 256 KiB combined. Pass only material approved for your configured provider. Codex retains native history. The run's `roles.json` stores settings, IDs and usage metadata. It excludes prompt and answer text.
+- The controller requests read-only text advice for both roles, checks the returned permissions and rejects interactive requests. Ambient Codex configuration and hooks still apply. Keep edits and verification in the owner or registered worker session.
+- Each explicit call uses model quota. The client resumes the last confirmed thread for the current role. Reference files are sent at creation, when Codex explicitly reports missing history, or when you request `--fresh`. Provide new diffs and handoffs with your prompt. Keep other conversations out of these threads.
+- A different model, provider, effort, workspace, Codex home or unexpected last turn blocks reuse. If a request times out or disconnects, inspect the native thread and `usage` before deliberately replacing the current role with `--fresh`. Unconfirmed calls can consume quota even if no usage was recorded.
+- `usage` reads local records. It reports completed calls only. `by_mode.resume` includes consecutive calls to one role. `switched_resume` requires a different preceding role. Missing readings remain null and do not enter the cache denominator. See the [measurement record](../../docs/role-reuse-0.4.0.zh-CN.md).

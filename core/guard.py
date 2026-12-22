@@ -570,7 +570,7 @@ def evaluate_policy(norm_event: Dict[str, Any]) -> GuardDecision:
         command_parts, _ = shellparse.split_shell_segments(command)
         controller_calls = [call for _, tokens in command_parts if (call := shellparse.classify_orchctl_segment(tokens))]
         for subcommand, args in controller_calls:
-            if not governs_flow and subcommand not in ("status", "version", "audit-tests", "route"):
+            if not governs_flow and subcommand not in ("status", "usage", "version", "audit-tests", "route"):
                 return GuardDecision(allowed=False, action="deny", reason="Run belongs to another session.")
             if subcommand == "teamwork":
                 if "--allow-amend" in args:

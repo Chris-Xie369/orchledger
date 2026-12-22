@@ -9,7 +9,7 @@ description: >-
 license: MIT
 compatibility: Cross-platform (Agent Skills 1.0, Claude Code, Codex CLI, OpenCode, Hermes-Agent, Antigravity)
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
   mode: orch-loop
   schema_version: "1.0.0"
 allowed-tools: Bash Read Grep Glob Edit Write AskUserQuestion
@@ -78,6 +78,8 @@ Before planning, parse optional leading args before `<task>`:
 Pass any single-run overrides to `init` (`--planner ... --executor ...`) and report the resolved `model_config` (`model`, `effort`, and source) to the user.
 
 ### 3. Cross-Host Runtime Dispatch
+- For an authorized Codex text consultation, run `python3 "$ORCHCTL" role --prompt "<task or short handoff>"` from the project root during the appropriate phase. This uses model quota. Let the controller choose and resume the phase's thread. Pass the same optional `--context-file <public-or-approved-file>` on each call for initial or replacement threads. Include changes in the handoff. Check `usage --details` for measured tokens. Stop on uncertain results and inspect before using `--fresh`.
+- Both consultations request read-only access. The owner or a registered delegate applies reviewed edits within scope. Do not register consultation threads as workers or duplicate a consultation with another model call.
 - Delegate `PLANNING` and `REVIEWING` to `orch-planner` (or a read-only subagent if the named agent is unavailable) and `EXECUTING` to `orch-executor` (or a scoped execution subagent).
 - When supported, resume the same role's existing thread for this run after verifying its identity, permissions and model settings. Keep planner and executor separate. If an owner session is recorded, the owner must register each actual child session before work with `python3 "$ORCHCTL" delegate --brief --host <host> --session <raw-session-id>`. If you cannot identify or register the child, keep the work in the owner session and observe each phase's restrictions.
 - At handoff, pass the run ID, plan location and a short summary of changes and open issues. Use `status --brief` to check the active phase and execution ID. Re-read the approved plan before editing, especially after a replan. Use full status for troubleshooting. Neither a ledger ID nor thread reuse proves a provider cache hit.

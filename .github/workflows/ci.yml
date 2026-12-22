@@ -41,7 +41,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11'
         run: |
           python -m pip install mypy==1.18.2
-          python -m mypy --python-version 3.9 --follow-imports=silent core/plan.py core/manifests.py core/evidence.py core/ledger.py
+          python -m mypy --python-version 3.9 --follow-imports=silent core/plan.py core/manifests.py core/evidence.py core/ledger.py core/roles.py core/usage.py core/codex_rpc.py
 
       - name: Check generated manifests
         run: python scripts/gen_manifests.py --check
