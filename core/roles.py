@@ -7,7 +7,7 @@ import json
 import os
 import uuid
 from pathlib import Path
-from typing import List, Optional, Union
+from typing import List, Optional, Tuple, Union
 
 from core import codex_rpc, config, ledger, role_context, role_edit, role_memory, role_policy, usage
 
@@ -61,10 +61,11 @@ def report(run: ledger.RunLedger, details: bool) -> dict:
     return result
 
 
-def _brief(state: dict, role: str, targets: List[str]) -> str:
-    """Reconstruct current context without echoing plan text or verification logs."""
-    info = {"run": state["run_id"], "phase": state["phase"], "role": role,
-            "plan": state.get("plan_path"), "plan_sha256": state.get("planned_sha256")}
+def _brief(state: dict, role: str, targets: List[str]) -> Tuple[str, str]:
+    """Keep volatile evidence, execution and phase fields out of the opening prefix."""
+    scope: dict = {"run": state["run_id"], "role": role,
+                   "plan": state.get("plan_path"), "plan_sha256": state.get("planned_sha256")}
+    info = {"phase": state["phase"]}
     if state["phase"] in ("EXECUTING", "REVIEWING"):
         info["execution"] = state["execution"]["id"]
         info["latest_evidence"] = (state.get("latest_verification") or {}).get("evidence_id")
@@ -72,10 +73,12 @@ def _brief(state: dict, role: str, targets: List[str]) -> str:
         info["trigger"] = state["escalation_history"][-1]["trigger"]
     instruction = "Read-only consultation. No tools or edits. Return advice or proposed code as text."
     if targets:
-        info["staged_files"] = targets
+        scope["staged_files"] = targets
         instruction = ("Use apply_patch to edit only the listed staged files in the current directory. "
                        "No shell or other tools. Finish with a short text report.")
-    return instruction + " Current state supersedes earlier instructions.\n" + json.dumps(info, ensure_ascii=False)
+    prefix = instruction + " Current state supersedes earlier instructions.\n"
+    return (prefix + json.dumps(scope, ensure_ascii=False, separators=(",", ":")),
+            "\nCurrent ledger state:\n" + json.dumps(info, ensure_ascii=False, separators=(",", ":")))
 
 
 def _context(root: Path, paths: List[str], limit: int = 256 * 1024) -> str:
@@ -210,16 +213,18 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
 
         def prepare(kind: str) -> tuple:
             """Build the exact input for one possible thread, with no model calls."""
-            message = _brief(state, role, targets)
+            message, live = _brief(state, role, targets)
             resumed = previous if kind == "resume" and previous else {}
             refresh = bool(resumed.get("host_compacted"))
             revised = bool(resumed and auto and auto != resumed.get("auto_memory"))
+            summary = ""
             if kind == "compact" or (kind == "rebuild" and (smart or facts)):
-                message += role_memory.checkpoint(run, state, rows, detailed=bool(smart or facts))
+                summary = role_memory.checkpoint(run, state, rows, detailed=bool(smart or facts))
+                live += summary
                 if handoff_file:
-                    message += "\nApproved handoff:\n" + _context(run.workspace_root, [handoff_file], 8192)
+                    live += "\nApproved handoff:\n" + _context(run.workspace_root, [handoff_file], 8192)
             if kind not in ("compact", "resume") and context_files:
-                message += "\nInitial reference files:\n" + _context(run.workspace_root, context_files)
+                live += "\nInitial reference files:\n" + _context(run.workspace_root, context_files)
             reset = refresh or on_demand != bool(resumed.get("on_demand"))
             prior_files = {} if reset else resumed.get("synced", {})
             query = prompt if on_demand else None
@@ -237,16 +242,19 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
                                                                 query=query, candidates=candidate_files)
             if delta_sync or on_demand:
                 sync_stats["message_sha256"] = hashlib.sha256(context.encode("utf-8")).hexdigest()
-            message += context
             if facts and (kind != "resume" or refresh or revised or (reference and not pinned)):
                 if revised:
                     message += "\nThe following facts replace the previous plan facts."
-                message += "\nPinned facts:\n" + json.dumps(facts, ensure_ascii=False, sort_keys=True)
+                message += "\nPinned facts:\n" + json.dumps(facts, ensure_ascii=False, sort_keys=True,
+                                                             separators=(",", ":"))
+            message += context
+            prefix_length = len(message)
+            message += live
             instruction = expected = ""
             if sync_stats.get("delta_files") or checkpoint:
                 instruction, expected = role_memory.receipt(message, facts)
             wire = message + "\nCurrent request:\n" + prompt + instruction
-            return wire, expected, synced, sync_stats, indexes
+            return wire, expected, synced, sync_stats, indexes, prefix_length, len(summary.encode("utf-8"))
 
         policy: dict = {}
         history: List[dict] = []
@@ -278,8 +286,15 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
             tid = identity["thread_id"]
             if mode != "resume" and any(row["thread_id"] == tid for row in rows):
                 raise ledger.LedgerError("Codex returned a previously used thread for a new role session.")
-            wire, expected, synced, sync_stats, indexes = prepared
+            wire, expected, synced, sync_stats, indexes, prefix_length, summary_bytes = prepared
             binding = dict(identity, key=key)
+            opening: dict = {}
+            prior = (previous or {}).get("opening", {})
+            if mode != "resume":
+                opening, binding["opening"] = role_memory.opening(wire[:prefix_length], prior)
+                opening["checkpoint_bytes"] = summary_bytes
+            elif prior:
+                binding["opening"] = prior
             if reference:
                 binding["memory"] = reference
             if auto:
@@ -303,6 +318,8 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
                                 and not reply.get("host_compacted")))
         if policy:
             row["policy"] = policy
+        if opening:
+            row["opening"] = opening
         if reference:
             row["memory_sha256"] = reference["sha256"]
         if auto:

@@ -156,17 +156,19 @@ stream_max_retries = 0
     ctl("phase", "--to", "EXECUTING")
     guide = project / "guide.txt"
     guide.write_bytes(b"".join(f"Section {i} unchanged.\n".encode() for i in range(120)))
-    (project / "policy.py").write_bytes(b"def increment_rule(): return 1\n"
+    (project / "policy.py").write_bytes(b"from limits import adjustment\ndef increment_rule(): return adjustment()\n"
                                         + b"def unneeded(): return '" + b"extra" * 100 + b"'\n")
+    (project / "limits.py").write_bytes(b"def adjustment(): return 1\n")
     (project / "unused.txt").write_bytes(b"Unused candidate text")
     write = ("role", "--write-file", target.name, "--write-file", second_file.name,
              "--delta-sync", "--sync-file", guide.name, "--smart-compact", "--on-demand",
-             "--candidate-file", "policy.py", "--candidate-file", "unused.txt",
+             "--candidate-file", "policy.py", "--candidate-file", "unused.txt", "--candidate-file", "limits.py",
              "--prompt", "Increment per increment_rule.")
     initial = ctl(*write, "--memory-file", "memory.json")
-    assert initial["sync"]["sent_files"] == 2 and initial["sync"]["excluded_files"] == 1
+    assert initial["sync"]["sent_files"] == 3 and initial["sync"]["excluded_files"] == 1
+    assert initial["sync"]["dependency_paths"] == ["limits.py"]
     reference = str(server.calls[7]["input"])
-    assert "def increment_rule" in reference
+    assert "def increment_rule" in reference and "def adjustment" in reference
     assert "def unneeded" not in reference and "Unused candidate text" not in reference
     assert initial["changed"] and target.read_text().strip() == "one"
     ctl("phase", "--to", "REVIEWING")
@@ -178,7 +180,7 @@ stream_max_retries = 0
     guide.write_bytes(guide.read_bytes().replace(b"Section 42 unchanged.", b"Section 42 revised."))
     resumed = ctl(*write)
     assert resumed["sync"]["delta_files"] == 1 and resumed["checkpoint_verified"]
-    assert resumed["sync"]["reused_files"] == 1 and resumed["sync"]["focused_files"] == 1
+    assert resumed["sync"]["reused_files"] == 2 and resumed["sync"]["focused_files"] == 1
     assert resumed["policy"]["benefit"]["compact_bytes"] > resumed["request_bytes"]
     assert resumed["policy"]["request_bytes"] == resumed["request_bytes"] < initial["request_bytes"]
     assert "Reference delta " in str(server.calls[10]["input"]) and "Section 42 revised." in str(server.calls[10]["input"])

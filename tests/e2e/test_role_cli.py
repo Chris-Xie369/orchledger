@@ -57,7 +57,7 @@ def answer(message):
                 pinned = wire.partition("\\nCurrent request:\\n")[0].partition("\\nPinned facts:\\n")[2]
                 if pinned:
                     break
-    facts = json.loads(pinned or "{}")
+    facts = json.loads(pinned.partition("\\n")[0] or "{}")
     anchors = facts.get("anchors", {})
     codes = [anchors[name] for name in sorted(anchors)]
     if fault == "bad-receipt":

@@ -30,7 +30,7 @@ def digest(data):
 
 
 def view_in(wire):
-    return wire.split('Current reference "rules.py"\n', 1)[1].split("\nCurrent request:\n", 1)[0].encode()
+    return wire.split('Current reference "rules.py"\n', 1)[1].split("\nCurrent ledger state:\n", 1)[0].encode()
 
 
 def audit(row, source, view):
@@ -257,3 +257,64 @@ def test_required_file_survives_a_miss_and_invalid_candidates_fail_closed(client
     (run.workspace_root / FILE).write_bytes(b"x" * (256 * 1024))
     cli("role", "--prompt", "Skip all optional", *opts, code=1)
     assert len(calls("turn/start")) == 1
+
+
+def test_repeated_compaction_keeps_dependencies_in_a_stable_prefix(scoped):
+    cli, calls, run, _ = scoped
+    source = run.workspace_root / FILE
+    source.write_bytes(b"from limits import weight\ndef current_rule(): return weight()\n"
+                       + b"def unused(): return '" + b"noise" * 200 + b"'\n")
+    limits = run.workspace_root / "limits.py"
+    original = b"def weight():\n" + b"".join(f"    n = {i}\n".encode() for i in range(100)) + b"    return n\n"
+    limits.write_bytes(original)
+    opts = (*FOCUS, "--candidate-file", "limits.py", "--delta-sync", "--auto-memory", "--compact-after", "2")
+    first = cli(*READ, *opts)
+    prefix = message(calls, first)[0].split("\nCurrent ledger state:\n")[0]
+    assert first["opening"]["shared_prefix_bytes"] is None
+    assert first["sync"]["dependency_paths"] == ["limits.py"]
+    assert prefix.index("Pinned facts") < prefix.index("def weight") < prefix.index("def current_rule")
+    ids = {first["thread_id"]}
+    for i in range(3):
+        warm = cli(*READ, *opts)
+        assert "opening" not in warm and warm["sync"]["reused_files"] == 2
+        replaced = cli(*READ, *opts)
+        assert replaced["mode"] == "compact" and replaced["checkpoint_verified"]
+        assert replaced["thread_id"] not in ids
+        ids.add(replaced["thread_id"])
+        wire, patches = message(calls, replaced)
+        opening = replaced["opening"]
+        assert not patches and replaced["sync"]["sent_files"] == 2
+        assert wire.split("\nCurrent ledger state:\n")[0] == prefix
+        assert opening["shared_prefix_bytes"] == opening["prefix_bytes"] == len(prefix.encode())
+        assert opening["prefix_sha256"] == digest(prefix.encode()) and opening["checkpoint_bytes"] > 0
+        assert f'"prior_turns":{2 * (i + 1)}' in wire
+    limits.write_bytes(original.replace(b"n = 92", b"n = 922"))
+    updated = cli(*READ, *opts)
+    assert updated["sync"]["delta_files"] == 1
+    assert role_delta.replay(original, message(calls, updated)[1]["limits.py"]) == limits.read_bytes()
+    replaced = cli(*READ, *opts)
+    assert 0 < replaced["opening"]["shared_prefix_bytes"] < len(prefix.encode())
+    assert b"n = 922" in message(calls, replaced)[0].encode()
+    assert "def weight" not in (run.run_dir / "roles.json").read_text(encoding="utf-8")
+
+
+def test_dropped_dependency_rebuilds_on_return_and_never_reads_unapproved_files(client):
+    cli, calls, run = client
+    path = run.workspace_root / FILE
+    code = b"from dep import work\nfrom other import helper\ndef current_rule(): return work() + helper()"
+    path.write_bytes(code)
+    dep = run.workspace_root / "dep.py"
+    dep.write_bytes(b"def work(): return 1")
+    (run.workspace_root / "other.py").write_bytes(b"def helper(): return 'PRIVATE'")
+    opts = (*SMART, "--candidate-file", "dep.py")
+    first = cli(*READ, *opts)
+    assert first["sync"]["dependency_paths"] == ["dep.py"]
+    assert "PRIVATE" not in message(calls, first)[0]
+    path.write_bytes(code.replace(b"work() + ", b""))
+    dropped = cli(*READ, *opts)
+    assert dropped["sync"]["excluded_files"] == 1
+    dep.write_bytes(b"def work(): return 2")
+    path.write_bytes(code)
+    restored = cli(*READ, *opts)
+    assert "def work(): return 2" in message(calls, restored)[0]
+    assert restored["sync"]["sent_files"] == 2

@@ -127,14 +127,21 @@ def matches(name: str, raw: bytes, query: str) -> bool:
         return False
 
 
-def select(name: str, raw: bytes, query: str) -> bytes:
+def select(name: str, raw: bytes, query: str, *, required: Optional[Set[str]] = None) -> bytes:
     """Fall back to the authorized full text on uncertainty or under 20% savings."""
-    if not query:
+    if not query and not required:
         return raw
     try:
         tree, lines = _parse(name, raw)
         if tree is None:
             return raw
+        if required:
+            # Re-exports and module objects need a full view. Never narrow a
+            # mandatory full-text fallback just because another file uses it.
+            defined = {symbol for node in tree.body for symbol in _names(node)}
+            if not required <= defined:
+                return raw
+            query += " " + " ".join(sorted(required))
         selected = _selection(tree, query)
         if not selected:
             return raw

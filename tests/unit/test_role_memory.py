@@ -141,3 +141,27 @@ def test_merge_protects_pinned_memory(planned):
         role_memory.merge({"anchors": {"design": "OTHER-1"}}, facts)
     with pytest.raises(ledger.LedgerError, match="8 KiB"):
         role_memory.merge({"decisions": ["x" * 8100]}, facts)
+
+
+def test_repeated_edit_paths_are_losslessly_indexed_only_when_smaller(planned):
+    run, register, _ = planned
+    state = register("Preserve the original API.")
+    a, b = "src/primary_business_rules.py", "src/validation_helpers.py"
+    history = [a, b, b, a, a, b, a, a, b, a, a]
+    rows = [dict(phase="EXECUTING", changed=True, changed_files=[name]) for name in history]
+    message = role_memory.checkpoint(run, state, rows, detailed=True)
+    summary = json.loads(message.splitlines()[-1])
+    recent = summary["recent_edits_zero_based_into_modified_files"]
+    assert [summary["modified_files"][i] for i in recent] == history[-8:]
+    assert "recent_edits" not in summary and "never-share-command-line" not in message
+    simple = role_memory.checkpoint(run, state, rows[:1], detailed=True)
+    assert json.loads(simple.splitlines()[-1])["recent_edits"] == [a]
+
+
+def test_shared_bytes_never_claim_the_different_or_partial_block():
+    original = "π" * 129 + "suffix"
+    data, blocks = role_memory.opening(original, {})
+    assert data["prefix_bytes"] == len(original.encode()) and data["shared_prefix_bytes"] is None
+    assert "suffix" not in json.dumps(blocks)
+    for text, size in ((original, 264), (original + "x", 256), (original[1:], 256), ("x" + original, 0)):
+        assert role_memory.opening(text, blocks)[0]["shared_prefix_bytes"] == size

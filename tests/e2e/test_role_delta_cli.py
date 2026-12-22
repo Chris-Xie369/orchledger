@@ -26,9 +26,7 @@ def message(calls, row):
     assert row["request_bytes"] == len(wire.encode())
     if row.get("policy") and row["mode"] == "resume":
         assert row["policy"]["request_bytes"] == row["request_bytes"]
-    context = wire[wire.index(role_delta.HEADER):].partition("\nCurrent request:\n")[0]
-    context = context.partition("\nPinned facts:\n")[0].removesuffix(
-        "\nThe following facts replace the previous plan facts.")
+    context = wire[wire.index(role_delta.HEADER):].partition("\nCurrent ledger state:\n")[0]
     assert row["sync"]["message_sha256"] == hashlib.sha256(context.encode()).hexdigest()
     return wire, role_delta.parts(context)
 

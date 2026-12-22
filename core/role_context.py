@@ -9,7 +9,7 @@ import re
 import stat
 from typing import Dict, List, Optional, Tuple
 
-from core import ledger, plan, role_delta, role_focus
+from core import ledger, plan, role_delta, role_focus, role_imports
 
 
 _LIMIT = 256 * 1024
@@ -90,23 +90,27 @@ def _sync(root: Path, files: List[str], previous: dict, indexes: Optional[dict],
         names = plan.normalize_paths(root, files)
         if len(names) != len(files):
             raise ledger.LedgerError("Specify each synced reference once.")
-        for position, name in enumerate(names):
+        sources: Dict[str, bytes] = {}
+        for name in names:
             raw = _read(root, name, remaining)
             remaining -= len(raw)
-            if query is not None:
+            sources[name] = raw
+        views = sources
+        if query is not None:
+            for name, raw in sources.items():
                 raw.decode("utf-8")
                 stats["source_sha256"][name] = hashlib.sha256(raw).hexdigest()
                 stats["source_bytes"] += len(raw)
-                if position >= required and not role_focus.matches(name, raw, query):
-                    stats["excluded_files"] += 1
-                    stats["excluded_bytes"] += len(raw)
-                    stats["omitted_bytes"] += len(raw)
-                    continue
-                selected = role_focus.select(name, raw, query)
-                if selected != raw:
-                    stats["focused_files"] += 1
-                    stats["omitted_bytes"] += len(raw) - len(selected)
-                    raw = selected
+            if candidates:
+                roots = names[:required] + [n for n in names[required:] if role_focus.matches(n, sources[n], query)]
+                views, links = role_imports.resolve(sources, roots, query)
+                excluded = sources.keys() - views.keys()
+                stats.update(links, excluded_files=len(excluded), excluded_bytes=sum(len(sources[n]) for n in excluded))
+            else:
+                views = {name: role_focus.select(name, raw, query) for name, raw in sources.items()}
+            stats["focused_files"] = sum(sources[name] != view for name, view in views.items())
+            stats["omitted_bytes"] = stats["source_bytes"] - sum(map(len, views.values()))
+        for name, raw in views.items():
             content = raw.decode("utf-8")
             digest = manifest[name] = hashlib.sha256(raw).hexdigest()
             label = json.dumps(name, ensure_ascii=False)

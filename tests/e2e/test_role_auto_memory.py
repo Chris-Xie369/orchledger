@@ -23,7 +23,7 @@ def messages(calls):
 
 
 def facts(message):
-    return json.loads(message.split("\nPinned facts:\n")[1].split("\nCurrent request:\n")[0])
+    return json.loads(message.split("\nPinned facts:\n")[1].split("\n", 1)[0])
 
 
 def test_requires_registered_plan_before_opening_a_thread(client):

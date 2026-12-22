@@ -181,10 +181,41 @@ def checkpoint(run: ledger.RunLedger, state: dict, rows: List[dict], *, detailed
             document = json.loads(raw)
             summary.update(goal=document["goal"], planned_steps=[s["title"] for s in document["steps"]],
                            modified_files=sorted(set(changed)), protected_files=state["locked_tests"])
+            # The modified-file list is already part of a detailed handoff.
+            # Reuse it as a dictionary only when it preserves order and saves bytes.
+            positions = {name: i for i, name in enumerate(summary["modified_files"])}
+            indexes = [positions[name] for name in summary["recent_edits"]]
+            key = "recent_edits_zero_based_into_modified_files"
+            if len(json.dumps(indexes)) + len(key) < len(json.dumps(summary["recent_edits"], ensure_ascii=False)):
+                del summary["recent_edits"]
+                summary[key] = indexes
     body = json.dumps(summary, ensure_ascii=False, separators=(",", ":"))
     if len(body.encode("utf-8")) > 8192:
         raise ledger.LedgerError("Ledger summary exceeds 8 KiB. Continue without compaction.")
     return "\nCompacted ledger summary (prior history omitted):\n" + body
+
+
+def opening(prefix: str, prior: dict) -> Tuple[dict, dict]:
+    """Measure a lower bound on identical opening bytes, never a cache hit.
+
+    Keep only cumulative block digests from the last accepted opening of this
+    role. A new thread always receives the full selected view, even on a match.
+    """
+    raw = prefix.encode("utf-8")
+    digest = hashlib.sha256()
+    blocks = []
+    for start in range(0, len(raw), 256):
+        digest.update(raw[start:start + 256])
+        blocks.append(digest.hexdigest())
+    shared = None
+    if isinstance(prior, dict) and isinstance(prior.get("blocks"), list):
+        shared = 0
+        for i, (before, after) in enumerate(zip(prior["blocks"], blocks)):
+            if before != after:
+                break
+            shared = min(len(raw), (i + 1) * 256)
+    stats = dict(prefix_bytes=len(raw), prefix_sha256=digest.hexdigest(), shared_prefix_bytes=shared)
+    return stats, {"blocks": blocks}
 
 
 def receipt(payload: str, facts: dict) -> Tuple[str, str]:
