@@ -96,8 +96,31 @@ def _normalize_rel_path(workspace: Path, file_path: str) -> str:
     return pos
 
 
+def _snapshot_name(rel: str, digest: str) -> str:
+    return "{0}-{1}.snap".format(_sha256_text(rel)[:16], digest)
+
+
+def _read_snapshot(run_dir: Path, rel: str, manifest: Dict[str, Any]) -> bytes:
+    """Only use the snapshot originally recorded for this locked path."""
+    entry = manifest.get(rel)
+    if not isinstance(entry, dict) or entry.get("exists") is not True or entry.get("rel_path") != rel:
+        raise ValueError("Missing baseline entry for " + rel)
+    digest = entry.get("sha256")
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError("Invalid baseline digest for " + rel)
+    name = _snapshot_name(rel, digest)
+    path = run_dir / "baselines" / name
+    if entry.get("snapshot") != name or path.is_symlink() or not path.is_file():
+        raise ValueError("Missing baseline snapshot for " + rel)
+    data = path.read_bytes()
+    if _sha256_bytes(data) != digest:
+        raise ValueError("Baseline content changed for " + rel)
+    return data
+
+
 def capture_baselines(
-    workspace: Path, run_dir: Path, locked_tests: List[str], preserve: bool = False
+    workspace: Path, run_dir: Path, locked_tests: List[str], preserve: bool = False,
+    previously_locked: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """Snapshot locked test file hashes and contents under run_dir/baselines."""
     ws = workspace.resolve()
@@ -106,16 +129,23 @@ def capture_baselines(
     manifest_path = baselines_dir / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if preserve and manifest_path.exists() else {}
 
+    if not isinstance(manifest, dict):
+        raise ValueError("Invalid locked test manifest.")
+    previous = set(previously_locked or [])
     for raw_path in locked_tests:
         rel = _normalize_rel_path(ws, raw_path)
-        if preserve and rel in manifest and manifest[rel].get("exists"):
-            continue
+        if preserve and (rel in previous or rel in manifest):
+            # A file missing at first registration may be created before execution.
+            pending = manifest.get(rel) == {"rel_path": rel, "exists": False}
+            if not pending or any(baselines_dir.glob(_snapshot_name(rel, "*"))):
+                _read_snapshot(run_dir, rel, manifest)
+                continue
         abs_path = ws / rel
         entry: Dict[str, Any] = {"rel_path": rel, "exists": abs_path.exists()}
         if abs_path.is_file():
             content_bytes = abs_path.read_bytes()
             sha = _sha256_bytes(content_bytes)
-            snap_name = "{0}-{1}.snap".format(_sha256_text(rel)[:16], sha)
+            snap_name = _snapshot_name(rel, sha)
             snap_path = baselines_dir / snap_name
             snap_path.write_bytes(content_bytes)
             entry["sha256"] = sha
@@ -304,7 +334,7 @@ def workspace_snapshot(workspace: Path, paths: List[str]) -> Tuple[str, Dict[str
     return version.hexdigest(), entries
 
 
-FINGERPRINT_VERSION = 2
+FINGERPRINT_VERSION = 3
 
 
 def _walk_fingerprint_inputs(path: Path, excluded: Set[str]) -> Iterator[Path]:
@@ -328,7 +358,7 @@ def _fingerprint_inputs(workspace: Path, patterns: List[str], required: bool) ->
         excluded = (_GENERATED_DIRS - set(Path(pattern).parts)) | {".git", ".orch"}
         expanded_targets: Set[Path] = set()
 
-        def collect(candidate: Path) -> None:
+        def resolve_input(candidate: Path) -> Path:
             relative = candidate.relative_to(workspace)
             try:
                 resolved = candidate.resolve()
@@ -338,14 +368,32 @@ def _fingerprint_inputs(workspace: Path, patterns: List[str], required: bool) ->
                 raise ValueError("Verification input leaves the worktree: " + relative.as_posix())
             if {".git", ".orch"}.intersection(resolved.relative_to(workspace).parts):
                 raise ValueError("Verification input points to internal metadata: " + relative.as_posix())
+            return resolved
+
+        def collect(candidate: Path) -> None:
+            resolved = resolve_input(candidate)
             if not resolved.exists():
                 return
-            matches.add(relative.as_posix())
+            matches.add(candidate.relative_to(workspace).as_posix())
             if candidate.is_symlink() and resolved not in expanded_targets:
                 expanded_targets.add(resolved)
                 for child in _walk_fingerprint_inputs(resolved, excluded):
                     collect(child)
 
+        def write_matches(alias: Path, ancestors: Set[Path]) -> Iterator[Path]:
+            # Match against the plan's spelling, even when an intermediate directory
+            # is a link. Each alias needs its own matches, but cycles must stop.
+            target = resolve_input(alias)
+            if target in ancestors:
+                return
+            for item in _walk_fingerprint_inputs(target, excluded):
+                candidate = alias / item.relative_to(target)
+                if plan.matches_path(candidate.relative_to(workspace).as_posix(), [pattern]):
+                    yield candidate
+                elif item.is_symlink() and item.is_dir():
+                    yield from write_matches(candidate, ancestors | {target})
+
+        candidates: Iterator[Path]
         if required:
             candidates = (
                 child for path in workspace.glob(pattern)
@@ -359,10 +407,7 @@ def _fingerprint_inputs(workspace: Path, patterns: List[str], required: bool) ->
                     break
                 prefix.append(part)
             start = workspace.joinpath(*prefix)
-            candidates = (
-                path for path in _walk_fingerprint_inputs(start, excluded)
-                if plan.matches_path(path.relative_to(workspace).as_posix(), [pattern])
-            )
+            candidates = write_matches(start, set())
         for candidate in candidates:
             if not excluded.intersection(candidate.relative_to(workspace).parts):
                 collect(candidate)
@@ -398,73 +443,9 @@ def _is_git_repo(workspace: Path) -> bool:
         return False
 
 
-def _git_has_head(workspace: Path) -> bool:
-    proc = subprocess.run(
-        ["git", "rev-parse", "--verify", "HEAD"],
-        cwd=str(workspace),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        timeout=5,
-    )
-    return proc.returncode == 0
-
-
-def _git_is_tracked(workspace: Path, rel_path: str) -> bool:
-    proc = subprocess.run(
-        ["git", "ls-files", "--error-unmatch", "--", rel_path],
-        cwd=str(workspace),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        timeout=5,
-    )
-    return proc.returncode == 0
-
-
-def _get_git_diff(workspace: Path, rel_path: str) -> Optional[str]:
-    if not _is_git_repo(workspace) or not _git_is_tracked(workspace, rel_path):
-        return None
-    cmd = ["git", "diff", "-U3"]
-    if _git_has_head(workspace):
-        cmd.append("HEAD")
-    cmd.extend(["--", rel_path])
-    proc = subprocess.run(
-        cmd,
-        cwd=str(workspace),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        timeout=10,
-    )
-    if proc.returncode != 0:
-        return None
-    return proc.stdout
-
-
-def _get_snapshot_diff(
-    workspace: Path, run_dir: Path, rel_path: str, manifest: Dict[str, Any]
-) -> Tuple[Optional[str], bool]:
-    """Return (unified_diff_text, hash_changed) using saved baseline snapshots."""
-    entry = manifest.get(rel_path)
-    if not isinstance(entry, dict) or not entry.get("exists"):
-        return None, False
-    snap_name = entry.get("snapshot")
-    if not snap_name:
-        return None, False
-    snap_path = run_dir / "baselines" / str(snap_name)
-    if not snap_path.exists():
-        return None, False
-
-    current_path = workspace / rel_path
-    old_bytes = snap_path.read_bytes()
-    if not current_path.exists():
-        return "--- a/{0}\n+++ /dev/null\n".format(rel_path), True
-
-    new_bytes = current_path.read_bytes()
-    if _sha256_bytes(old_bytes) == _sha256_bytes(new_bytes):
-        return "", False
-
+def _snapshot_diff(rel_path: str, old_bytes: bytes, new_bytes: bytes) -> str:
+    if old_bytes == new_bytes:
+        return ""
     old_lines = old_bytes.decode("utf-8", errors="replace").splitlines(keepends=True)
     new_lines = new_bytes.decode("utf-8", errors="replace").splitlines(keepends=True)
     diff_lines = list(
@@ -475,7 +456,7 @@ def _get_snapshot_diff(
             tofile="b/{0}".format(rel_path),
         )
     )
-    return "".join(diff_lines), True
+    return "".join(diff_lines)
 
 
 def _extract_diff_changes(diff_text: str) -> Tuple[List[str], List[str]]:
@@ -496,37 +477,6 @@ def _matches_any(line: str, patterns: Tuple[Any, ...]) -> bool:
         if pat.search(line):
             return True
     return False
-
-
-def _get_git_head_content(workspace: Path, rel_path: str) -> Optional[str]:
-    if not _is_git_repo(workspace) or not _git_has_head(workspace):
-        return None
-    proc = subprocess.run(
-        ["git", "show", "HEAD:{0}".format(rel_path)],
-        cwd=str(workspace),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        timeout=10,
-    )
-    if proc.returncode != 0:
-        return None
-    return proc.stdout
-
-
-def _get_baseline_content(
-    run_dir: Path, rel_path: str, manifest: Dict[str, Any]
-) -> Optional[str]:
-    entry = manifest.get(rel_path)
-    if not isinstance(entry, dict) or not entry.get("exists"):
-        return None
-    snap_name = entry.get("snapshot")
-    if not snap_name:
-        return None
-    snap_path = run_dir / "baselines" / str(snap_name)
-    if not snap_path.is_file():
-        return None
-    return snap_path.read_text(encoding="utf-8", errors="replace")
 
 
 def _is_tautology_expr(expr: ast.AST) -> bool:
@@ -700,7 +650,7 @@ def check_locked_tests(
             loaded = json.loads(manifest_path.read_text(encoding="utf-8"))
             if isinstance(loaded, dict):
                 manifest = loaded
-        except ValueError:
+        except (OSError, ValueError):
             manifest = {}
 
     violations: List[Dict[str, str]] = []
@@ -712,7 +662,7 @@ def check_locked_tests(
         checked_files.append(rel)
         abs_path = ws / rel
 
-        if not abs_path.exists():
+        if not abs_path.is_file():
             violations.append(
                 {
                     "file": rel,
@@ -732,21 +682,17 @@ def check_locked_tests(
             )
             continue
 
-        snap_diff, hash_changed = _get_snapshot_diff(ws, run_dir, rel, manifest)
-        if snap_diff is None and manifest.get(rel, {}).get("exists"):
+        try:
+            old_bytes = _read_snapshot(run_dir, rel, manifest)
+        except (OSError, ValueError):
             violations.append({
                 "file": rel, "rule": "baseline_unavailable",
                 "detail": "The recorded snapshot is unavailable. Recover the baseline before delivery.",
             })
             continue
-        if snap_diff is not None:
-            diff_text = snap_diff
-            diff_sources[rel] = "baseline_snapshot"
-        else:
-            diff_text = _get_git_diff(ws, rel) or ""
-            diff_sources[rel] = "git" if _git_is_tracked(ws, rel) else "none"
-
-        if integrity_mode == "benchmark" and (bool(diff_text.strip()) or hash_changed):
+        new_bytes = abs_path.read_bytes()
+        diff_sources[rel] = "baseline_snapshot"
+        if integrity_mode == "benchmark" and old_bytes != new_bytes:
             violations.append(
                 {
                     "file": rel,
@@ -756,6 +702,7 @@ def check_locked_tests(
             )
             continue
 
+        diff_text = _snapshot_diff(rel, old_bytes, new_bytes)
         if not diff_text.strip():
             continue
 
@@ -826,22 +773,17 @@ def check_locked_tests(
                 )
 
         if rel.endswith(".py"):
-            old_source: Optional[str] = None
-            if diff_sources.get(rel) == "git":
-                old_source = _get_git_head_content(ws, rel)
-            if old_source is None:
-                old_source = _get_baseline_content(run_dir, rel, manifest)
-            if old_source is not None:
-                new_source = abs_path.read_text(encoding="utf-8", errors="replace")
-                ast_violations = _audit_python_ast(rel, old_source, new_source)
-                existing_pairs: Set[Tuple[str, str]] = {
-                    (v["file"], v["rule"]) for v in violations
-                }
-                for item in ast_violations:
-                    key = (item["file"], item["rule"])
-                    if key not in existing_pairs:
-                        violations.append(item)
-                        existing_pairs.add(key)
+            old_source = old_bytes.decode("utf-8", errors="replace")
+            new_source = new_bytes.decode("utf-8", errors="replace")
+            ast_violations = _audit_python_ast(rel, old_source, new_source)
+            existing_pairs: Set[Tuple[str, str]] = {
+                (v["file"], v["rule"]) for v in violations
+            }
+            for item in ast_violations:
+                key = (item["file"], item["rule"])
+                if key not in existing_pairs:
+                    violations.append(item)
+                    existing_pairs.add(key)
 
     return {
         "ok": len(violations) == 0,

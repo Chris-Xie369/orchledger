@@ -288,7 +288,7 @@ def test_e2e_orch_teamwork_scope_four_gates_and_rotation(tmp_path: Path, install
         "PreToolUse",
         {"cwd": str(tmp_path), "tool_name": "write_file", "tool_input": {"path": "tests/test_mod.py"}},
     )
-    assert json.loads(g_bench.stdout)["decision"] == "block"
+    assert json.loads(g_bench.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
 
     assert _run_orchctl(tmp_path, "phase", "--to", "REVIEWING", "--reason", "audit M1").returncode == 0
     assert (
@@ -661,3 +661,40 @@ def test_installed_controller_rechecks_ignored_input(tmp_path: Path, installed_c
     assert result.returncode == 0
     installed_controller("evidence_id", receipt["evidence_id"])
     installed_controller("result", json.loads(result.stdout)["phase"])
+
+
+@pytest.mark.parametrize("path", ["outside.txt", "protected.txt"])
+def test_integration_direct_commit_respects_frozen_scope(tmp_path: Path, path: str) -> None:
+    _init_git(tmp_path, {"worker.txt": "base\n", path: "original\n"})
+    run = ledger.init_run(str(tmp_path), "orch-swarm", allowed_write_paths=["worker.txt", "prot*.txt"])
+    stage_plan(run)
+    spec_path = run.run_dir / "artifacts/plan.json"
+    spec = json.loads(spec_path.read_text())
+    spec["scope"]["forbidden_files"] = ["protected.txt"]
+    spec_path.write_text(json.dumps(spec), encoding="utf-8")
+    run.update_scope(plan_path=str(spec_path))
+    run.set_worker_assignments({"w": ["worker.txt"]}, [])
+    run.transition_phase("EXECUTING")
+    created = _run_orchctl(tmp_path, "worktree", "--action", "create", "--worker", "w")
+    worker = Path(json.loads(created.stdout)["path"])
+    (worker / "worker.txt").write_text("worker change\n")
+    subprocess.run(["git", "commit", "-am", "worker"], cwd=worker, check=True, capture_output=True)
+    run.integrate_worker("w")
+    root = Path(run.load()["integration"]["path"])
+    (root / path).write_text("direct change\n")
+    subprocess.run(["git", "commit", "-am", "direct"], cwd=root, check=True, capture_output=True)
+    with pytest.raises(ledger.InvalidTransitionError, match=path):
+        run.transition_phase("REVIEWING")
+    assert run.load()["phase"] == "EXECUTING"
+
+    # Simulate a review frozen by an older controller.
+    state = run.load()
+    state["phase"] = "REVIEWING"
+    state["integration_review"] = {
+        "branch": state["integration"]["branch"],
+        "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip(),
+        "worker_branches": {"w": json.loads(created.stdout)["branch"]},
+        "fingerprint": run._workspace_fingerprint(state),
+    }
+    with pytest.raises(ledger.InvalidTransitionError, match=path):
+        run.require_completion(state)

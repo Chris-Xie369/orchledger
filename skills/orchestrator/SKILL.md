@@ -9,7 +9,7 @@ description: >-
 license: MIT
 compatibility: Cross-platform (Agent Skills 1.0, Claude Code, Codex CLI, OpenCode, Hermes-Agent, Antigravity)
 metadata:
-  version: "0.2.4"
+  version: "0.3.0"
   mode: orch-loop
   schema_version: "1.0.0"
 allowed-tools: Bash Read Grep Glob Edit Write AskUserQuestion
@@ -79,6 +79,8 @@ Pass any single-run overrides to `init` (`--planner ... --executor ...`) and rep
 
 ### 3. Cross-Host Runtime Dispatch
 - Delegate `PLANNING` and `REVIEWING` to `orch-planner` (or a read-only subagent if the named agent is unavailable) and `EXECUTING` to `orch-executor` (or a scoped execution subagent).
+- When supported, resume the same role's existing thread for this run after verifying its identity, permissions and model settings. Keep planner and executor separate. If an owner session is recorded, the owner must register each actual child session before work with `python3 "$ORCHCTL" delegate --brief --host <host> --session <raw-session-id>`. If you cannot identify or register the child, keep the work in the owner session and observe each phase's restrictions.
+- At handoff, pass the run ID, plan location and a short summary of changes and open issues. Use `status --brief` to check the active phase and execution ID. Re-read the approved plan before editing, especially after a replan. Use full status for troubleshooting. Neither a ledger ID nor thread reuse proves a provider cache hit.
 - When the host runtime exposes subagent `model` and/or `effort` parameters, pass the resolved non-`inherit` `model` and supported `effort`.
 - If the active host or provider does not support runtime `model` or `effort` overrides (e.g. `supports_effort == false`), gracefully inherit the host/session setting and state explicitly which parameter was inherited or unsupported without failing the run.
 
@@ -90,7 +92,7 @@ Only one orchestration mode (`orch-loop`, `orch-boost`, `orch-swarm`,
 Initialize the run before making any workspace edits:
 
 ```bash
-python3 "$ORCHCTL" init \
+python3 "$ORCHCTL" init --brief \
   --mode orch-loop \
   --integrity development \
   --lock-test tests/unit/test_target.py \
@@ -113,10 +115,10 @@ Choose `--integrity`:
 - Record the scope and transition to `EXECUTING`:
 
 ```bash
-python3 "$ORCHCTL" scope \
+python3 "$ORCHCTL" scope --brief \
   --plan-path ".orch/runs/<run-id>/artifacts/plan.json"
 
-python3 "$ORCHCTL" phase --to EXECUTING --reason "Plan approved"
+python3 "$ORCHCTL" phase --brief --to EXECUTING --reason "Plan approved"
 ```
 
 ### Phase 2: `EXECUTING` (Scoped Execution)
@@ -142,7 +144,7 @@ and recovery rules):
 Trigger command:
 
 ```bash
-python3 "$ORCHCTL" replan \
+python3 "$ORCHCTL" replan --brief \
   --trigger scope_drift \
   --reason "Fixing bug requires updating core/helper.py outside allowed_write_paths"
 ```
@@ -151,7 +153,7 @@ Once in `REPLAN_REQUIRED`, produce a compact `schemas/handoff.schema.json`
 summary and return to read-only planning:
 
 ```bash
-python3 "$ORCHCTL" phase --to PLANNING --reason "Handoff submitted for replan"
+python3 "$ORCHCTL" phase --brief --to PLANNING --reason "Handoff submitted for replan"
 ```
 
 ### Phase 4: `REVIEWING` & Delivery
@@ -160,16 +162,16 @@ Before stopping or claiming completion:
 
 1. Transition to `REVIEWING`:
    ```bash
-   python3 "$ORCHCTL" phase --to REVIEWING --reason "Implementation complete; verifying"
+   python3 "$ORCHCTL" phase --brief --to REVIEWING --reason "Implementation complete; verifying"
    ```
 2. Run every required verification command exactly as recorded in the frozen plan:
    ```bash
-   python3 "$ORCHCTL" verify -- pytest tests/ -v
+   python3 "$ORCHCTL" verify --brief -- pytest tests/ -v
    ```
-3. Confirm `audit-tests` reports `ok: true` and `exit_code == 0`.
+3. Run `python3 "$ORCHCTL" audit-tests --brief` and require a successful exit and `ok: true`.
 4. Close the run cleanly:
    ```bash
-   python3 "$ORCHCTL" close --status COMPLETED --reason "All checks verified"
+   python3 "$ORCHCTL" close --brief --status COMPLETED --reason "All checks verified"
    ```
 
 ## Hard Circuit Breaker (`HALTED`)

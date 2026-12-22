@@ -54,3 +54,10 @@ jobs:
 
       - name: Run unit, hook, trigger, adversarial, and E2E tests
         run: pytest tests/unit/ tests/hooks/ tests/triggers/ tests/e2e/ tests/adversarial/ -v
+
+      - name: Exercise Codex CLI with a loopback model and temporary home
+        if: matrix.python-version == '3.12'
+        timeout-minutes: 5
+        run: |
+          npm install --global @openai/codex@0.177.4
+          python scripts/smoke_codex.py

@@ -46,6 +46,8 @@ python3 scripts/install.py install --host opencode --all --dest /path/to/opencod
 python3 scripts/install.py install --host hermes --all --dest /path/to/hermes-orch
 ```
 
+安装后请按 [Codex 指南](adapters/codex/README.md) 合并并审核 hook。OpenCode 的 `OPENCODE_CONFIG` 应指向安装目录中的 [V1 配置](adapters/opencode/README.md) `opencode.json` 或 [V2 配置](adapters/opencode-v2/README.md) `opencode-v2.json`。V2 误用 V1 配置时可能正常启动却没有启用守卫。
+
 ### 环境体检（`doctor`）
 
 ```bash
@@ -115,10 +117,16 @@ python3 "$ORCHCTL" close --status COMPLETED --reason "已验证通过"
 
 验证命令还依赖本地配置或测试数据时，在计划中加上 `verification_inputs`。列表中的工作树相对文件、目录和通配符必须能匹配，目录会递归收集。计划可写文件也参与指纹检查，包括被 Git 忽略的文件。运行 `python3 "$ORCHCTL" version` 可查看版本、构建指纹和实际安装路径。
 
+## 升级到 0.3.0
+
+- **在途任务**使用新版指纹，须重跑计划中的必测命令。Swarm 若已进入评审，请先回到 `EXECUTING`，检查集成改动，再进入 `REVIEWING`。Teamwork 若最终审核失效，请重新审核并交接。已完成的历史记录仍可查看。
+- **锁定测试**的原始快照损坏或丢失时，先恢复原件。系统会阻止用当前文件替代原始证据。
+- **减少上下文**时可用 `status --brief` 或 `verify --brief -- <命令>`。参数放在子命令后。成功时只显示关键字段，证据原文、失败诊断和默认输出保持不变。参见[实测与升级说明](docs/release-0.3.0.zh-CN.md)。
+
 ## 验证与合规检查
 
 ```bash
-pytest tests/unit/ tests/hooks/ tests/triggers/ tests/e2e/ -v
+pytest tests/unit/ tests/hooks/ tests/triggers/ tests/e2e/ tests/adversarial/ -v
 python3 scripts/validate_all.py
 python3 scripts/install.py doctor
 agy plugin validate --strict .

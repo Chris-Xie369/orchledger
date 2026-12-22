@@ -1,5 +1,10 @@
 # OrchLedger OpenCode adapter
 
+**Choose the config for your client.** The installed bundle contains
+`opencode.json` for V1 and `opencode-v2.json` for V2. A V2 client using the
+V1 file can start without the guard. Follow the [V2 instructions](../opencode-v2/README.md)
+when using V2. In the installed bundle, see `plugins/orch-guard-v2/README.md`.
+
 The OpenCode V1 adapter provides the orchestration instructions, planner and
 executor definitions, a local MCP server, and pre- and post-tool checks. The
 tool checks call the same Python policy as the other hosts.

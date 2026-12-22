@@ -6,6 +6,12 @@ All notable changes to OrchLedger are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
+- Add optional `--brief` CLI replies, refresh summaries when the plan changes and document per-role session reuse.
+- Fix Codex planning denials and context delivery. Exercise the CLI on three operating systems. Provide a separate `opencode-v2.json` for OpenCode V2.
+- Enforce frozen scope on integration commits and require intact locked-test snapshots. Fingerprint v3 covers write patterns under linked directories. Re-run required checks for active runs after upgrading.
+
 ### Delivery integrity and installation
 
 - Plans can declare required verification inputs. Delivery checks now fingerprint plan-selected files even when Git ignores them.
