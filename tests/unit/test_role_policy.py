@@ -285,6 +285,25 @@ def test_recent_rebuilds_stop_at_role_reset_access_change_or_missing_history():
         assert openings([old, dict(old, **patch), other, items[0]], old) == [items[0]]
 
 
+def test_expanding_handoff_requires_consistent_full_loads_and_a_material_size_change():
+    from core.role_policy import _calibrate
+
+    def full(size, tokens):
+        return dict(row(tokens, 0, tokens, 100000, "compact"), request_bytes=size)
+
+    a, b = full(10000, 7000), full(18000, 9000)
+    forecast = _calibrate([b, a], 26000, 0.34, 12000, 12000)
+    assert forecast["expected_tokens"] == 11000
+    assert forecast["expansion_tokens_per_byte"] == 0.25
+    assert _calibrate([a, b], 26000, 0.34, 12000, 12000) == forecast
+    for samples, size in [
+        ([a], 26000), ([a, b], 20000), ([b, full(17000, 8500)], 26000),
+        ([b, a, full(22096, 8900)], 30000), ([a, dict(b, context_tokens=None)], 26000),
+        ([a, full(18000, 10100)], 26000), ([a, b], 7500), ([a, dict(b, usage={})], 26000),
+    ]:
+        assert "expansion_tokens_per_byte" not in _calibrate(samples, size, 0.34, 12000, 12000)
+
+
 def test_lookahead_requires_actual_window_pressure_and_a_cheaper_replacement():
     rows = [dict(row(size, size - 500, size, 30000), request_bytes=1500,
                  policy={"benefit": {"compact_bytes": 24000}}) for size in (26400, 27000, 27600, 28200)]

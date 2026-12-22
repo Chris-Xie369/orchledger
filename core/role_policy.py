@@ -6,6 +6,7 @@ These margins are heuristics, not measured provider cutoffs.
 """
 from __future__ import annotations
 
+from itertools import combinations
 from math import ceil
 from statistics import median_high, median_low
 from typing import List, Optional, Tuple
@@ -95,22 +96,45 @@ def openings(rows: List[dict], latest: dict) -> List[dict]:
     return samples
 
 
+def _expansion_rate(samples: List[dict], size: int, fallback: float) -> float:
+    """Use full openings to price a larger handoff. Small changes are noisy."""
+    points: List[Tuple[int, int]] = []
+    for row in samples:
+        length, total = _positive(row.get("request_bytes")), _positive(row.get("context_tokens"))
+        if not length or not total or size - length < 4096:
+            return fallback
+        points.append((length, total))
+    # Compare final context, independent of how much of each opening was cached.
+    slopes = [(y2 - y1) / (x2 - x1) for (x1, y1), (x2, y2) in combinations(points, 2)
+              if abs(x2 - x1) >= 4096]
+    if not slopes or min(slopes) <= 0:
+        return fallback
+    return min(fallback, max(0.25, median_high(slopes)))
+
+
 def _calibrate(samples: List[dict], size: int, rate: float, cold: int, baseline: int) -> dict:
     """Normalize actual misses to this payload. A lucky cache hit alone earns no credit."""
-    costs: List[int] = []
+    observed: List[Tuple[dict, int, int]] = []
     for row in samples[:4]:
         prior = _positive(row.get("request_bytes"))
         misses = usage.normalize_usage(row.get("usage") or {})["uncached_input_tokens"]
-        if not prior or misses is None:
-            continue
+        if prior and misses is not None:
+            observed.append((row, prior, misses))
+    fallback = max(rate, 1 / 3)
+    slope = _expansion_rate([row for row, _, _ in observed], size, fallback)
+    costs: List[int] = []
+    for _, prior, misses in observed:
         delta = size - prior
-        costs.append(max(0, misses + ceil(delta * (max(rate, 1 / 3) if delta > 0 else 0.25))))
+        costs.append(max(0, misses + ceil(delta * (slope if delta > 0 else 0.25))))
     # Include expensive reloads immediately. Only give credit for consistently
     # cheaper reloads, capped at 20% of the full estimated context.
     expected = max(ceil(cold * 0.8), median_high(costs)) if costs else baseline
     if len(costs) < 2:
         expected = max(expected, baseline)
-    return dict(samples=len(costs), uncalibrated_tokens=baseline, expected_tokens=expected)
+    result: dict = dict(samples=len(costs), uncalibrated_tokens=baseline, expected_tokens=expected)
+    if slope != fallback:
+        result["expansion_tokens_per_byte"] = round(slope, 6)
+    return result
 
 
 def _opportunity(rows: List[dict], policy: dict, size: int) -> dict:
