@@ -56,7 +56,7 @@ python3 "$ORCHCTL" usage --details
 
 - Repeat `--write-file` for up to eight existing in-scope UTF-8 files, each up to 1 MiB. The executor gets a disposable directory with copies of exactly those files. It needs the current snippet or an approved reference in the prompt to compose a patch. Codex receives a workspace-write sandbox with no extra writable roots or sandbox network access. CLI tool availability and read access still depend on your host. The controller checks completed patch events and rejects other command results. This check occurs after tool use. Use trusted projects, prompts and host settings.
 - The controller checks the frozen plan, locked tests, original files, permissions and staging tree. Each changed path needs a confirmed patch event. Individual replacements are atomic. A later failure triggers best-effort rollback. A crash or concurrent external edit may require manual recovery. Check the actual diff and rerun verification. A completed response rejected at publication can still appear in usage with `rejected`. An unconfirmed operation can leave a staging directory after a crash. Inspect it before retrying. Changing the target set or read/write mode requires `--fresh`.
-- Compaction is opt-in on each call. Use `--smart-compact` with an optional `--context-budget N` in tokens, or `--compact-after N` for a fixed turn count. Smart mode uses the last request size, recent growth and cache coverage per thread. The soft budget can be lower than the model window. Absent reliable size or limit data, the controller keeps the thread. `usage --details` records the decision and threshold.
+- Compaction is opt-in on each call. Use `--smart-compact` with an optional `--context-budget N` in tokens, or `--compact-after N` for a fixed turn count. Smart mode uses the last request size, recent growth and cache coverage per thread. Before a discretionary rotation it compares first-load uncached input with the lower median of recent resumes after accounting for growth. It keeps a warm thread when the projected benefit is small or unknown. Predicted pressure at 98% of the host window overrides the cost estimate. The optional soft budget cannot raise the host limit. See `policy` in `usage --details` for the reason and estimated payback.
 - The controller validates the original thread before replacing it. No separate model call is made for summarization. Replacement uses a ledger checkpoint in place of the initial reference files. Smart mode adds the plan goal, step titles, scope, modification history and evidence status. Supply these only to an approved provider. Optional `--handoff-file` carries extra notes for the replacement.
 - Pin approved facts on each role's first call. Example `facts.json` follows.
 
@@ -73,4 +73,20 @@ The file must stay inside the project, outside the ledger and Git metadata, with
 
 During a smart or pinned rotation the controller checks the checkpoint receipt and exact anchor codes in the final response before publishing. A mismatch rejects the result and records available usage. A receipt confirms transmission and code recall. Details outside the checkpoint, especially implicit decisions from conversation, may be lost. Keep checking the actual changes and tests.
 
-Compare `by_access.write`, `switched_write_resume`, `by_mode.compact` and `overall` in `usage`. Count cold starts and repair attempts. See the [autonomous development trial](../../docs/role-smart-0.4.0.zh-CN.md).
+### Reusing current files and plan facts
+
+After registering an approved plan, try this from the project root.
+
+```bash
+python3 "$ORCHCTL" role --smart-compact --auto-memory \
+  --sync-file core/router.py --sync-file core/orchctl.py --prompt "Check how the CLI calls the router."
+python3 "$ORCHCTL" usage --details
+```
+
+Use `--sync-file` on each call for current workspace references. The combined limit is 256 KiB, including unchanged files. Choose explicit existing UTF-8 files without links. The previous confirmed turn of the same thread provides a path and digest for each file. Only new or changed files need the full text. Omitted files lose their entry. A replacement thread starts empty. After a reported host compaction, the next call resends selected files and rechecks pinned facts. A file changing during the call blocks publication. This option grants no write access. The `sync` counts are source bytes, independent of provider token usage.
+
+With `--auto-memory`, the controller derives facts locally from the registered plan goal, constraints, replan conditions, step changes and verification descriptions. Use only plans approved for the provider. Put notes on separate lines, e.g. `Decision: api=shared`, `Update: api=public`, `TODO: check CLI`, `Done: check CLI`, `Anchor design=CEDAR-872`. The latest named decision wins and an exact match closes a pending item. The extractor leaves chat, logs and verification command arguments alone. Manual facts remain pinned independently. Update the manual file explicitly to remove its items. Conflicting anchor values and combined facts above 8 KiB fail closed.
+
+Repeat `--auto-memory` for the role once enabled. Register any plan revision before use. The next resume sends the replacement facts once and checks a receipt. Use `--fresh` after inspection to start a role without automatic extraction. The role ledger stores digests and counts for automatic facts. File references and raw facts can appear in Codex history.
+
+Compare `by_access.write`, `switched_write_resume`, `by_mode.compact` and `overall` in `usage`. Count cold starts and repair attempts. See the [natural-growth trial](../../docs/role-growth-0.4.0.zh-CN.md) and [autonomous development trial](../../docs/role-smart-0.4.0.zh-CN.md).

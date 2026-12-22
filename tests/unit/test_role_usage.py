@@ -109,3 +109,12 @@ def test_delta_counts_multiple_requests_and_omits_unreliable_baselines():
     assert _delta(now, {"total": last})["total_tokens"] == 214
     for baseline in (None, now["total"], {"inputTokens": 400}, {"inputTokens": 201}):
         assert _delta(now, {"total": baseline})["total_tokens"] is None
+
+
+def test_first_request_cannot_stand_in_for_a_whole_multirequest_turn():
+    last = {"inputTokens": 100, "cachedInputTokens": 80, "outputTokens": 7}
+    assert _delta({"last": last}, None, single_request=True)["total_tokens"] == 107
+    assert _delta({"last": last}, None)["total_tokens"] is None
+    assert _delta({"last": last, "total": {"inputTokens": 90}}, None)["input_tokens"] is None
+    whole = _delta({"last": last, "total": {k: 2 * v for k, v in last.items()}}, None)
+    assert whole["total_tokens"] == 214 and whole["uncached_input_tokens"] == 40

@@ -136,6 +136,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_role.add_argument("--prompt", help="Task or handoff text (default: stdin)")
     p_role.add_argument("--context-file", action="append", default=[],
                         help="UTF-8 workspace file for new threads only, repeatable")
+    p_role.add_argument("--sync-file", action="append", default=[],
+                        help="Send an approved workspace file on first use or change, repeatable")
+    p_role.add_argument("--auto-memory", action="store_true",
+                        help="Extract facts locally from the registered plan for this role")
     p_role.add_argument("--fresh", action="store_true", help="Replace this role's binding with a new thread")
     pressure = p_role.add_mutually_exclusive_group()
     pressure.add_argument("--smart-compact", action="store_true",
@@ -371,7 +375,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                     prompt = args.prompt if args.prompt is not None else sys.stdin.read()
                     _print_json(roles.dispatch(run, prompt, args.context_file, args.fresh, args.timeout,
                                                args.compact_after, args.handoff_file, args.write_file,
-                                               args.smart_compact, args.context_budget, args.memory_file))
+                                               args.smart_compact, args.context_budget, args.memory_file,
+                                               auto_memory=args.auto_memory, sync_files=args.sync_file))
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 raise ledger.LedgerError("Unable to read role context or session state.") from exc
             return 0

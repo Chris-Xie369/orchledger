@@ -6,6 +6,7 @@ These margins are heuristics, not measured provider cutoffs.
 """
 from __future__ import annotations
 
+from statistics import median_low
 from typing import List, Optional
 
 from core import usage
@@ -13,6 +14,26 @@ from core import usage
 
 def _positive(value: object) -> Optional[int]:
     return value if type(value) is int and value > 0 else None
+
+
+def _reload_cost(rows: List[dict], history: Optional[int], growth: Optional[int]) -> dict:
+    """Estimate a break-even time in turns. No predicted savings are billed as usage."""
+    cold = usage.normalize_usage(rows[0].get("usage") or {})["uncached_input_tokens"] if rows else None
+    recent = rows[max(1, len(rows) - 3):]
+    misses = [usage.normalize_usage(row.get("usage") or {})["uncached_input_tokens"] for row in recent]
+    # A single cache miss spike should not trigger a reload. A typical write
+    # can have multiple requests, so compare entire turns on both sides.
+    resume = median_low(misses) if misses and None not in misses else None
+    avoidable = payback = None
+    if history is not None and resume is not None and growth is not None:
+        # New material must still be sent. At most one copy of the removable
+        # history is credited per turn even when there were multiple requests.
+        avoidable = min(history, max(0, resume - growth))
+        if avoidable and cold:
+            payback = (cold + avoidable - 1) // avoidable
+    return dict(first_uncached_tokens=cold, resume_uncached_tokens=resume,
+                reclaimable_tokens=history, avoidable_tokens_per_turn=avoidable,
+                payback_turns=payback)
 
 
 def decide(rows: List[dict], budget: Optional[int] = None) -> dict:
@@ -34,6 +55,11 @@ def decide(rows: List[dict], budget: Optional[int] = None) -> dict:
         if growth and older is not None:
             growth = max(0, (current - older + 1) // 2)
     projected = current + growth if current is not None and growth is not None else None
+    # Smoothing must not hide a sudden increase close to the actual window.
+    guard = max(projected, 2 * current - previous) if (
+        projected is not None and current is not None and previous is not None) else None
+    first = _positive(rows[0].get("context_tokens")) if rows else None
+    history = max(0, current - first) if first is not None and current is not None else None
 
     # Exclude the first load. A cold start would bias the reuse measurement.
     recent = usage.summarize(rows[max(1, len(rows) - 3):])["overall"]
@@ -41,24 +67,36 @@ def decide(rows: List[dict], budget: Optional[int] = None) -> dict:
     threshold = 80 if hit is not None and hit < 90 else 95
     result = dict(budget=limit, context_window=window, context_tokens=current,
                   growth_tokens=growth, projected_tokens=projected, threshold_pct=threshold,
-                  cache_hit_pct=hit, cache_measured_turns=recent["cache_measured_turns"])
+                  cache_hit_pct=hit, cache_measured_turns=recent["cache_measured_turns"],
+                  guard_tokens=guard, **_reload_cost(rows, history, growth))
 
     def decision(reason: str, compact: bool = False) -> dict:
         return dict(result, compact=compact, reason=reason)
 
+    if window and current and current * 100 >= window * 98 and latest.get("mode") != "compact" and len(rows) == 1:
+        return decision("host_limit", True)
     if len(rows) < 2:
         return decision("warmup")
     if limit is None or current is None:
         return decision("missing_pressure")
-    if window and current * 100 >= window * 98 and growth:
+    if window and guard and guard > current and guard * 100 >= window * 98:
         return decision("host_limit", True)
     # A low artificial budget may be smaller than the static system prompt.
     # Wait for enough new history to make a second replacement worthwhile.
-    first = _positive(rows[0].get("context_tokens"))
-    if rows[0].get("mode") == "compact" and (first is None or (current - first) * 100 < limit * 5):
+    if rows[0].get("mode") == "compact" and (history is None or history * 100 < limit * 5):
         return decision("small_gain")
-    if current * 100 >= limit * 98:
+    if max(current, projected or 0) * 100 >= limit * 98:
         return decision("hard_limit", True)
     if growth and projected is not None and projected * 100 >= limit * threshold:
-        return decision("low_cache" if threshold == 80 else "projected_limit", True)
+        if hit is not None and hit >= 90:
+            return decision("hot_cache")
+        if (recent["cache_measured_turns"] < 2 or not result["first_uncached_tokens"]
+                or result["resume_uncached_tokens"] is None or history is None or hit is None):
+            return decision("insufficient_samples")
+        if history * 100 < limit * 5:
+            return decision("small_gain")
+        # Only speculate as far ahead as the two or three observed resumes.
+        if not result["payback_turns"] or result["payback_turns"] > recent["cache_measured_turns"]:
+            return decision("reload_cost")
+        return decision("low_cache", True)
     return decision("keep")

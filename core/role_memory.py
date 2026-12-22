@@ -5,9 +5,12 @@ import hashlib
 import json
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 from core import ledger
+
+_GROUPS = ("requirements", "decisions", "pending")
+_CODE = re.compile(r"[a-zA-Z0-9_.-]{1,64}")
 
 
 def _unique(entries: List[Tuple[str, Any]]) -> dict:
@@ -37,20 +40,117 @@ def load(root: Path, filename: Optional[str], pinned: Optional[dict]) -> Tuple[d
         facts = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
     except ValueError as exc:
         raise ledger.LedgerError("Expected a UTF-8 JSON object for role memory.") from exc
-    groups = ("requirements", "decisions", "pending")
-    if not isinstance(facts, dict) or set(facts).difference((*groups, "anchors")):
+    if not isinstance(facts, dict) or set(facts).difference((*_GROUPS, "anchors")):
         raise ledger.LedgerError("Role memory accepts only requirements, decisions, pending and anchors.")
-    for group in groups:
+    for group in _GROUPS:
         values = facts.get(group, [])
         if not isinstance(values, list) or any(not isinstance(v, str) or not v.strip() for v in values):
             raise ledger.LedgerError("Each role memory list must contain nonempty text.")
     anchors = facts.get("anchors", {})
     if (not isinstance(anchors, dict) or len(anchors) > 8 or any(
-            not isinstance(v, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,64}", v)
+            not isinstance(v, str) or not _CODE.fullmatch(v)
             for v in list(anchors.keys()) + list(anchors.values()))):
         raise ledger.LedgerError("Use up to eight short, single-word anchor names and codes.")
     if not any(facts.values()):
         raise ledger.LedgerError("Role memory cannot be empty.")
+    return reference, facts
+
+
+def _anchor(anchors: Dict[str, str], key: str, value: str) -> None:
+    if not _CODE.fullmatch(key) or not _CODE.fullmatch(value):
+        raise ledger.LedgerError("Expected a short nonsecret anchor in the form Anchor name=TICKET-123.")
+    if key in anchors and anchors[key] != value:
+        raise ledger.LedgerError("Conflicting role memory anchors. Review the registered plan and pinned file.")
+    anchors[key] = value
+    if len(anchors) > 8:
+        raise ledger.LedgerError("Use up to eight distinct anchors across the plan and pinned file.")
+
+
+def _encoded(facts: dict) -> bytes:
+    raw = json.dumps(facts, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    if len(raw) > 8192:
+        raise ledger.LedgerError("Combined role memory exceeds 8 KiB. No facts were truncated.")
+    return raw
+
+
+def merge(pinned: dict, extracted: dict) -> dict:
+    """Combine independent sources. A plan can never clear a pinned fact."""
+    facts: Dict[str, Any] = {}
+    for group in _GROUPS:
+        values = list(dict.fromkeys(pinned.get(group, []) + extracted.get(group, [])))
+        if values:
+            facts[group] = values
+    for source in (pinned, extracted):
+        for key, value in source.get("anchors", {}).items():
+            _anchor(facts.setdefault("anchors", {}), key, value)
+    _encoded(facts)
+    return facts
+
+
+def _notes(document: dict) -> Iterator[Tuple[str, bool]]:
+    """Use the plan's descriptive fields, never command arguments or verification logs."""
+    for step in document["steps"]:
+        changes = step["changes"].strip() or step["title"]
+        for source, verify in ((changes, False), (step["verification"], True)):
+            for raw in source.splitlines():
+                line = re.sub(r"^[-*+]\s+", "", raw.strip())
+                if line:
+                    yield line, verify
+
+
+def _steps(document: dict) -> dict:
+    """Classify plan notes. Exact matches close pending items, newer entries can reopen them."""
+    requirements = [document["goal"], *document["negative_constraints"]]
+    requirements.extend(f"Replan ({item['trigger']}): {item['condition']}" for item in document["replan_conditions"])
+    decisions: Dict[Tuple[str, str], str] = {}
+    pending: Dict[str, None] = {}
+    anchors: Dict[str, str] = {}
+    for line, verify in _notes(document):
+        anchor = re.match(r"(?:anchor|锚点)[\s:：]+", line, re.I)
+        decision = re.fullmatch(r"(?:decision|update|决定|决策|更新)\s*[:：]\s*(.+)", line, re.I)
+        action = re.fullmatch(r"(?:(?:todo|pending|action|待办|待处理|待确认)\s*[:：]|\[ \])\s*(.+)", line, re.I)
+        done = re.fullmatch(r"(?:(?:resolved|done|已解决|已完成)\s*[:：]|\[x\])\s*(.+)", line, re.I)
+        if anchor and "=" in line:
+            key, _, value = line[anchor.end():].partition("=")
+            _anchor(anchors, key.strip(), value.strip())
+        elif decision:
+            text = decision[1]
+            # Only explicit assignments replace a prior decision with the same key.
+            named = re.match(r"([\w.-]+)\s*=\s*[^=\s]", text)
+            decisions[("named", named[1]) if named else ("text", text)] = text
+        elif done:
+            pending.pop(done[1], None)
+            decisions["resolved", done[1]] = line
+        elif re.match(r"we (?:decided to|chose|will use)\s|(?:我们)?(?:决定|确定采用|已选择)", line, re.I):
+            decisions["text", line] = line
+        elif action or verify or re.match(r"(?:still need to|follow up on)\s|(?:还需|尚需|待核对)", line, re.I):
+            item = action[1] if action else line
+            decisions.pop(("resolved", item), None)
+            pending[item] = None
+        else:
+            requirements.append(line)
+    return {"requirements": list(dict.fromkeys(s for s in requirements if s.strip())),
+            "decisions": list(decisions.values()), "pending": list(pending), "anchors": anchors}
+
+
+def extract(run: ledger.RunLedger, state: dict) -> Tuple[dict, dict]:
+    """Recompute from the registered plan alone. Never mine prompts, responses, commands or logs."""
+    if not state.get("plan_path") or not state.get("planned_sha256"):
+        raise ledger.LedgerError("Register the plan before enabling automatic role memory.")
+    path = (run.workspace_root / state["plan_path"]).resolve()
+    if not path.is_relative_to(run.workspace_root) or not path.is_file():
+        raise ledger.LedgerError("Automatic role memory requires the registered workspace plan.")
+    raw = path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest != state["planned_sha256"]:
+        raise ledger.LedgerError("Register the changed plan before extracting role memory.")
+    # Only the exact bytes already schema-validated at scope registration are eligible.
+    document = json.loads(raw, object_pairs_hook=_unique)
+    if document["run_id"] != run.run_id:
+        raise ledger.LedgerError("Automatic role memory belongs to a different run.")
+    facts = _steps(document)
+    reference = {"plan_sha256": digest, "sha256": hashlib.sha256(_encoded(facts)).hexdigest(),
+                 "counts": {key: len(values) for key, values in facts.items()}}
     return reference, facts
 
 

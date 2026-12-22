@@ -114,3 +114,11 @@ def test_symlink_in_the_staged_set_blocks_both_boundaries(staged):
     assert not hook(staged, ["Update File: " + FILES[0], "Update File: " + FILES[1]])
     with pytest.raises(ledger.LedgerError):
         execute(staged, patch(change(FILES[0]), change(FILES[1])))
+
+
+def test_rpc_context_compaction_preserves_patch_events_and_usage(staged):
+    update = patch(change(FILES[0]), change(FILES[1]))
+    assert not execute(staged, update)["host_compacted"]
+    reply = execute(staged, {"type": "contextCompaction", "id": "compaction"}, update)
+    assert reply["host_compacted"] and reply["patch_paths"] == FILES
+    assert reply["patch_events"] == 1 and reply["usage_updates"] == 2

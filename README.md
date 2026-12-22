@@ -128,7 +128,9 @@ python3 "$ORCHCTL" usage --details
 
 The controller selects the planner for planning, replanning and review, and the executor for execution. Each role resumes its own run-local thread. The default is read-only. During execution, repeat `--write-file` to authorize edits to up to eight existing files in the frozen scope. Inspect the diff and verify before closing. Changing permissions or the set of targets requires an explicit new thread.
 
-Opt in per call with `--smart-compact` to consider context size, growth and recent cache coverage. Use `--context-budget N` to set a soft limit or use `--compact-after N` alone to rotate on a fixed schedule. Pin approved requirements, decisions, unresolved items and check codes once per role with `--memory-file facts.json`. Check `usage --details` for policy decisions, checkpoint receipts, `switched_write_resume` and `by_mode.compact`. Total tokens include cached input. See [Codex setup and recovery](adapters/codex/README.md#role-consultations) and [paired multi-file trials](docs/role-smart-0.4.0.zh-CN.md).
+Opt in per call with `--smart-compact` to compare first-load and recent uncached input before rotating. Near the context limit, preserving space takes priority. Use `--context-budget N` for a soft limit or `--compact-after N` alone for a fixed schedule.
+
+Repeat `--auto-memory` per role to derive requirements, decisions, pending checks and anchor codes from an approved registered plan. Pin extra facts with `--memory-file facts.json`. Repeat `--sync-file path` for current references. An unchanged file from the previous confirmed turn of this thread needs only a short reference. Use only material approved for the provider. Check `usage --details` for decisions, file reuse, receipts and token counters. See [Codex setup and recovery](adapters/codex/README.md#role-consultations) and [paired long-task trials](docs/role-growth-0.4.0.zh-CN.md).
 
 ## Upgrading to 0.3.0
 

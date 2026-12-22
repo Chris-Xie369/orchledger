@@ -112,8 +112,22 @@ def test_smart_multifile_trial():
         for row in rows:
             history = histories[row["role"]]
             assert row["context_window"] == 258400 and not decide(history)["compact"]
-            policy = decide(history, report["context_budget"]) if arm == "smart" and history else None
-            assert row.get("policy") == policy
+            # The archived trial used the original 80/95% pressure thresholds.
+            # Replay the new decision at each observed prefix only. Subsequent
+            # turns still belong to the actual thread, not a simulated one.
+            policy = row.get("policy")
+            assert bool(policy) == (arm == "smart" and bool(history))
+            if policy:
+                replay = decide(history, report["context_budget"])
+                assert {k: replay[k] for k in policy if k not in ("compact", "reason")} == {
+                    k: v for k, v in policy.items() if k not in ("compact", "reason")}
+                assert not replay["compact"]
+                if policy["compact"]:
+                    assert policy["reason"] == "projected_limit" and replay["reason"] == "hot_cache"
+                    assert policy["projected_tokens"] * 100 >= policy["budget"] * 95
+                    assert replay["first_uncached_tokens"] > replay["resume_uncached_tokens"]
+                else:
+                    assert replay["reason"] == policy["reason"]
             if policy and policy["compact"]:
                 assert row["mode"] == "compact" and row["checkpoint_verified"]
                 assert row["thread_id"] != history[-1]["thread_id"]

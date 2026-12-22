@@ -98,6 +98,14 @@ for line in sys.stdin:
         (log.parent / thread).write_text(turn)
         send(id=key, result={"turn": {"id": turn}})
         ids = dict(threadId=thread, turnId=turn)
+        if fault == "host-compact":
+            send(method="item/completed", params=dict(**ids, item=dict(type="contextCompaction", id="compact")))
+        elif fault == "thread-compacted":
+            send(method="thread/compacted", params=ids)
+        elif fault == "unrelated-compaction":
+            send(method="thread/compacted", params=dict(threadId=thread, turnId="earlier"))
+            send(method="item/completed", params=dict(
+                threadId="other", turnId=turn, item=dict(type="contextCompaction", id="compact")))
         n = 1 + sum(m["method"] == "turn/start" and m["params"]["threadId"] == thread for m in previous)
         if writing:
             # One model request for the patch and another for the answer.
@@ -574,14 +582,14 @@ def test_smart_compaction_projects_growth_after_two_complete_turns(client):
     cli, _, _ = client
     options = ("--smart-compact", "--context-budget", "375")
     first, second, third = [cli(*READ, *options) for _ in range(3)]
-    assert [r["mode"] for r in (first, second, third)] == ["start", "resume", "compact"]
+    assert [r["mode"] for r in (first, second, third)] == ["start", "resume", "resume"]
     assert second["policy"]["reason"] == "warmup"
     assert (first["context_tokens"], second["context_tokens"]) == (110, 210)
     policy = third["policy"]
-    assert policy["reason"] == "low_cache" and policy["cache_hit_pct"] == 85
+    assert policy["reason"] == "insufficient_samples" and policy["cache_hit_pct"] == 85
     assert policy["budget"] == 375 and policy["context_window"] == 4096
     assert policy["context_tokens"] == 210 and policy["projected_tokens"] == 310
-    assert third["checkpoint_verified"] and third["answer"] == "Fixture answer"
+    assert "checkpoint_verified" not in third and third["answer"] == "Fixture answer"
 
 
 def test_smart_writes_use_final_request_and_avoid_repeated_cold_starts(scoped):
@@ -729,3 +737,105 @@ def test_unverified_compact_write_is_charged_but_not_applied(scoped, monkeypatch
         assert rejected["checkpoint_verified"] is False
     cli(*WRITE, code=1)
     assert len(calls("turn/start")) == 2
+
+
+def test_sync_files_follow_confirmed_content_and_forget_omitted_references(client):
+    cli, calls, run = client
+    a, b = run.workspace_root / "a.txt", run.workspace_root / "b.txt"
+    a.write_bytes(b"first snapshot")
+    b.write_bytes("共享资料".encode())
+    opts = ("--sync-file", a.name, "--sync-file", b.name)
+    first, reused = [cli(*READ, *opts) for _ in range(2)]
+    a.write_bytes(b"changed snapshot")
+    updated = cli(*READ, *opts)
+    omitted = cli(*READ, "--sync-file", a.name)
+    reselected = cli(*READ, *opts)
+    assert len({r["thread_id"] for r in (first, reused, updated, omitted, reselected)}) == 1
+    assert first["sync"]["sent_files"] == reused["sync"]["reused_files"] == 2
+    assert updated["sync"] == dict(sent_files=1, reused_files=1, sent_bytes=len(a.read_bytes()),
+                                  reused_bytes=len(b.read_bytes()))
+    assert omitted["sync"]["sent_files"] == 0 and reselected["sync"]["sent_files"] == 1
+    messages = [r["input"][0]["text"] for r in calls("turn/start")]
+    history = (run.run_dir / "roles.json").read_text(encoding="utf-8")
+    for text, indices in (("first snapshot", [0]), ("changed snapshot", [2]), ("共享资料", [0, 4])):
+        assert [i for i, message in enumerate(messages) if text in message] == indices
+        assert text not in json.dumps(json.loads(history), ensure_ascii=False)
+    assert json.loads(history)["bindings"]["planner"]["synced"] == {
+        path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in (a, b)
+    }
+
+
+@pytest.mark.parametrize("mode", ["fresh", "compact", "rebuild"])
+def test_synced_files_are_scoped_to_each_role_thread_and_resent_after_replacement(scoped, mode):
+    cli, calls, run, _ = scoped
+    source = run.workspace_root / "guide.txt"
+    source.write_bytes(b"approved common guide")
+    opts = ("--sync-file", source.name)
+    planner = cli(*READ, *opts)
+    run.transition_phase("EXECUTING")
+    executor = cli(*WRITE, *opts)
+    run.transition_phase("REVIEWING")
+    assert cli(*READ, *opts)["thread_id"] == planner["thread_id"]
+    run.transition_phase("PLANNING")
+    run.transition_phase("EXECUTING")
+    if mode == "rebuild":
+        cli.fault = "missing"
+    flags = {"fresh": ["--fresh"], "compact": ["--compact-after", "1"], "rebuild": []}[mode]
+    replaced = cli(*WRITE, *opts, *flags)
+    assert replaced["mode"] == mode and replaced["thread_id"] != executor["thread_id"]
+    cli.fault = ""
+    assert cli(*WRITE, *opts)["thread_id"] == replaced["thread_id"]
+    messages = [r["input"][0]["text"] for r in calls("turn/start")]
+    assert [i for i, msg in enumerate(messages) if "approved common guide" in msg] == [0, 1, 3]
+
+
+def test_changed_reference_blocks_publication_and_keeps_consumed_usage(scoped, monkeypatch):
+    cli, calls, run, target = scoped
+    run.transition_phase("EXECUTING")
+    reference = run.workspace_root / "settings.txt"
+    reference.write_bytes(b"original settings")
+    opts = ("--sync-file", reference.name)
+    first = cli(*WRITE, *opts)
+    original = codex_rpc.Codex.turn
+
+    def race(self, identity, message):
+        reply = original(self, identity, message)
+        reference.write_bytes(b"new settings")
+        return reply
+
+    with monkeypatch.context() as patch:
+        patch.setattr(codex_rpc.Codex, "turn", race)
+        assert "Reference changed" in cli(*WRITE, *opts, code=1)["message"]
+    assert target.read_text() == "value = 1\n"
+    report = cli("usage", "--details")
+    assert report["unconfirmed_roles"] == ["executor"]
+    rejected = report["turns"][-1]
+    assert rejected["rejected"] and not rejected["changed"] and rejected["sync"]["reused_files"] == 1
+    assert rejected["usage"]["total_tokens"] == 420
+    assert report["overall"]["total_tokens"] == first["usage"]["total_tokens"] + 420
+    cli(*WRITE, *opts, code=1)
+    assert len(calls("turn/start")) == 2
+    fresh = cli(*WRITE, *opts, "--fresh")
+    assert fresh["sync"]["sent_files"] == 1 and "new settings" in calls("turn/start")[-1]["input"][0]["text"]
+
+
+@pytest.mark.parametrize("event", ["host-compact", "thread-compacted"])
+def test_host_compaction_resends_synced_sources_and_rechecks_pinned_facts_once(client, event):
+    cli, calls, run = client
+    reference = run.workspace_root / "constraint.txt"
+    reference.write_bytes(b"original constraint")
+    opts = (*READ, "--sync-file", reference.name)
+    first = cli(*opts, "--memory-file", _memory(run.workspace_root).name)
+    cli.fault = event
+    compacted = cli(*opts)
+    assert compacted["host_compacted"] and compacted["sync"]["reused_files"] == 1
+    cli.fault = "unrelated-compaction"
+    refreshed, warm = cli(*opts), cli(*opts)
+    assert refreshed["checkpoint_verified"] and refreshed["sync"]["sent_files"] == 1
+    assert not refreshed.get("host_compacted") and not warm.get("checkpoint_verified")
+    assert warm["sync"]["reused_files"] == 1
+    for row in (compacted, refreshed, warm):
+        assert row["thread_id"] == first["thread_id"] and row["mode"] == "resume"
+    messages = [r["input"][0]["text"] for r in calls("turn/start")]
+    for text in ("original constraint", "CEDAR-872"):
+        assert [i for i, msg in enumerate(messages) if text in msg] == [0, 2]

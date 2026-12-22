@@ -128,9 +128,11 @@ python3 "$ORCHCTL" usage --details
 
 规划、重规划和评审共用一条规划会话，执行使用另一条会话。切回时自动续接，无需手填编号。默认只读。在执行阶段，每个 `--write-file` 指定一个允许修改的已有文件，一次最多 8 个，必须符合冻结计划。变更权限或目标集合需要显式换新。完成后检查差异并重新验证。
 
-每次调用可加 `--smart-compact`，按角色的上下文占用、增长和缓存命中情况判断是否需要换短会话。可选 `--context-budget N` 指定软预算。也可单独用 `--compact-after N` 固定轮次。压缩时不重发初始材料。第一次调用每个角色时用 `--memory-file facts.json` 固定需要保留的要求、决定、待办和校验值。换短会话后，控制器先核对回执，再应用改动。
+每次调用可加 `--smart-compact`。控制器按角色比较首轮与近期续接的未命中输入，估算换新能否节省 Token，接近实际窗口时优先留出空间。可选 `--context-budget N` 指定软预算，也可单独用 `--compact-after N` 固定轮次。
 
-在 `usage --details` 中查看策略判断、回执和每轮用量。详见[多文件自主开发对照与使用示例](docs/role-smart-0.4.0.zh-CN.md)、[固定轮次压缩实测](docs/role-long-0.4.0.zh-CN.md)和[只读实测](docs/role-reuse-0.4.0.zh-CN.md)。
+用 `--auto-memory` 从已登记计划中提取要求、决定、待办和校验值。每个角色启用后需在后续调用中继续指定。可配合 `--memory-file facts.json` 固定额外事实。交接时先核对回执，再应用改动。用 `--sync-file 路径` 指定本轮需要的参考文件，同一会话上轮已读且未变化的文件仅发送简短引用。仅选择允许发送给模型的计划和文件。
+
+在 `usage --details` 中查看策略判断、文件复用、回执和每轮用量。详见[自然增长对照与使用示例](docs/role-growth-0.4.0.zh-CN.md)、[多文件自主开发](docs/role-smart-0.4.0.zh-CN.md)、[固定轮次压缩](docs/role-long-0.4.0.zh-CN.md)和[只读实测](docs/role-reuse-0.4.0.zh-CN.md)。
 
 ## 升级到 0.3.0
 

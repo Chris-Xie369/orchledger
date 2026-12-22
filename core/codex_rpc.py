@@ -153,6 +153,7 @@ class Codex:
         answer: List[str] = []
         usage: Dict[str, Any] = {}
         patch_paths: Set[str] = set()
+        host_compacted = False
         patches = updates = 0
         while True:
             event = self.receive()
@@ -168,14 +169,19 @@ class Codex:
                 window = usage.get("modelContextWindow")
                 return {"turn_id": turn_id, "answer": "\n".join(answer), "counters": usage,
                         "patch_events": patches, "patch_paths": sorted(patch_paths), "usage_updates": updates,
-                        "context_window": window if type(window) is int and window > 0 else None}
+                        "context_window": window if type(window) is int and window > 0 else None,
+                        "host_compacted": host_compacted}
             if params.get("turnId") != turn_id:
                 continue
-            if method == "thread/tokenUsage/updated":
+            if method == "thread/compacted":
+                host_compacted = True
+            elif method == "thread/tokenUsage/updated":
                 usage = params["tokenUsage"]
                 updates += 1
             elif method == "item/completed":
                 item = params["item"]
+                if item["type"] == "contextCompaction":
+                    host_compacted = True
                 if self.targets and item["type"] not in (
                     "userMessage", "hookPrompt", "agentMessage", "reasoning", "plan", "fileChange",
                     "contextCompaction", "functionCallOutput",

@@ -68,6 +68,7 @@ STDLIB_ALLOWLIST: Set[str] = set(getattr(sys, "stdlib_module_names", ())) | {
     "signal",
     "sqlite3",
     "stat",
+    "statistics",
     "string",
     "subprocess",
     "sys",

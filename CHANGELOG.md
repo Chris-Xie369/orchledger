@@ -8,6 +8,7 @@ All notable changes to OrchLedger are documented in this file.
 
 ### 0.4.0 development
 
+- Compare estimated reload costs with continued uncached input, extract facts from registered plans and send unchanged references once per role thread. Include [two natural-growth comparisons](docs/role-growth-0.4.0.zh-CN.md).
 - Add opt-in smart compaction, verified memory checkpoints, up to eight staged targets per executor and a [paired autonomous coding trial](docs/role-smart-0.4.0.zh-CN.md).
 - Allow an explicitly selected single-file patch in execution, add optional role-local compaction from ledger checkpoints, and meter returning writable executors separately. Include a [paired 32-turn trial](docs/role-long-0.4.0.zh-CN.md).
 - Add opt-in Codex `role` calls for `orch-loop` with separate planner and executor threads, automatic resume, checked fallback and explicit replacement.
