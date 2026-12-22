@@ -298,3 +298,25 @@ def test_linked_directory_tracks_nested_linked_input(tmp_path):
     previous = workspace_fingerprint(tmp_path, [], verification_inputs=["active-config"])
     value.write_text("two")
     assert workspace_fingerprint(tmp_path, [], verification_inputs=["active-config"]) != previous
+
+
+def test_v2_fingerprints_require_reverification_but_remain_readable(tmp_path):
+    from conftest import stage_plan
+
+    run = ledger.init_run(str(tmp_path), "orch-loop")
+    argv = [sys.executable, "-c", "print('ok')"]
+    stage_plan(run, argv)
+    run.transition_phase("EXECUTING")
+    run.transition_phase("REVIEWING")
+    assert run.verify(argv, timeout=10)[0] == 0
+    old = run.load()
+    old["verification_by_command"]["0"]["fingerprint_version"] = 2
+    old["latest_verification"]["fingerprint_version"] = 2
+    run.state_path.write_text(json.dumps(old), encoding="utf-8")
+    with pytest.raises(ledger.InvalidTransitionError, match="stale"):
+        run.close_run()
+    assert run.verify(argv, timeout=10)[0] == 0
+    run.close_run()
+    old["phase"] = "COMPLETED"
+    run.state_path.write_text(json.dumps(old), encoding="utf-8")
+    assert "historical v2" in run.get_diagnostic_report()["evidence_scope"]

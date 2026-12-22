@@ -46,6 +46,8 @@ python3 scripts/install.py install --host opencode --all --dest /path/to/opencod
 python3 scripts/install.py install --host hermes --all --dest /path/to/hermes-orch
 ```
 
+After installation, [activate and review the Codex hooks](adapters/codex/README.md). Set OpenCode’s `OPENCODE_CONFIG` to the installed [V1](adapters/opencode/README.md) `opencode.json` or [V2](adapters/opencode-v2/README.md) `opencode-v2.json`. V2 may start without the guard if given the V1 configuration.
+
 ### Health Check (`doctor`)
 
 ```bash
@@ -114,6 +116,12 @@ During execution, change the scope through a replan. If the plan or code changes
 Existing project settings in `.orch/config.json` remain readable when the shared config is absent.
 
 Add `verification_inputs` to the plan for local configuration or fixtures used by verification. Workspace-relative files, directories, and glob patterns must match, and directories are collected recursively. The fingerprint also includes files in the plan's write scope, including Git-ignored files. Run `python3 "$ORCHCTL" version` to identify the version, build fingerprint, and actual installation path.
+
+## Upgrading to 0.3.0
+
+- Re-run required verification for active runs using the older fingerprint. For Swarm already in review, return to `EXECUTING`, check the integration diff and enter `REVIEWING` again. Reopen stale final Teamwork reviews and repeat the gates and handoff. Completed receipts remain readable.
+- Restore the original locked-test snapshots if they are damaged or missing. The ledger now blocks delivery until it can verify them.
+- Use `status --brief` or `verify --brief -- <command>` to reduce context. Place the flag after the subcommand. Successful replies include key fields. Stored evidence, failure diagnostics and default output stay intact.
 
 ## Threat Model & Guarantees
 

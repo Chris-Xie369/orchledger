@@ -1,7 +1,7 @@
 {
   "name": "orch-suite",
   "displayName": "OrchLedger",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "description": "Cross-host agent delivery ledger with plan, verification, and review records. Full bundles also include five orchestration skills.",
   "license": "MIT",
   "logo": "assets/logo.svg",

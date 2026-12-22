@@ -1,6 +1,6 @@
 {
   "name": "orch-suite",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "skills_dir": "../../skills",
   "rules_file": "../../rules/AGENTS.md",
   "guard_command": "python3 core/guard.py --host hermes",

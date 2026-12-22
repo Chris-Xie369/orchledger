@@ -159,6 +159,12 @@ def install_bundle(
             config["plugin"] = [(dest / "plugins/orch-guard.js").as_uri()]
             config["mcp"]["orch-suite-bridge"]["command"] = [python, str(dest / "core/mcp_bridge.py")]
             write_config("opencode.json", config)
+            # V2 loads a directory with setup(ctx), while V1 needs a file URL.
+            plugin_dir = dest / "plugins" / "orch-guard-v2"
+            _copy_tree(REPO_ROOT / "adapters/opencode-v2", plugin_dir, dry_run, copied)
+            config.pop("plugin")
+            config["plugins"] = [str(plugin_dir)]
+            write_config("opencode-v2.json", config)
         elif host == "hermes":
             config = read_config("adapters/hermes/config.json")
             config["skills_dir"] = str(dest / "skills")

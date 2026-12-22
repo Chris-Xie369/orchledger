@@ -27,6 +27,11 @@ def cli(workspace, *args, code=0):
     return output.getvalue()
 
 
+def sample_inputs(count):
+    # This last flag belongs to the child, even when the outer command uses --brief.
+    return ["file%03d.py" % i for i in range(count)], [sys.executable, "-c", "print('ok')", "--brief"]
+
+
 def collect_replies(ws, allowed, argv, brief):
     """Run the same isolated fixture for the regression test and token measurement."""
     ws.mkdir()
@@ -53,8 +58,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="orch-context-") as tmp:
         os.environ["ORCH_SUITE_CONFIG_HOME"] = str(Path(tmp) / "home")
         for count in (1, 100):
-            allowed = ["file%03d.py" % i for i in range(count)]
-            argv = [sys.executable, "-c", "print('ok')", "--brief"]
+            allowed, argv = sample_inputs(count)
             for brief in (False, True):
                 ws = Path(tmp) / (("short" if brief else "whole") + str(count))
                 _, replies = collect_replies(ws, allowed, argv, brief)

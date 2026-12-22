@@ -6,14 +6,13 @@ import pytest
 
 from conftest import stage_plan
 from core import ledger, shellparse
-from measure_context import cli, collect_replies
+from measure_context import cli, collect_replies, sample_inputs
 
 
 @pytest.mark.parametrize("count", [1, 100])
 def test_brief_round_trip(tmp_path, monkeypatch, count):
     monkeypatch.setenv("ORCH_SUITE_CONFIG_HOME", str(tmp_path / "home"))
-    allowed = ["file%03d.py" % i for i in range(count)]
-    argv = [sys.executable, "-c", "print('ok')", "--brief"]
+    allowed, argv = sample_inputs(count)
 
     def measure(brief):
         ws = tmp_path / ("short" if brief else "whole")
