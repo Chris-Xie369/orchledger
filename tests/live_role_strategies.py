@@ -77,15 +77,16 @@ def refs(name, step):
     return [primary, NOTES], candidates
 
 
-def prepare(folder):
+def prepare(folder, *, end=END, targets=TARGETS, build=contract, task_list=tasks, kinds_for=kinds,
+            client_notes=notes, protect=()):
     assert digest((folder / "pretend.whl").read_bytes()) == PRETEND
     for arm in STRATEGIES:
         dest = folder / arm
         dest.mkdir()
         command(folder, sys.executable, ROOT / "scripts/install.py", "install", "--host", "codex",
                 "--dest", dest / "installed")
-    for name in TARGETS:
-        assert len(tasks(name)) == len(kinds(name)) == END
+    for name in targets:
+        assert len(task_list(name)) == len(kinds_for(name)) == end
         base, expected, _ = PROJECTS[name]
         archive = folder / (name + ".tar.gz")
         assert digest(archive.read_bytes()) == expected
@@ -98,24 +99,24 @@ def prepare(folder):
         if name == "packaging":
             shutil.copyfile(folder / "pretend.whl", source / "pretend.whl")
         baseline = command(source, *TEST, "tests").strip().splitlines()[-1]
-        (source / SPEC).write_bytes(contract(name))
-        fixes = [i for i, kind in enumerate(kinds(name), 1) if kind == "fix"]
+        (source / SPEC).write_bytes(build(name))
+        fixes = [i for i, kind in enumerate(kinds_for(name), 1) if kind == "fix"]
         red = command(source, *TEST, SPEC, "-k", expression(fixes), code=1)
         assert f"{len(fixes)} failed" in red, red
         print(name, baseline, red.splitlines()[-1], flush=True)
         for arm in STRATEGIES:
             project = folder / arm / name
             shutil.copytree(source, project)
-            (project / NOTES).write_text(notes(name, 1), encoding="utf-8")
+            (project / NOTES).write_text(client_notes(name, 1), encoding="utf-8")
             init = ctl(project, "init", "--mode", "orch-loop", "--lock-test", SPEC, "--lock-test", RUNNER)
             codes = CODES[name]
             plan = dict(schema_version="1.0.0", run_id=init["run_id"], created_at=init["created_at"],
-                        plan_id="strategies-" + name, goal=f"Complete {END} client milestones for {name}",
-                        steps=[dict(id="api", title="Develop, repair and integrate APIs", files=TARGETS[name],
+                        plan_id="strategies-" + name, goal=f"Complete {end} client milestones for {name}",
+                        steps=[dict(id="api", title="Develop, repair and integrate APIs", files=targets[name],
                                     changes=f"Decision: compatibility=preserve\nAnchor api={codes[0]}\n"
                                             f"Anchor regression={codes[1]}",
                                     verification="Preserve earlier behavior and pass the full regression suite.")],
-                        scope=dict(allowed_files=TARGETS[name], forbidden_files=["tests/", RUNNER, NOTES],
+                        scope=dict(allowed_files=targets[name], forbidden_files=["tests/", RUNNER, NOTES, *protect],
                                    locked_tests=[SPEC, RUNNER]),
                         negative_constraints=["No new dependencies, no changes to tests."],
                         replan_conditions=[], verification_commands=[
@@ -123,24 +124,24 @@ def prepare(folder):
             (project / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
             ctl(project, "scope", "--plan-path", "plan.json")
             save(project, dict(project=name, arm=arm, source=base, archive_sha256=expected,
-                               contract_sha256=digest(contract(name)), upstream=baseline,
+                               contract_sha256=digest(build(name)), upstream=baseline,
                                original_failure=red.splitlines()[-1], flags=STRATEGIES[arm],
                                build_id=ctl(project, "version")["build_id"],
                                cli=command(project, "codex", "--version").strip(),
                                turns=[], checks=[], completed=False))
 
 
-def observe(project, row, before, prompt):
+def observe(project, row, before, prompt, *, references=refs, anchors=None, reset=False, receipt=False):
     """Reconstruct the transmitted updates against separate, role-local copies."""
     cache = storage(project).with_suffix("." + row["role"])
-    history = json.loads(cache.read_bytes()) if row["mode"] == "resume" else {}
+    history = json.loads(cache.read_bytes()) if row["mode"] == "resume" and not reset else {}
     if history:
         assert history["thread"] == row["thread_id"]
-    files, pool = refs(project.name, row["step"])
+    files, pool = references(project.name, row["step"])
     roots = files + [f for f in pool if role_focus.matches(f, before[f], prompt)]
     views, links = role_imports.resolve(before, roots, prompt)
-    facts = {"anchors": dict(zip(("api", "regression"), CODES[project.name]))}
-    overhead = sum(len(part.encode()) for part in role_memory.receipt("", facts))
+    facts = {"anchors": anchors or dict(zip(("api", "regression"), CODES[project.name]))}
+    overhead = 0 if receipt else sum(len(part.encode()) for part in role_memory.receipt("", facts))
     shadow = storage(project).with_suffix(".before")
     for path, raw in before.items():
         (shadow / path).parent.mkdir(parents=True, exist_ok=True)
@@ -250,8 +251,8 @@ def develop(project, report, step, repair):
     assert ctl(project, "audit-tests")["ok"]
 
 
-def diff(project):
-    for path in TARGETS[project.name]:
+def diff(project, targets=TARGETS):
+    for path in targets[project.name]:
         changes = list(difflib.unified_diff(
             (storage(project).with_suffix(".before") / path).read_text(encoding="utf-8").splitlines(),
             (project / path).read_text(encoding="utf-8").splitlines(), n=0, lineterm=""))
@@ -259,15 +260,15 @@ def diff(project):
             print(project.parent.name, path, "\n" + "\n".join(changes[2:]))
 
 
-def check(project, report, step):
+def check(project, report, step, *, end=END, targets=TARGETS, kinds_for=kinds):
     if any(c["step"] == step and c["ok"] for c in report["checks"]):
         return
     last = report["turns"][-1]
     assert last["step"] == step and last["role"] == "executor"
-    assert last["output"] == {f: digest((project / f).read_bytes()) for f in TARGETS[project.name]}
+    assert last["output"] == {f: digest((project / f).read_bytes()) for f in targets[project.name]}
     assert ctl(project, "audit-tests")["ok"]
     expr = expression(range(1, step + 1))
-    args = ["--", *TEST, "tests"] if step == END else ["--adhoc", "--", *TEST, SPEC, "-k", expr]
+    args = ["--", *TEST, "tests"] if step == end else ["--adhoc", "--", *TEST, SPEC, "-k", expr]
     result = subprocess.run([sys.executable, project.parent / "installed/core/orchctl.py", "verify", *args],
                             capture_output=True, text=True, cwd=project, timeout=180)
     data = json.loads(result.stdout)
@@ -275,7 +276,7 @@ def check(project, report, step):
     ok = data["ok"]
     record = dict(step=step, ok=ok, locked=data["audit"]["ok"], output=last["output"],
                   result=log.splitlines()[-1])
-    if ok and step < END and kinds(project.name)[step] == "fix":
+    if ok and step < end and kinds_for(project.name)[step] == "fix":
         red = command(project, *TEST, SPEC, "-k", expression([step + 1]), code=1)
         assert "failed" in red and "test_step" in red
         record["red"] = red.strip().splitlines()[-1]
@@ -299,6 +300,10 @@ def review(project, report):
     save(project, report)
     if not report["approved"]:
         raise RuntimeError("Inspect the final review.")
+    close(project, report)
+
+
+def close(project, report):
     closed = ctl(project, "close", "--brief")
     stats = ctl(project, "usage", "--run-id", closed["run_id"], "--details")
     assert closed["phase"] == "COMPLETED" and not stats["unconfirmed_roles"]
@@ -321,13 +326,13 @@ def run_one(project, action, step):
             check(project, report, step)
 
 
-def main():
-    p = argparse.ArgumentParser(description=__doc__)
+def main(*, end=END, setup=prepare, execute=run_one, description=__doc__):
+    p = argparse.ArgumentParser(description=description)
     p.add_argument("action", choices=["prepare", "develop", "repair", "diff", "check", "review"])
     p.add_argument("folder", type=Path)
     p.add_argument("--project", choices=TARGETS)
     p.add_argument("--arm", choices=STRATEGIES)
-    p.add_argument("--step", type=int, choices=range(1, END + 1))
+    p.add_argument("--step", type=int, choices=range(1, end + 1))
     p.add_argument("--live", action="store_true")
     p.add_argument("--reviewed", action="store_true")
     args = p.parse_args()
@@ -335,7 +340,7 @@ def main():
     if not __debug__ or not base.is_dir():
         p.error("Enable assertions and provide a trial directory.")
     if args.action == "prepare":
-        return prepare(base)
+        return setup(base)
     if not args.step and args.action not in ("diff", "review"):
         p.error("Select a step.")
     if args.action == "check" and not args.reviewed:
@@ -344,12 +349,12 @@ def main():
         p.error("Pass --live to use actual model quota.")
     names = [args.project] if args.project else list(TARGETS)
     arms = [args.arm] if args.arm else list(STRATEGIES)
-    offset = ((args.step or END + 1) - 1) % len(arms)
+    offset = ((args.step or end + 1) - 1) % len(arms)
     arms = arms[offset:] + arms[:offset]
     # Interleave arms and projects. Click's upstream pager tests share a temporary file.
-    workers = 1 if args.action == "diff" or (args.action == "check" and args.step == END) else 6
+    workers = 1 if args.action == "diff" or (args.action == "check" and args.step == end) else 6
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        jobs = [pool.submit(run_one, base / arm / name, args.action, args.step)
+        jobs = [pool.submit(execute, base / arm / name, args.action, args.step)
                 for arm in arms for name in names]
         for job in jobs:
             job.result()

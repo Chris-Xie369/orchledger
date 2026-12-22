@@ -8,6 +8,7 @@ All notable changes to OrchLedger are documented in this file.
 
 ### 0.4.0 development
 
+- Calibrate reload cost from prior rotations of the same role and prefer smaller handoffs near the host limit. Add reviewed, append-only notes and a restricted retry on the same thread after host compaction. Include [72 cycles per project with three strategies](docs/role-marathon-0.4.0.zh-CN.md).
 - Place stable content before changing ledger details on replacement. Follow static Python imports across approved references and distinguish archived sessions from missing history. Include [36 cycles on two projects with three compaction strategies](docs/role-strategies-0.4.0.zh-CN.md).
 - Compare projected total tokens and cache misses for both session choices. Add on-demand Python excerpts and optional file selection. Include [20 cycles of development, changed requirements and regression fixes](docs/role-endurance-0.4.0.zh-CN.md).
 - Forecast context pressure from the pending message and support opt-in file updates with `--delta-sync`, per-role reference indexes and verified receipts. Include [paired development and bug fixes on Packaging and Click, plus a long review](docs/role-delta-0.4.0.zh-CN.md).

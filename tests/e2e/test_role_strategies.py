@@ -21,10 +21,10 @@ def test_reported_failures_preserve_public_frames_and_reject_unknown_paths():
             diagnostics(f"{copy}:5: in copy\n{value}")
 
 
-def audit_context(row, previous, depths, name, step, sources):
+def audit_context(row, previous, depths, name, step, sources, *, references=refs, client_notes=notes, end=END):
     sync = row["sync"]
-    mandatory, pool = refs(name, step)
-    sources[NOTES] = digest(notes(name, min(step, END)).encode())
+    mandatory, pool = references(name, step)
+    sources[NOTES] = digest(client_notes(name, min(step, end)).encode())
     assert set(sources) == set(mandatory + pool)
     assert sync["source_sha256"] == sources
     view = sync["view_sha256"]

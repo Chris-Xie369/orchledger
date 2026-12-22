@@ -6,19 +6,25 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import sys
 
-from live_role_strategies import CODES, END, STRATEGIES, TARGETS, queue_code
-from core import build_info, usage
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from core import build_info, usage  # noqa: E402
 
 
 EVIDENCE = Path(__file__).resolve().parents[1] / "docs/evidence/role-040/strategies.json"
+ARMS = ("none", "fixed", "smart")
+PROJECT_NAMES = ("packaging", "click")
 
 
 def archive(folder, target):
     """Check arm isolation and controller equality before writing any archive."""
+    from live_role_strategies import CODES, STRATEGIES, TARGETS, queue_code
+
+    assert tuple(STRATEGIES) == ARMS and tuple(TARGETS) == PROJECT_NAMES
     reports = []
     fingerprint = None
-    for arm in STRATEGIES:
+    for arm in ARMS:
         dest = folder / arm / "installed"
         # Per-install hooks contain the absolute path. Compare actual source bytes.
         core = hashlib.sha256()
@@ -65,7 +71,7 @@ def slices(reports):
     """A switch back to a writer is a subset of resumes. Do not add overlapping groups."""
     rotations = {(r["project"], t["step"], t["role"]) for r in reports if r["arm"] == "fixed"
                  for t in r["turns"] if t["mode"] == "compact"}
-    for arm in STRATEGIES:
+    for arm in ARMS:
         pair = [r for r in reports if r["arm"] == arm]
         rows = [t for r in pair for t in r["turns"]]
         groups = {"all": rows, **{r["project"]: r["turns"] for r in pair}}
@@ -80,7 +86,7 @@ def slices(reports):
                                    and (p, t["step"], t["role"]) not in rotations]
         groups["without_start"] = [t for t in rows if t["mode"] != "start"]
         for low in (1, 9, 17, 25, 33):
-            high = min(low + 7, END + 1)
+            high = min(low + 7, max(t["step"] for t in rows))
             groups[f"{low}-{high}"] = [t for t in rows if low <= t["step"] <= high]
             groups[f"step{low}"] = [t for t in rows if t["step"] == low]
         yield arm, groups
