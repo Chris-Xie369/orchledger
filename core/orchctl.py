@@ -139,7 +139,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_role.add_argument("--sync-file", action="append", default=[],
                         help="Send an approved workspace file on first use or change, repeatable")
     p_role.add_argument("--delta-sync", action="store_true",
-                        help="Send smaller verified changes for eligible --sync-file references")
+                        help="Send smaller verified changes for eligible references")
+    p_role.add_argument("--on-demand", action="store_true",
+                        help="Select referenced Python definitions from approved sync and candidate files")
+    p_role.add_argument("--candidate-file", action="append", default=[],
+                        help="With --on-demand, include this approved file only if its path or symbol matches")
     p_role.add_argument("--auto-memory", action="store_true",
                         help="Extract facts locally from the registered plan for this role")
     p_role.add_argument("--fresh", action="store_true", help="Replace this role's binding with a new thread")
@@ -379,7 +383,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                                                args.compact_after, args.handoff_file, args.write_file,
                                                args.smart_compact, args.context_budget, args.memory_file,
                                                auto_memory=args.auto_memory, sync_files=args.sync_file,
-                                               delta_sync=args.delta_sync))
+                                               delta_sync=args.delta_sync, on_demand=args.on_demand,
+                                               candidate_files=args.candidate_file))
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 raise ledger.LedgerError("Unable to read role context or session state.") from exc
             return 0

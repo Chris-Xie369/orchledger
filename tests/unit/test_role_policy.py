@@ -180,3 +180,78 @@ def test_second_short_request_does_not_repeat_previous_large_review():
     assert result["growth_tokens"] == 11500
     assert result["projected_tokens"] == 244000
     assert result["guard_tokens"] < 250000 and not result["compact"]
+
+
+def thread(miss=3600, copies=1):
+    """A large read followed by two small changes. Total includes tool calls."""
+    rows = []
+    for size in (3000, 7700, 7900, 8100):
+        inputs = size * copies - 20
+        rows.append(dict(row(size, inputs - (miss if rows else 2980), inputs, 10000),
+                         request_bytes=600 if size != 7700 else 14100))
+        rows[-1]["usage"]["output_tokens"] = 20
+    return rows
+
+
+def test_discretionary_rotation_prices_both_messages_over_same_horizon():
+    rows = thread()
+    old = decide(rows, request_bytes=600)
+    assert "benefit" not in old
+    cheap = decide(rows, request_bytes=600, compact_bytes=600)
+    benefit = cheap["benefit"]
+    assert cheap["compact"] and cheap["reason"] == "dual_savings"
+    assert benefit["horizon"] == 3 and benefit["eligible"]
+    assert benefit["resume_total_tokens"] == 8300 + 8500 + 8700
+    assert benefit["compact_total_tokens"] == 3000 + 3200 + 3400
+    assert benefit["resume_uncached_tokens"] == 3600 * 3
+    assert benefit["compact_uncached_tokens"] == 3000 + 2 * 200
+    assert benefit["total_savings"] == 15900 and benefit["uncached_savings"] == 7400
+    # Same history, but the full references in the checkpoint erase the gain.
+    costly = decide(rows, request_bytes=600, compact_bytes=16800)
+    assert not costly["compact"] and costly["reason"] == "total_cost"
+    assert costly["benefit"]["total_savings"] == -300
+
+
+def test_total_savings_alone_and_small_improvements_cannot_trigger_compaction():
+    for miss in (200, 1160):
+        result = decide(thread(miss), request_bytes=600, compact_bytes=600)
+        benefit = result["benefit"]
+        assert benefit["total_savings"] > 0
+        assert benefit["uncached_savings"] == 3 * miss - 3400
+        assert benefit["reason"] == "reload_cost" and not result["compact"]
+    spike = thread(200)
+    spike[-1]["usage"]["cached_input_tokens"] = 0
+    assert not decide(spike, request_bytes=600, compact_bytes=600)["compact"]
+
+
+def test_tool_round_trips_multiply_total_but_not_reclaimable_misses():
+    result = decide(thread(copies=2), request_bytes=600, writing=True, compact_bytes=600)
+    benefit = result["benefit"]
+    assert benefit["turn_multiplier"] == 2
+    assert benefit["total_savings"] == 31800 and benefit["uncached_savings"] == 7400
+
+
+@pytest.mark.parametrize("damage", ["short", "missing", "reset", "rejected", "old", "drop"])
+def test_unreliable_estimate_abstains_but_never_suppresses_host_guard(damage):
+    rows = thread()
+    if damage == "short":
+        rows = rows[:2]
+    elif damage == "missing":
+        rows[-1]["usage"]["cached_input_tokens"] = None
+    elif damage == "old":
+        del rows[0]["request_bytes"]
+    elif damage == "drop":
+        rows[1]["context_tokens"] = 8000
+    else:
+        rows[-1]["host_compacted" if damage == "reset" else "rejected"] = True
+    held = decide(rows, request_bytes=600, compact_bytes=600)
+    assert not held["compact"] and held["benefit"]["reason"] == "insufficient_samples"
+    assert held["benefit"]["total_savings"] is None
+    forced = decide(rows, request_bytes=16000, compact_bytes=16000)
+    assert forced["compact"] and forced["reason"] == "host_limit"
+
+
+@pytest.mark.parametrize("pending,replacement", [(None, 1), (1, 0), (1, False), (1, -1), (1, "42")])
+def test_compare_requires_two_real_sizes(pending, replacement):
+    with pytest.raises(ValueError):
+        decide(thread(), request_bytes=pending, compact_bytes=replacement)

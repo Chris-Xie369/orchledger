@@ -56,7 +56,7 @@ python3 "$ORCHCTL" usage --details
 
 - Repeat `--write-file` for up to eight existing in-scope UTF-8 files, each up to 1 MiB. The executor gets a disposable directory with copies of exactly those files. It needs the current snippet or an approved reference in the prompt to compose a patch. Codex receives a workspace-write sandbox with no extra writable roots or sandbox network access. CLI tool availability and read access still depend on your host. The controller checks completed patch events and rejects other command results. This check occurs after tool use. Use trusted projects, prompts and host settings.
 - The controller checks the frozen plan, locked tests, original files, permissions and staging tree. Each changed path needs a confirmed patch event. Individual replacements are atomic. A later failure triggers best-effort rollback. A crash or concurrent external edit may require manual recovery. Check the actual diff and rerun verification. A completed response rejected at publication can still appear in usage with `rejected`. An unconfirmed operation can leave a staging directory after a crash. Inspect it before retrying. Changing the target set or read/write mode requires `--fresh`.
-- Compaction is opt-in on each call. Use `--smart-compact` with an optional `--context-budget N` in tokens, or `--compact-after N` for a fixed turn count. Smart mode uses the last request size, recent growth and cache coverage per thread. Before a discretionary rotation it compares first-load uncached input with the lower median of recent resumes after accounting for growth. It keeps a warm thread when the projected benefit is small or unknown. Predicted pressure at 98% of the host window overrides the cost estimate. The optional soft budget cannot raise the host limit. See `policy` in `usage --details` for the reason and estimated payback.
+- Compaction is opt-in on each call. Use `--smart-compact` with an optional `--context-budget N` in tokens, or `--compact-after N` for a fixed turn count. Smart mode uses the last request size, recent growth and cache coverage per thread. Before a discretionary rotation it sizes both the resume and full replacement messages. Once two or three usable resumes are available, it estimates the next two or three turns using observed growth, cold load, repeated input from tools and recent cache misses. It requires at least 5% predicted savings in both total tokens and uncached input, growing history and at least 5% of the budget in removable history. Missing samples defer discretionary rotation. See `policy.benefit` for both forecasts and the estimate horizon. Predicted pressure at 98% of the host window overrides the cost estimate. The optional soft budget cannot raise the host limit. See `policy` in `usage --details` for the reason and estimated payback.
 - The controller validates the original thread before replacing it. No separate model call is made for summarization. Replacement uses a ledger checkpoint in place of the initial reference files. Smart mode adds the plan goal, step titles, scope, modification history and evidence status. Supply these only to an approved provider. Optional `--handoff-file` carries extra notes for the replacement.
 - Pin approved facts on each role's first call. Example `facts.json` follows.
 
@@ -72,6 +72,22 @@ python3 "$ORCHCTL" usage --details
 The file must stay inside the project, outside the ledger and Git metadata, with no links. Use at most 8 KiB of UTF-8 JSON and eight short, nonsecret anchor codes. Each binding pins the path and digest. Review intentional changes, then explicitly start a replacement with `--fresh --memory-file facts.json` for each affected role. Raw facts and replies stay out of the role ledger. The provider and Codex history receive the supplied context.
 
 During a smart or pinned rotation the controller checks the checkpoint receipt and exact anchor codes in the final response before publishing. A mismatch rejects the result and records available usage. A receipt confirms transmission and code recall. Details outside the checkpoint, especially implicit decisions from conversation, may be lost. Keep checking the actual changes and tests.
+
+### Selecting references per task
+
+Use `--on-demand` to load parts of approved UTF-8 files based on the current prompt. The controller never scans the rest of the project. Required and optional sources together must fit 256 KiB before selection.
+
+```sh
+python3 "$ORCHCTL" role --smart-compact --auto-memory --delta-sync --on-demand \
+  --sync-file README.md --candidate-file core/role_context.py --candidate-file core/role_policy.py \
+  --prompt "Inspect how decide estimates a replacement. Check README.md for consistency."
+```
+
+- A required `--sync-file` uses the whole file when no Python symbol matches. A `--candidate-file` must match its relative path or a Python definition. When nothing matches and there are no required sources, the command stops before using the model.
+- A match can include a whole class, its decorators, imports and local definitions it refers to. Use qualified names such as `Choice.convert` to distinguish common methods. Selection is heuristic. For broad reviews and dynamic dependencies, explicitly list required files and omit `--on-demand`. Previously supplied content can remain in a reused session.
+- Look at `sync.source_sha256` for all original digests and `sync.view_sha256` for the selected versions. `omitted_bytes` includes skipped files. `excluded_bytes` covers just those files. Delta bases use the selected version. Changing the selection mode resets the base. Before accepting a reply, the controller checks even excluded files against the original digests.
+
+See the [20-cycle comparison](../../docs/role-endurance-0.4.0.zh-CN.md).
 
 ### Reusing current files and plan facts
 

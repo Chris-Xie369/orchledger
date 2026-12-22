@@ -147,7 +147,7 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
              write_file: Optional[Union[str, List[str]]] = None, smart: bool = False,
              budget: Optional[int] = None, memory_file: Optional[str] = None, *,
              auto_memory: bool = False, sync_files: Optional[List[str]] = None,
-             delta_sync: bool = False) -> dict:
+             delta_sync: bool = False, on_demand: bool = False, candidate_files: Optional[List[str]] = None) -> dict:
     _check_location(run)
     if not prompt.strip() or not 1 <= timeout <= 1800:
         raise ledger.LedgerError("Provide a nonempty prompt and timeout between 1 and 1800 seconds.")
@@ -156,8 +156,12 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
         raise ledger.LedgerError("Use --smart-compact or a positive --compact-after threshold for handoff.")
     if budget is not None and (not smart or budget < 1):
         raise ledger.LedgerError("A positive --context-budget requires --smart-compact.")
-    if delta_sync and not sync_files:
-        raise ledger.LedgerError("--delta-sync requires at least one --sync-file.")
+    if candidate_files and not on_demand:
+        raise ledger.LedgerError("--candidate-file requires --on-demand.")
+    if delta_sync and not (sync_files or candidate_files):
+        raise ledger.LedgerError("--delta-sync requires --sync-file or an on-demand --candidate-file.")
+    if on_demand and not (sync_files or candidate_files):
+        raise ledger.LedgerError("--on-demand requires --sync-file or --candidate-file.")
     files = [write_file] if isinstance(write_file, str) else write_file or []
     if any(not f.strip() for f in files):
         raise ledger.LedgerError("Specify the existing workspace files to edit.")
@@ -216,18 +220,23 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
                     message += "\nApproved handoff:\n" + _context(run.workspace_root, [handoff_file], 8192)
             if kind not in ("compact", "resume") and context_files:
                 message += "\nInitial reference files:\n" + _context(run.workspace_root, context_files)
-            prior_files = {} if refresh else resumed.get("synced", {})
+            reset = refresh or on_demand != bool(resumed.get("on_demand"))
+            prior_files = {} if reset else resumed.get("synced", {})
+            query = prompt if on_demand else None
             checkpoint = bool((kind in ("compact", "rebuild") and (smart or facts))
                               or ((refresh or revised) and facts))
             indexes: dict = {}
             if delta_sync:
-                prior_indexes = {} if refresh else resumed.get("line_indexes", {})
+                prior_indexes = {} if reset else resumed.get("line_indexes", {})
                 overhead = 0 if checkpoint else sum(len(part.encode()) for part in role_memory.receipt("", facts))
                 context, synced, sync_stats, indexes = role_context.incremental(
-                    run.workspace_root, sync_files or [], prior_files, prior_indexes, receipt_bytes=overhead)
-                sync_stats["message_sha256"] = hashlib.sha256(context.encode("utf-8")).hexdigest()
+                    run.workspace_root, sync_files or [], prior_files, prior_indexes,
+                    receipt_bytes=overhead, query=query, candidates=candidate_files)
             else:
-                context, synced, sync_stats = role_context.sync(run.workspace_root, sync_files or [], prior_files)
+                context, synced, sync_stats = role_context.sync(run.workspace_root, sync_files or [], prior_files,
+                                                                query=query, candidates=candidate_files)
+            if delta_sync or on_demand:
+                sync_stats["message_sha256"] = hashlib.sha256(context.encode("utf-8")).hexdigest()
             message += context
             if facts and (kind != "resume" or refresh or revised or (reference and not pinned)):
                 if revised:
@@ -252,11 +261,13 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
         # Rebuild from full references whenever the selected thread changes.
         prepared = prepare(mode)
         if mode == "resume" and smart:
+            replacement = prepare("compact")
             policy = role_policy.decide(history, budget, request_bytes=len(prepared[0].encode("utf-8")),
+                                        compact_bytes=len(replacement[0].encode("utf-8")),
                                         writing=bool(edit))
             if policy["compact"]:
                 mode = "compact"
-                prepared = prepare(mode)
+                prepared = replacement
         with codex_rpc.connect(cwd, timeout) as client:
             try:
                 identity = _open(client, cwd, key, previous, mode, targets or None)
@@ -315,7 +326,9 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
                     role_memory.load(run.workspace_root, None, reference)
                 if auto and role_memory.extract(run, state)[0] != auto:
                     raise ledger.LedgerError("Plan facts changed during consultation. Discarding response.")
-                if synced and role_context.sync(run.workspace_root, sync_files or [], synced)[1] != synced:
+                originals = sync_stats.get("source_sha256", synced)
+                paths = (sync_files or []) + (candidate_files or [])
+                if synced and role_context.sync(run.workspace_root, paths, originals)[1] != originals:
                     raise ledger.LedgerError("Reference changed during consultation. Discarding response.")
                 if expected:
                     body, _, ack = reply["answer"].rstrip().rpartition("\n")
@@ -323,7 +336,8 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
                     if not row["checkpoint_verified"]:
                         raise ledger.LedgerError("Checkpoint receipt mismatch. No edits applied. Inspect before --fresh.")
                     reply["answer"] = body.strip()
-                if row.get("host_compacted") and delta_sync and (sync_stats["delta_files"] or sync_stats["reused_files"]):
+                if (row.get("host_compacted") and (delta_sync or on_demand)
+                        and (sync_stats.get("delta_files") or sync_stats["reused_files"])):
                     raise ledger.LedgerError("Host compacted during a delta update. "
                                              "Discarding response. Inspect before --fresh.")
                 if edit:
@@ -341,6 +355,8 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
                 raise
             if synced and not reply.get("host_compacted"):
                 binding["synced"] = synced
+                if on_demand:
+                    binding["on_demand"] = True
                 if indexes:
                     binding["line_indexes"] = indexes
             data["bindings"][role] = dict(binding, turn_id=row["turn_id"], total=counters.get("total"))

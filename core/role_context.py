@@ -9,7 +9,7 @@ import re
 import stat
 from typing import Dict, List, Optional, Tuple
 
-from core import ledger, plan, role_delta
+from core import ledger, plan, role_delta, role_focus
 
 
 _LIMIT = 256 * 1024
@@ -37,35 +37,47 @@ def _read(root: Path, name: str, remaining: int) -> bytes:
     return raw
 
 
-def sync(root: Path, files: List[str], previous: dict) -> Tuple[str, dict, dict]:
+def sync(root: Path, files: List[str], previous: dict, *, query: Optional[str] = None,
+         candidates: Optional[List[str]] = None) -> Tuple[str, dict, dict]:
     """Pass {} unless resuming a confirmed turn on the same role thread.
 
     Save only the returned manifest after the turn is accepted. Omitted files
     drop out of the manifest, so reselecting them always sends full content.
     Counts refer to original bytes, including line endings, not tokens.
     """
-    message, manifest, stats, _ = _sync(root, files, previous, None)
+    message, manifest, stats, _ = _sync(root, files, previous, None, query=query, candidates=candidates)
     return message, manifest, stats
 
 
 def incremental(root: Path, files: List[str], previous: dict, indexes: dict, *,
-                receipt_bytes: int = 0) -> Tuple[str, dict, dict, dict]:
+                receipt_bytes: int = 0, query: Optional[str] = None,
+                candidates: Optional[List[str]] = None) -> Tuple[str, dict, dict, dict]:
     """Allow compact updates only against indexes from the same confirmed turn."""
-    return _sync(root, files, previous, indexes if isinstance(indexes, dict) else {}, receipt_bytes)
+    return _sync(root, files, previous, indexes if isinstance(indexes, dict) else {}, receipt_bytes, query, candidates)
 
 
 def _sync(root: Path, files: List[str], previous: dict, indexes: Optional[dict],
-          receipt_bytes: int = 0) -> Tuple[str, dict, dict, dict]:
+          receipt_bytes: int = 0, query: Optional[str] = None,
+          candidates: Optional[List[str]] = None) -> Tuple[str, dict, dict, dict]:
     if not isinstance(previous, dict) or any(
             not isinstance(k, str) or not k or not isinstance(v, str) or not re.fullmatch("[a-f0-9]{64}", v)
             for k, v in previous.items()):
         raise ledger.LedgerError("Invalid reference manifest.")
+    if candidates and (query is None or not isinstance(candidates, list) or not isinstance(files, list)):
+        raise ledger.LedgerError("Candidate files require an on-demand query and explicit paths.")
+    required = len(files) if isinstance(files, list) else 0
+    if candidates:
+        files = files + candidates
     # On POSIX a backslash can be a literal filename character. Do not let
     # scope normalization turn such a request into a different file.
     if not isinstance(files, list) or any(not isinstance(p, str) or not p.strip()
                                          or (os.sep == "/" and "\\" in p) for p in files):
         raise ledger.LedgerError("Specify explicit workspace reference files.")
-    stats = dict(sent_files=0, reused_files=0, sent_bytes=0, reused_bytes=0)
+    stats: dict = dict(sent_files=0, reused_files=0, sent_bytes=0, reused_bytes=0)
+    if query is not None:
+        stats.update(source_sha256={}, source_bytes=0, omitted_bytes=0, focused_files=0)
+    if candidates:
+        stats.update(candidate_files=len(candidates), excluded_files=0, excluded_bytes=0)
     if indexes is not None:
         stats.update(delta_files=0, delta_bytes=0, delta_source_bytes=0, saved_bytes=0)
     manifest: Dict[str, str] = {}
@@ -78,9 +90,23 @@ def _sync(root: Path, files: List[str], previous: dict, indexes: Optional[dict],
         names = plan.normalize_paths(root, files)
         if len(names) != len(files):
             raise ledger.LedgerError("Specify each synced reference once.")
-        for name in names:
+        for position, name in enumerate(names):
             raw = _read(root, name, remaining)
             remaining -= len(raw)
+            if query is not None:
+                raw.decode("utf-8")
+                stats["source_sha256"][name] = hashlib.sha256(raw).hexdigest()
+                stats["source_bytes"] += len(raw)
+                if position >= required and not role_focus.matches(name, raw, query):
+                    stats["excluded_files"] += 1
+                    stats["excluded_bytes"] += len(raw)
+                    stats["omitted_bytes"] += len(raw)
+                    continue
+                selected = role_focus.select(name, raw, query)
+                if selected != raw:
+                    stats["focused_files"] += 1
+                    stats["omitted_bytes"] += len(raw) - len(selected)
+                    raw = selected
             content = raw.decode("utf-8")
             digest = manifest[name] = hashlib.sha256(raw).hexdigest()
             label = json.dumps(name, ensure_ascii=False)
@@ -110,6 +136,8 @@ def _sync(root: Path, files: List[str], previous: dict, indexes: Optional[dict],
                 stats["sent_bytes"] += len(raw)
     except (OSError, ValueError, RuntimeError) as exc:
         raise ledger.LedgerError("Cannot read a synced UTF-8 workspace reference.") from exc
+    if candidates and not manifest:
+        raise ledger.LedgerError("No candidate matched. Name a path or symbol or provide a required --sync-file.")
     # One receipt covers every patch. Reuse these exact bytes on fallback and
     # reset only the indexes whose whole files will now be sent.
     if patches and stats["saved_bytes"] <= receipt_bytes:
@@ -122,4 +150,6 @@ def _sync(root: Path, files: List[str], previous: dict, indexes: Optional[dict],
     # Put all machine-readable records ahead of any free-form file content.
     records = list(patches.values()) + [part for name, part in parts.items() if name not in patches]
     message = role_delta.HEADER + "\n".join(records) if records else ""
+    if query is not None:
+        stats["view_sha256"] = manifest.copy()
     return message, manifest, stats, next_indexes

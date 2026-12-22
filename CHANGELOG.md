@@ -8,6 +8,7 @@ All notable changes to OrchLedger are documented in this file.
 
 ### 0.4.0 development
 
+- Compare projected total tokens and cache misses for both session choices. Add on-demand Python excerpts and optional file selection. Include [20 cycles of development, changed requirements and regression fixes](docs/role-endurance-0.4.0.zh-CN.md).
 - Forecast context pressure from the pending message and support opt-in file updates with `--delta-sync`, per-role reference indexes and verified receipts. Include [paired development and bug fixes on Packaging and Click, plus a long review](docs/role-delta-0.4.0.zh-CN.md).
 - Compare estimated reload costs with continued uncached input, extract facts from registered plans and send unchanged references once per role thread. Include [two natural-growth comparisons](docs/role-growth-0.4.0.zh-CN.md).
 - Add opt-in smart compaction, verified memory checkpoints, up to eight staged targets per executor and a [paired autonomous coding trial](docs/role-smart-0.4.0.zh-CN.md).

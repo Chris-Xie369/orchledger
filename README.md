@@ -128,7 +128,9 @@ python3 "$ORCHCTL" usage --details
 
 The controller selects the planner for planning, replanning and review, and the executor for execution. Each role resumes its own run-local thread. The default is read-only. During execution, repeat `--write-file` to authorize edits to up to eight existing files in the frozen scope. Inspect the diff and verify before closing. Changing permissions or the set of targets requires an explicit new thread.
 
-Opt in per call with `--smart-compact` to compare first-load and recent uncached input before rotating. Near the context limit, preserving space takes priority. Use `--context-budget N` for a soft limit or `--compact-after N` alone for a fixed schedule.
+Opt in per call with `--smart-compact` to compare total tokens and uncached input for the next few calls with and without rotation. Early rotation needs at least 5% projected savings on both measures. Near the context limit, preserving space takes priority. Use `--context-budget N` for a soft limit or `--compact-after N` alone for a fixed schedule.
+
+With `--on-demand`, name Python definitions in the prompt to load them and local dependencies. Use `--sync-file` for required files with full-text fallback. Add optional files with `--candidate-file` to include them only when their relative path or a definition matches. See the [20-cycle development comparison](docs/role-endurance-0.4.0.zh-CN.md).
 
 For small edits across repeated calls, add `--delta-sync` with one or more `--sync-file path` options. A role can receive verified updates against its own last confirmed reference. Full text is sent when the base is unavailable or the update would save too little. Smart compaction estimates space from the pending message after file reuse. See the [cross-project coding, bug fix and long review trials](docs/role-delta-0.4.0.zh-CN.md).
 

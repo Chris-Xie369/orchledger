@@ -156,10 +156,18 @@ stream_max_retries = 0
     ctl("phase", "--to", "EXECUTING")
     guide = project / "guide.txt"
     guide.write_bytes(b"".join(f"Section {i} unchanged.\n".encode() for i in range(120)))
+    (project / "policy.py").write_bytes(b"def increment_rule(): return 1\n"
+                                        + b"def unneeded(): return '" + b"extra" * 100 + b"'\n")
+    (project / "unused.txt").write_bytes(b"Unused candidate text")
     write = ("role", "--write-file", target.name, "--write-file", second_file.name,
-             "--delta-sync", "--sync-file", guide.name, "--smart-compact", "--prompt", "Increment.")
+             "--delta-sync", "--sync-file", guide.name, "--smart-compact", "--on-demand",
+             "--candidate-file", "policy.py", "--candidate-file", "unused.txt",
+             "--prompt", "Increment per increment_rule.")
     initial = ctl(*write, "--memory-file", "memory.json")
-    assert initial["sync"]["sent_files"] == 1
+    assert initial["sync"]["sent_files"] == 2 and initial["sync"]["excluded_files"] == 1
+    reference = str(server.calls[7]["input"])
+    assert "def increment_rule" in reference
+    assert "def unneeded" not in reference and "Unused candidate text" not in reference
     assert initial["changed"] and target.read_text().strip() == "one"
     ctl("phase", "--to", "REVIEWING")
     rotated = ctl("role", "--smart-compact", "--context-budget", "210", "--prompt", "Review.")
@@ -170,13 +178,15 @@ stream_max_retries = 0
     guide.write_bytes(guide.read_bytes().replace(b"Section 42 unchanged.", b"Section 42 revised."))
     resumed = ctl(*write)
     assert resumed["sync"]["delta_files"] == 1 and resumed["checkpoint_verified"]
+    assert resumed["sync"]["reused_files"] == 1 and resumed["sync"]["focused_files"] == 1
+    assert resumed["policy"]["benefit"]["compact_bytes"] > resumed["request_bytes"]
     assert resumed["policy"]["request_bytes"] == resumed["request_bytes"] < initial["request_bytes"]
     assert "Reference delta " in str(server.calls[10]["input"]) and "Section 42 revised." in str(server.calls[10]["input"])
     assert resumed["changed"] and resumed["thread_id"] == initial["thread_id"]
     assert target.read_text().strip() == "two" and resumed["usage"]["input_tokens"] == 400
     assert second_file.read_text().strip() == "two" and resumed["changed_files"] == ["second.txt", "task.txt"]
     assert ctl("usage")["by_access"]["write"]["input_tokens"] == 800
-    print("PASS: multi-file writes, smart compaction and verified delta on executor resume with synthetic usage.")
+    print("PASS: writes, smart compaction, on-demand files and verified delta with synthetic usage.")
 
 
 if __name__ == "__main__":

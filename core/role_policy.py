@@ -77,13 +77,84 @@ def _forecast(rows: List[dict], size: int, writing: bool, window: Optional[int],
                                   forecast_source=source)
 
 
+def _benefit(rows: List[dict], policy: dict, compact_bytes: int) -> dict:
+    """Price the same next task on two threads, followed by typical resumes.
+
+    A turn's last context measures pressure. Its total includes intermediate
+    model calls. Estimate that multiplier separately, without treating the
+    number of usage notifications as a count of distinct requests.
+    """
+    result = dict(compact_bytes=compact_bytes, horizon=0, eligible=False,
+                  reason="insufficient_samples", resume_total_tokens=None, compact_total_tokens=None,
+                  resume_uncached_tokens=None, compact_uncached_tokens=None,
+                  total_savings=None, uncached_savings=None)
+    if (len(rows) < 3 or not policy["first_uncached_tokens"]
+            or not policy["projected_tokens"] or not _positive(rows[0].get("request_bytes"))
+            or any(r.get("host_compacted") or r.get("rejected") for r in rows)):
+        return result
+    recent = rows[-4:]
+    multipliers, increases, excess, misses = [], [], [], []
+    for prior, row in zip(recent, recent[1:]):
+        start, end = _positive(prior.get("context_tokens")), _positive(row.get("context_tokens"))
+        sample = usage.normalize_usage(row.get("usage") or {})
+        total, miss = sample["total_tokens"], sample["uncached_input_tokens"]
+        if not start or not end or start > end or not total or total < end or miss is None:
+            return result
+        multipliers.append(total / end)
+        increases.append(end - start)
+        misses.append(miss)
+        # Large new inputs cannot be reclaimed by throwing away history.
+        excess.append(max(0, miss - (end - start)))
+    first = _positive(rows[0].get("context_tokens"))
+    if not first:
+        return result
+
+    # The first turn already paid for a full load. Adjust it for the actual
+    # replacement payload, conservatively crediting shrinkage at the low rate.
+    delta = compact_bytes - rows[0]["request_bytes"]
+    rate = policy["estimated_request_tokens"] / policy["request_bytes"]
+    adjustment = ceil(delta * (max(1 / 3, rate) if delta > 0 else 0.25))
+    cold = max(ceil(compact_bytes / 4), first + adjustment)
+    warm = policy["projected_tokens"]
+    horizon = len(misses)
+    typical = median_low(increases)
+    factor = median_low(multipliers)
+    # Both paths receive the same subsequent changes. Count every input
+    # copy for total usage, credit at most one copy for cache misses.
+    subsequent = typical * horizon * (horizon - 1) // 2
+    resume_total = ceil((warm * horizon + subsequent) * factor)
+    compact_total = ceil((cold * horizon + subsequent) * factor)
+    miss = median_low(misses)
+    next_miss = max(0, miss + warm - policy["context_tokens"] - typical)
+    removable = min(miss, median_low(excess), max(0, warm - cold), policy["reclaimable_tokens"])
+    # Do not depend on a warm system prefix surviving a thread change.
+    reload_miss = max(cold, policy["first_uncached_tokens"] + adjustment)
+    resume_misses = min(resume_total, next_miss + (horizon - 1) * miss)
+    compact_misses = min(compact_total, reload_miss + (horizon - 1) * (miss - removable))
+    total_gain, miss_gain = resume_total - compact_total, resume_misses - compact_misses
+    if total_gain * 100 < resume_total * 5:
+        reason = "total_cost"
+    elif miss_gain <= 0 or miss_gain * 100 < resume_misses * 5:
+        reason = "reload_cost"
+    else:
+        reason = "dual_savings"
+    result.update(horizon=horizon, reason=reason, eligible=reason == "dual_savings",
+                  compact_context_tokens=cold, turn_multiplier=round(factor, 4),
+                  resume_total_tokens=resume_total, compact_total_tokens=compact_total,
+                  resume_uncached_tokens=resume_misses, compact_uncached_tokens=compact_misses,
+                  total_savings=total_gain, uncached_savings=miss_gain)
+    return result
+
+
 def decide(rows: List[dict], budget: Optional[int] = None, *, request_bytes: Optional[int] = None,
-           writing: bool = False) -> dict:
+           writing: bool = False, compact_bytes: Optional[int] = None) -> dict:
     """Inspect completed turns of just this thread, oldest first. No model calls."""
     if budget is not None and _positive(budget) is None:
         raise ValueError("The context budget must be a positive integer.")
     if request_bytes is not None and _positive(request_bytes) is None:
         raise ValueError("Request bytes must be a positive integer.")
+    if compact_bytes is not None and (_positive(compact_bytes) is None or request_bytes is None):
+        raise ValueError("A replacement estimate requires two positive message sizes.")
     latest = rows[-1] if rows else {}
     window = _positive(latest.get("context_window"))
     limit = min((n for n in (budget, window) if n is not None), default=None)
@@ -120,6 +191,8 @@ def decide(rows: List[dict], budget: Optional[int] = None, *, request_bytes: Opt
                   growth_tokens=growth, projected_tokens=projected, threshold_pct=threshold,
                   cache_hit_pct=hit, cache_measured_turns=recent["cache_measured_turns"],
                   guard_tokens=guard, **forecast, **_reload_cost(rows, history, growth))
+    if compact_bytes is not None:
+        result["benefit"] = _benefit(rows, result, compact_bytes)
 
     def decision(reason: str, compact: bool = False) -> dict:
         return dict(result, compact=compact, reason=reason)
@@ -138,6 +211,14 @@ def decide(rows: List[dict], budget: Optional[int] = None, *, request_bytes: Opt
         return decision("small_gain")
     if max(current, projected or 0) * 100 >= limit * 98:
         return decision("hard_limit", True)
+    if compact_bytes is not None:
+        benefit = result["benefit"]
+        if growth and benefit["eligible"] and history and history * 100 >= limit * 5:
+            return decision("dual_savings", True)
+        if growth and projected is not None and projected * 100 >= limit * threshold:
+            return decision("small_gain" if benefit["eligible"] else benefit["reason"])
+        return decision("keep")
+    # Replay older records for which the replacement message was never sized.
     if growth and projected is not None and projected * 100 >= limit * threshold:
         if hit is not None and hit >= 90:
             return decision("hot_cache")
