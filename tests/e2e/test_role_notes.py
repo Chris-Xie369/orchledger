@@ -169,3 +169,26 @@ def test_resync_cannot_rescue_bad_receipts_disconnects_or_unknown_threads(scoped
     cli.fault = ""
     cli(*READ, *OPTS, "--resync", code=1)
     assert len(calls("turn/start")) == 2
+
+
+def test_resync_cannot_follow_a_different_handoff_or_unsynchronized_write(scoped):
+    cli, calls, run, target = scoped
+    flags = write_notes(cli, run)
+    guide = run.workspace_root / "guide.txt"
+    guide.write_bytes(OLD)
+    run.transition_phase("EXECUTING")
+    cli(*WRITE, *OPTS, *flags)
+    guide.write_bytes(NEW)
+    cli.fault = "host-compact"
+    assert "Host compacted" in cli(*WRITE, *OPTS, code=1)["message"]
+    cli.fault = ""
+    retry = (*WRITE, *OPTS, "--resync")
+    revision = write_notes(cli, run, INITIAL + "Update: channel=blue\n")
+    assert "--resync" in cli(*retry, *revision, code=1)["message"]
+    write_notes(cli, run)
+    original = target.read_bytes()
+    target.write_bytes(b"value = 45\n")
+    assert "--resync" in cli(*retry, code=1)["message"]
+    assert len(calls("turn/start")) == 2 and target.read_bytes() == b"value = 45\n"
+    target.write_bytes(original)
+    assert cli(*retry)["resynced"]

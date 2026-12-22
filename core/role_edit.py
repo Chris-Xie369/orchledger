@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import os
 import re
 import shutil
@@ -82,6 +83,10 @@ class MultiEdit:
             self._directories[directory][1].add(Path(name).name)
             with (root / name).open("xb") as handle:
                 handle.write(self._originals[name][1])
+
+    def original_digests(self) -> Dict[str, str]:
+        """Identify the staged inputs, including targets absent from sync files."""
+        return {name: hashlib.sha256(raw).hexdigest() for name, (_, raw) in self._originals.items()}
 
     def apply(self, confirmed_paths: Optional[List[str]] = None) -> List[str]:
         """Caller holds the ledger lock and has rechecked the run and frozen plan."""

@@ -222,6 +222,13 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
                                for name in targets):
                     raise ledger.LedgerError("A staged edit cannot modify pinned role memory.")
 
+        def retry_identity() -> str:
+            # A rejected turn may be retried only under the same instructions,
+            # approved facts, execution and original staged files.
+            parts = [_brief(state, role, targets), reference, auto, notes, delta_sync, on_demand,
+                     edit.original_digests() if edit else {}]
+            return hashlib.sha256(json.dumps(parts, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
         def prepare(kind: str) -> tuple:
             """Build the exact input for one possible thread, with no model calls."""
             message, live = _brief(state, role, targets)
@@ -270,8 +277,9 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
             wire = message + "\nCurrent request:\n" + prompt + instruction
             if resync and (sync_stats.get("source_sha256", synced) != previous["resync"]["sources"]
                            or synced != previous["resync"]["views"]
+                           or retry_identity() != previous["resync"].get("identity_sha256")
                            or hashlib.sha256(prompt.encode()).hexdigest() != previous["resync"]["prompt_sha256"]):
-                raise ledger.LedgerError("Use the same request and unchanged original references with --resync.")
+                raise ledger.LedgerError("Use the same request, facts, execution, targets and references with --resync.")
             return wire, expected, synced, sync_stats, indexes, prefix_length, len(summary.encode("utf-8"))
 
         policy: dict = {}
@@ -390,6 +398,7 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
                     data["bindings"][role] = dict(
                         binding, pending=True, turn_id=row["turn_id"], total=counters.get("total"),
                         resync={"sources": originals, "views": synced,
+                                "identity_sha256": retry_identity(),
                                 "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest()})
                     raise ledger.LedgerError("Host compacted during a delta update. "
                                              "Discarding response. Inspect before --resync or --fresh.")
