@@ -71,6 +71,24 @@ def test_dependency_does_not_broaden_pool_or_follow_dynamic_paths():
     assert views == {ENTRY: sources[ENTRY]} and stats["import_edges"] == []
 
 
+def test_unused_dotted_sibling_and_unrelated_method_do_not_expand_the_view():
+    sources = {ENTRY: b"import p.helper\nimport p.other\ndef main(): return p.helper.check()",
+               HELPER: (b"def check(): return True\nclass Unrelated:\n    def check(self): return False\n"
+                        + EXTRA),
+               "src/p/other.py": b"def check(): return False"}
+    views, stats = role_imports.resolve(sources, [ENTRY], "main")
+    assert stats["dependency_paths"] == [HELPER]
+    assert b"def check()" in views[HELPER] and b"Unrelated" not in views[HELPER]
+
+
+@pytest.mark.parametrize("use", ["call(p.helper)", "call(p.helper) + p.helper.check()"])
+def test_bare_module_passed_as_an_argument_falls_back_to_the_whole_module(use):
+    sources = {ENTRY: f"import p.helper\ndef main(call): return {use}".encode(),
+               HELPER: b"def check(): return 1\n" + EXTRA}
+    views, _ = role_imports.resolve(sources, [ENTRY], "main")
+    assert views[HELPER] == sources[HELPER]
+
+
 def test_dependency_graph_bound_is_explicit():
     sources = {f"m{i}.py": f"from m{i+1} import x\ny = x\n".encode() for i in range(258)}
     with pytest.raises(ledger.LedgerError, match="Narrow the candidate"):

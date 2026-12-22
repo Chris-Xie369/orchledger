@@ -22,10 +22,16 @@ def _imports(name: str, view: bytes, wanted: Set[str]) -> Iterator[Tuple[str, st
         return
     used = set(wanted)
     attributes: Dict[str, Set[str]] = defaultdict(set)
+    # A module may be passed as a value as well as accessed by attribute.
+    # In that case a list of known attribute names would be incomplete.
+    bases = {node.value for node in ast.walk(tree) if isinstance(node, ast.Attribute)}
+    whole: Set[str] = set()
     imports: List[ast.ImportFrom | ast.Import] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
             used.add(node.id)
+            if node not in bases:
+                whole.add(node.id)
         elif isinstance(node, ast.Attribute):
             parts: List[str] = []
             expr: ast.expr = node
@@ -33,15 +39,24 @@ def _imports(name: str, view: bytes, wanted: Set[str]) -> Iterator[Tuple[str, st
                 parts.append(expr.attr)
                 expr = expr.value
             if isinstance(expr, ast.Name):
-                attributes[".".join([expr.id, *reversed(parts[1:])])].add(parts[0])
+                path = ".".join([expr.id, *reversed(parts[1:])])
+                attributes[path].add(parts[0])
+                if node not in bases and isinstance(node.ctx, ast.Load):
+                    whole.add(path + "." + parts[0])
         elif isinstance(node, (ast.Import, ast.ImportFrom)):
             imports.append(node)
+
+    def symbols(local: str) -> Set[str]:
+        return {"*"} if local in whole else attributes[local] or {"*"}
+
     for entry in imports:
         if isinstance(entry, ast.Import):
             for alias in entry.names:
                 local = alias.asname or alias.name
-                if local.partition(".")[0] in used:
-                    for symbol in attributes[local] or {"*"}:
+                owner, _, leaf = local.rpartition(".")
+                referenced = leaf in attributes[owner] if owner else local in used
+                if referenced:
+                    for symbol in symbols(local):
                         yield alias.name.replace(".", "/"), "", symbol
             continue
         module = (entry.module or "").replace(".", "/")
@@ -54,7 +69,7 @@ def _imports(name: str, view: bytes, wanted: Set[str]) -> Iterator[Tuple[str, st
         for alias in entry.names:
             local = alias.asname or alias.name
             if local in used or local == "*":
-                for symbol in attributes[local] or {"*"}:
+                for symbol in symbols(local):
                     yield module, alias.name, symbol
 
 

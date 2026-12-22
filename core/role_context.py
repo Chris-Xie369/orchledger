@@ -101,11 +101,13 @@ def _sync(root: Path, files: List[str], previous: dict, indexes: Optional[dict],
                 raw.decode("utf-8")
                 stats["source_sha256"][name] = hashlib.sha256(raw).hexdigest()
                 stats["source_bytes"] += len(raw)
-            if candidates:
+            if candidates or sum(n.endswith(".py") for n in names) > 1:
                 roots = names[:required] + [n for n in names[required:] if role_focus.matches(n, sources[n], query)]
                 views, links = role_imports.resolve(sources, roots, query)
-                excluded = sources.keys() - views.keys()
-                stats.update(links, excluded_files=len(excluded), excluded_bytes=sum(len(sources[n]) for n in excluded))
+                stats.update(links)
+                if candidates:
+                    excluded = sources.keys() - views.keys()
+                    stats.update(excluded_files=len(excluded), excluded_bytes=sum(len(sources[n]) for n in excluded))
             else:
                 views = {name: role_focus.select(name, raw, query) for name, raw in sources.items()}
             stats["focused_files"] = sum(sources[name] != view for name, view in views.items())

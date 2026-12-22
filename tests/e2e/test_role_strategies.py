@@ -222,3 +222,19 @@ def test_matched_returns_rebuild_cost_and_complete_forecast_windows():
     excess = metrics(fixed["at_rotation"])[3] - metrics(base["at_rotation"])[3]
     extra_all = metrics(fixed["all"])[3] - metrics(base["all"])[3]
     assert excess == 289972 and round(100 * excess / extra_all, 2) == 94.46
+
+
+def test_host_usage_and_local_opening_measurements_are_distinct():
+    groups = dict(slices(json.loads(EVIDENCE.read_bytes())))
+    for step, shared, hit, total, uncached in [
+        (9, 36864, 66.39, 141166, 47122),
+        (17, 43264, 33.27, 142017, 94044),
+        (25, 15360, 39.93, 146458, 87504),
+        (33, 71424, 33.75, 162690, 107230),
+    ]:
+        turns = groups["fixed"][f"step{step}"]
+        assert sum(t["opening"]["shared_prefix_bytes"] for t in turns) == shared
+        assert metrics(turns) == (4, hit, total, uncached)
+    for arm, expected in [("none", (144706, 137451)), ("fixed", (56031, 57307)), ("smart", (144730, 141369))]:
+        assert tuple(max(t["context_tokens"] for t in groups[arm][role])
+                     for role in ("planner", "executor")) == expected

@@ -83,11 +83,14 @@ python3 "$ORCHCTL" role --smart-compact --auto-memory --delta-sync --on-demand \
   --prompt "Inspect how decide estimates a replacement. Check README.md for consistency."
 ```
 
-- A required `--sync-file` uses the whole file when no Python symbol matches. A `--candidate-file` must match its relative path or a Python definition. When nothing matches and there are no required sources, the command stops before using the model.
+- A required `--sync-file` uses the whole file when no Python symbol matches. A `--candidate-file` can be selected by its relative path, a Python definition or a static import used by selected code. When nothing matches and there are no required sources, the command stops before using the model.
+- Selection follows aliases, relative imports and absolute imports rooted at the workspace or `src/` within the approved file set. It combines dependencies reached from different callers, including cycles. A full view stays full. Dynamic imports and runtime path changes can escape static analysis. Ambiguous module paths are counted and skipped. Inspect `sync.import_edges`, `sync.dependency_paths` and `sync.ambiguous_imports`. Narrow the list if more than 256 expansions would be needed.
 - A match can include a whole class, its decorators, imports and local definitions it refers to. Use qualified names such as `Choice.convert` to distinguish common methods. Selection is heuristic. For broad reviews and dynamic dependencies, explicitly list required files and omit `--on-demand`. Previously supplied content can remain in a reused session.
 - Look at `sync.source_sha256` for all original digests and `sync.view_sha256` for the selected versions. `omitted_bytes` includes skipped files. `excluded_bytes` covers just those files. Delta bases use the selected version. Changing the selection mode resets the base. Before accepting a reply, the controller checks even excluded files against the original digests.
 
-See the [20-cycle comparison](../../docs/role-endurance-0.4.0.zh-CN.md).
+A replacement opens with role identity, pinned facts and complete selected references before changing state and recent evidence. The controller checks receipts before applying edits and never carries a delta base into a new thread. `opening.shared_prefix_bytes` counts a lower bound on the common prefix with the last opening of this role in 256-byte blocks. It is null on first use. Only the host's reported `usage.cached_input_tokens` measures cache hits. An archived thread stays archived until explicitly restored. Inspect the binding before requesting a new thread.
+
+See the [36-cycle strategy comparison](../../docs/role-strategies-0.4.0.zh-CN.md) and the [20-cycle comparison](../../docs/role-endurance-0.4.0.zh-CN.md).
 
 ### Reusing current files and plan facts
 

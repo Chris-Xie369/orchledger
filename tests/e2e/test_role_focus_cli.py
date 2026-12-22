@@ -318,3 +318,16 @@ def test_dropped_dependency_rebuilds_on_return_and_never_reads_unapproved_files(
     restored = cli(*READ, *opts)
     assert "def work(): return 2" in message(calls, restored)[0]
     assert restored["sync"]["sent_files"] == 2
+
+
+def test_two_required_files_keep_the_import_even_if_the_prompt_names_another_symbol(client):
+    cli, calls, run = client
+    (run.workspace_root / FILE).write_bytes(
+        b"from limits import weight\ndef current_rule(): return weight()\n")
+    (run.workspace_root / "limits.py").write_bytes(
+        b"def weight(): return 32\ndef cutoff(): return 6\ndef ignore(): return '" + b"x" * 500 + b"'\n")
+    row = cli("role", "--prompt", "Check current_rule and cutoff", *FOCUS, "--sync-file", "limits.py")
+    wire = message(calls, row)[0]
+    assert "def cutoff()" in wire and "def weight()" in wire and "def ignore()" not in wire
+    assert row["sync"]["import_edges"] == [[FILE, "limits.py"]]
+    assert row["sync"]["dependency_paths"] == []

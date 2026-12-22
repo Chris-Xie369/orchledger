@@ -35,10 +35,12 @@ def _names(node: ast.stmt) -> Set[str]:
     return set()
 
 
-def _selection(tree: ast.Module, query: str) -> Set[ast.stmt]:
+def _selection(tree: ast.Module, query: str, required: Optional[Set[str]] = None) -> Set[ast.stmt]:
     # A qualified name like Choice.convert should not pull in every convert
     # method in the file. Standalone method names select their enclosing class.
     words = set(re.findall(r"\w+", query))
+    # An imported name refers to a module binding, never an arbitrary method.
+    words.update(required or set())
     bare = set(re.findall(r"(?<![.\w])\w+", query))
     # A traceback often repeats a qualified target as "in convert".
     # Prefer the named class over unrelated classes sharing that method.
@@ -64,7 +66,8 @@ def _selection(tree: ast.Module, query: str) -> Set[ast.stmt]:
                 isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)) and child.name in bare
                 for child in node.body):
             initial.add(node)
-    if not initial:
+    # Re-exports and module objects need the full authorized file.
+    if not initial or (required and not required.issubset(owners)):
         return set()
     # Include local dependencies transitively, including bases, annotations
     # and decorators. Never import the project or follow an external path.
@@ -135,14 +138,7 @@ def select(name: str, raw: bytes, query: str, *, required: Optional[Set[str]] = 
         tree, lines = _parse(name, raw)
         if tree is None:
             return raw
-        if required:
-            # Re-exports and module objects need a full view. Never narrow a
-            # mandatory full-text fallback just because another file uses it.
-            defined = {symbol for node in tree.body for symbol in _names(node)}
-            if not required <= defined:
-                return raw
-            query += " " + " ".join(sorted(required))
-        selected = _selection(tree, query)
+        selected = _selection(tree, query, required)
         if not selected:
             return raw
         excerpt = _render(lines, selected)

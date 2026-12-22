@@ -141,9 +141,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_role.add_argument("--delta-sync", action="store_true",
                         help="Send smaller verified changes for eligible references")
     p_role.add_argument("--on-demand", action="store_true",
-                        help="Select referenced Python definitions from approved sync and candidate files")
+                        help="Load Python definitions and static dependencies from approved files")
     p_role.add_argument("--candidate-file", action="append", default=[],
-                        help="With --on-demand, include this approved file only if its path or symbol matches")
+                        help="With --on-demand, allow selection by path, symbol or import from selected code")
     p_role.add_argument("--auto-memory", action="store_true",
                         help="Extract facts locally from the registered plan for this role")
     p_role.add_argument("--fresh", action="store_true", help="Replace this role's binding with a new thread")
