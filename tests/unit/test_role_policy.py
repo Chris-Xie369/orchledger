@@ -255,3 +255,47 @@ def test_unreliable_estimate_abstains_but_never_suppresses_host_guard(damage):
 def test_compare_requires_two_real_sizes(pending, replacement):
     with pytest.raises(ValueError):
         decide(thread(), request_bytes=pending, compact_bytes=replacement)
+
+
+def test_adjusted_cold_price_uses_repeated_reloads_and_limits_cache_credit():
+    rows = thread()
+
+    def quote(misses):
+        reloads = [dict(row(3000, 3000 - m, 3000, 10000, "compact"), request_bytes=600) for m in misses]
+        return decide(rows, request_bytes=600, compact_bytes=600, rebuilds=reloads)["benefit"]["reload"]
+
+    assert quote([]) == {"samples": 0, "uncalibrated_tokens": 3000, "expected_tokens": 3000}
+    assert quote([0])["expected_tokens"] == 3000
+    assert quote([0, 0])["expected_tokens"] == 2400
+    assert quote([0, 2900])["expected_tokens"] == 2900
+    assert quote([0, 2900, 2820])["expected_tokens"] == 2820
+    large = dict(row(3000, 0, 5000, 10000, "compact"), request_bytes=1000)
+    plan = decide(rows, request_bytes=600, compact_bytes=600, rebuilds=[large])
+    assert plan["benefit"]["reload"]["expected_tokens"] == 4900
+
+
+def test_recent_rebuilds_stop_at_role_reset_access_change_or_missing_history():
+    from core.role_policy import openings
+    old = dict(role="executor", access="write", mode="compact", write_files=["one.py"])
+    other = dict(role="planner", mode="fresh")
+    items = [dict(old, index=i) for i in range(7)]
+    assert openings(items, old) == items[-4:][::-1]
+    for patch in [dict(mode="fresh"), dict(mode="rebuild"), dict(write_files=["other.py"]),
+                  dict(access="read"), dict(host_compacted=True), dict(rejected=True), dict(model="other")]:
+        assert openings([old, dict(old, **patch), other, items[0]], old) == [items[0]]
+
+
+def test_lookahead_requires_actual_window_pressure_and_a_cheaper_replacement():
+    rows = [dict(row(size, size - 500, size, 30000), request_bytes=1500,
+                 policy={"benefit": {"compact_bytes": 24000}}) for size in (26400, 27000, 27600, 28200)]
+    for r in rows:
+        r["usage"]["output_tokens"] = 0
+    # Leave enough removable history to avoid comparing the incoming request
+    # with a thread which already began at the current high water mark.
+    rows.insert(0, dict(row(16000, 0, 16000, 30000, "start"), request_bytes=12000))
+    soon = decide(rows, request_bytes=1500, compact_bytes=9000, rebuilds=[])
+    assert soon["reason"] == "window_opportunity" and soon["compact"]
+    assert soon["guard_tokens"] < 30000 * 0.98
+    assert not decide(rows, request_bytes=1500, compact_bytes=23500, rebuilds=[])["compact"]
+    roomy = [dict(r, context_window=60000) for r in rows]
+    assert not decide(roomy, 30000, request_bytes=1500, compact_bytes=9000, rebuilds=[])["compact"]

@@ -12,7 +12,7 @@ _REPO_ROOT = str(Path(__file__).resolve().parent.parent)
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from core import build_info, board, config, guard, ledger, roles, router, teamwork, worktree  # noqa: E402
+from core import build_info, board, config, guard, ledger, role_notes, roles, router, teamwork, worktree  # noqa: E402
 
 
 def _build_role_overrides(
@@ -147,6 +147,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_role.add_argument("--auto-memory", action="store_true",
                         help="Extract facts locally from the registered plan for this role")
     p_role.add_argument("--fresh", action="store_true", help="Replace this role's binding with a new thread")
+    p_role.add_argument("--resync", action="store_true",
+                        help="Retry a completed turn rejected for host compaction with full selected references")
     pressure = p_role.add_mutually_exclusive_group()
     pressure.add_argument("--smart-compact", action="store_true",
                           help="Rotate under context pressure using growth and recent cache coverage")
@@ -155,6 +157,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_role.add_argument("--handoff-file", help="Optional UTF-8 notes for compacted threads only (8 KiB)")
     p_role.add_argument("--context-budget", type=int, help="Optional soft token limit for --smart-compact")
     p_role.add_argument("--memory-file", help="Pin a JSON file with approved requirements, decisions, pending and anchors")
+    p_role.add_argument("--notes-file", help="Bind reviewed handoff notes and check marked prompt lines")
+    p_role.add_argument("--approve-notes", help="Approve this role's first or updated notes by SHA-256")
+    p_notes = sub.add_parser("notes", help="Preview active handoff facts locally without a model call")
+    p_notes.add_argument("--file", required=True, help="Workspace file of marked handoff notes")
+    p_notes.add_argument("--prompt", default="", help="Check marked lines against this file, use - for stdin")
     p_role.add_argument("--write-file", action="append", help="Existing in-scope text file to update, repeat up to 8 times")
     p_role.add_argument("--timeout", type=int, default=180)
     p_usage = sub.add_parser("usage", help="Summarize recorded Codex role usage")
@@ -370,8 +377,13 @@ def main(argv: Optional[List[str]] = None) -> int:
                 config.run_config_wizard(ws, mode=args.mode, host=args.host)
                 return 0
 
-        if args.command in ("role", "usage"):
+        if args.command in ("role", "usage", "notes"):
             try:
+                if args.command == "notes":
+                    ref, facts = role_notes.review(Path(ws), args.file)
+                    text = sys.stdin.read() if args.prompt == "-" else args.prompt
+                    _print_json(dict(ref, facts=facts, missing_lines=role_notes.missing(text, facts)))
+                    return 0
                 run = _require_ledger(ws, getattr(args, "run_id", None))
                 if args.command == "usage":
                     _print_json(roles.report(run, args.details))
@@ -384,7 +396,9 @@ def main(argv: Optional[List[str]] = None) -> int:
                                                args.smart_compact, args.context_budget, args.memory_file,
                                                auto_memory=args.auto_memory, sync_files=args.sync_file,
                                                delta_sync=args.delta_sync, on_demand=args.on_demand,
-                                               candidate_files=args.candidate_file))
+                                               candidate_files=args.candidate_file,
+                                               notes_file=args.notes_file, approve_notes=args.approve_notes,
+                                               resync=args.resync))
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 raise ledger.LedgerError("Unable to read role context or session state.") from exc
             return 0

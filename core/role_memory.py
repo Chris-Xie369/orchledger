@@ -154,7 +154,8 @@ def extract(run: ledger.RunLedger, state: dict) -> Tuple[dict, dict]:
     return reference, facts
 
 
-def checkpoint(run: ledger.RunLedger, state: dict, rows: List[dict], *, detailed: bool) -> str:
+def checkpoint(run: ledger.RunLedger, state: dict, rows: List[dict], *, detailed: bool,
+               facts: Optional[dict] = None) -> str:
     """Rebuild the current contract from the registered plan and accepted writes."""
     changed = [path for row in rows if row.get("changed")
                for path in (row.get("changed_files") or [row["write_file"]])]
@@ -181,6 +182,20 @@ def checkpoint(run: ledger.RunLedger, state: dict, rows: List[dict], *, detailed
             document = json.loads(raw)
             summary.update(goal=document["goal"], planned_steps=[s["title"] for s in document["steps"]],
                            modified_files=sorted(set(changed)), protected_files=state["locked_tests"])
+            # Reference exact strings already present on this wire. Keep order
+            # and duplicates. Never assume a new thread has any older text.
+            requirements = (facts or {}).get("requirements", [])
+            positions = {value: i for i, value in enumerate(requirements)}
+            for field in ("goal", "constraints", "planned_steps"):
+                values = [summary[field]] if field == "goal" else summary[field]
+                if not values or not all(v in positions for v in values):
+                    continue
+                key = field + "_zero_based_into_pinned_requirements"
+                indices = [positions[v] for v in values]
+                original = json.dumps({field: summary[field]}, ensure_ascii=False).encode()
+                if len(json.dumps({key: indices}).encode()) < len(original):
+                    del summary[field]
+                    summary[key] = indices
             # The modified-file list is already part of a detailed handoff.
             # Reuse it as a dictionary only when it preserves order and saves bytes.
             positions = {name: i for i, name in enumerate(summary["modified_files"])}

@@ -33,11 +33,11 @@ class ScriptedModel(BaseHTTPRequestHandler):
                     "arguments": json.dumps({"cmd": "apply_patch <<'PATCH'\n" + patch + "\nPATCH"})}
         else:
             answer = "Probe complete."
-            if index in (10, 12):
+            if index in (10, 12, 13, 14):
                 payload = str(request["input"])
-                match = re.search(r"ORCH_ACK [0-9a-f]{16}", payload)
-                if match and "CODE-47" in payload:
-                    answer += "\n" + match[0] + " CODE-47"
+                codes = re.findall(r"ORCH_ACK [0-9a-f]{16}", payload)
+                if codes and "CODE-47" in payload:
+                    answer += "\n" + codes[-1] + (" ITEM-5" if "ITEM-5" in payload else "") + " CODE-47"
             item = {"type": "message", "role": "assistant", "id": "msg_" + str(index),
                     "content": [{"type": "output_text", "text": answer}]}
         response = {"id": "resp_" + str(index), "object": "response", "status": "completed", "output": [item]}
@@ -189,6 +189,22 @@ stream_max_retries = 0
     assert second_file.read_text().strip() == "two" and resumed["changed_files"] == ["second.txt", "task.txt"]
     assert ctl("usage")["by_access"]["write"]["input_tokens"] == 800
     print("PASS: writes, smart compaction, on-demand files and verified delta with synthetic usage.")
+    ctl("phase", "--to", "REVIEWING")
+    handoff = project / "handoff.txt"
+    handoff.write_bytes(b"Anchor: queue=ITEM-5\nDecision: channel=one\nTODO: inspect\n")
+    preview = ctl("notes", "--file", handoff.name, "--prompt", "Update: channel=two")
+    assert preview["missing_lines"] == [1] and len(server.calls) == 12
+    saved = ctl("role", "--notes-file", handoff.name, "--approve-notes", preview["sha256"],
+                "--prompt", "Review.\nDecision: channel=one")
+    assert saved["checkpoint_verified"] and saved["thread_id"] == rotated["thread_id"]
+    handoff.write_bytes(handoff.read_bytes() + b"Update: channel=two\nDone: inspect\n")
+    revised = ctl("notes", "--file", handoff.name)
+    new = ctl("role", "--compact-after", "1", "--approve-notes", revised["sha256"],
+              "--prompt", "Review again.\nUpdate: channel=two")
+    actual = str(server.calls[13]["input"])
+    assert new["checkpoint_verified"] and new["mode"] == "compact" and new["thread_id"] != saved["thread_id"]
+    assert "channel=two" in actual and "channel=one" not in actual and "Done: inspect" in actual
+    print("PASS: reviewed note revisions and replacement receipts with synthetic usage.")
 
 
 if __name__ == "__main__":

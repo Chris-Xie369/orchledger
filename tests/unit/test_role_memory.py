@@ -165,3 +165,23 @@ def test_shared_bytes_never_claim_the_different_or_partial_block():
     assert "suffix" not in json.dumps(blocks)
     for text, size in ((original, 264), (original + "x", 256), (original[1:], 256), ("x" + original, 0)):
         assert role_memory.opening(text, blocks)[0]["shared_prefix_bytes"] == size
+
+
+def test_checkpoint_indexes_only_exact_facts_and_keeps_all_constraint_positions(planned):
+    run, register, path = planned
+    register("Implement the required behavior.")
+    doc = json.loads(path.read_bytes())
+    doc["goal"] = "守住与旧命令的兼容性。" * 30
+    doc["negative_constraints"] = [f"Do not touch previously archived run {i}." for i in range(4)]
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    state = run.update_scope(plan_path=path.name, negative_constraints=[])
+    _, facts = role_memory.extract(run, state)
+    full = role_memory.checkpoint(run, state, [], detailed=True)
+    short = role_memory.checkpoint(run, state, [], detailed=True, facts=facts)
+    assert len(short.encode()) < len(full.encode())
+    summary = json.loads(short.splitlines()[-1])
+    assert summary["goal_zero_based_into_pinned_requirements"] == [0]
+    assert summary["constraints_zero_based_into_pinned_requirements"] == [1, 2, 3, 4]
+    assert summary["planned_steps"] == ["Implement"]
+    changed = dict(facts, requirements=[doc["goal"] + " new"])
+    assert role_memory.checkpoint(run, state, [], detailed=True, facts=changed) == full

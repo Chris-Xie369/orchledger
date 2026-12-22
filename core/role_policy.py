@@ -7,7 +7,7 @@ These margins are heuristics, not measured provider cutoffs.
 from __future__ import annotations
 
 from math import ceil
-from statistics import median_low
+from statistics import median_high, median_low
 from typing import List, Optional, Tuple
 
 from core import usage
@@ -77,14 +77,74 @@ def _forecast(rows: List[dict], size: int, writing: bool, window: Optional[int],
                                   forecast_source=source)
 
 
-def _benefit(rows: List[dict], policy: dict, compact_bytes: int) -> dict:
+def openings(rows: List[dict], latest: dict) -> List[dict]:
+    """Collect at most four actual rebuilds since this role last started fresh."""
+    samples: List[dict] = []
+    for row in reversed(rows):
+        if row.get("role") != latest.get("role"):
+            continue
+        if (any(row.get(k) != latest.get(k) for k in (
+                "provider", "effort", "model", "access", "write_files", "context_window"))
+                or row.get("mode") in ("fresh", "rebuild", "start")
+                or row.get("host_compacted") or row.get("rejected")):
+            break
+        if row.get("mode") == "compact":
+            samples.append(row)
+            if len(samples) == 4:
+                break
+    return samples
+
+
+def _calibrate(samples: List[dict], size: int, rate: float, cold: int, baseline: int) -> dict:
+    """Normalize actual misses to this payload. A lucky cache hit alone earns no credit."""
+    costs: List[int] = []
+    for row in samples[:4]:
+        prior = _positive(row.get("request_bytes"))
+        misses = usage.normalize_usage(row.get("usage") or {})["uncached_input_tokens"]
+        if not prior or misses is None:
+            continue
+        delta = size - prior
+        costs.append(max(0, misses + ceil(delta * (max(rate, 1 / 3) if delta > 0 else 0.25))))
+    # Include expensive reloads immediately. Only give credit for consistently
+    # cheaper reloads, capped at 20% of the full estimated context.
+    expected = max(ceil(cold * 0.8), median_high(costs)) if costs else baseline
+    if len(costs) < 2:
+        expected = max(expected, baseline)
+    return dict(samples=len(costs), uncalibrated_tokens=baseline, expected_tokens=expected)
+
+
+def _opportunity(rows: List[dict], policy: dict, size: int) -> dict:
+    """When replacement is imminent, prefer a cheaper task boundary.
+
+    Use actual host pressure and recent replacement sizes. A user budget
+    alone cannot enable this lookahead.
+    """
+    sample = rows[-6:]
+    measured = [_positive(r.get("policy", {}).get("benefit", {}).get("compact_bytes")) for r in sample]
+    sizes = [s for s in measured if s is not None]
+    trend = [b["context_tokens"] - a["context_tokens"] for a, b in zip(sample, sample[1:])
+             if _positive(a.get("context_tokens")) and _positive(b.get("context_tokens"))]
+    limit = policy["context_window"]
+    normal = median_low(sizes) if len(sizes) >= 3 else None
+    projected = policy["projected_tokens"]
+    future = None
+    if projected and len(trend) >= 3 and min(trend) >= 0:
+        future = projected + 2 * median_low(trend) + policy["reserve_tokens"]
+    likely = bool(future and limit and future * 100 >= limit * 98)
+    # Insist on a material difference, even for a very small message.
+    cheap = bool(normal and normal - size >= max(4096, ceil(normal / 5)))
+    return dict(projected_in_three=future, recent_compact_bytes=normal, cheaper_boundary=cheap,
+                imminent=likely)
+
+
+def _benefit(rows: List[dict], policy: dict, compact_bytes: int, rebuilds: Optional[List[dict]]) -> dict:
     """Price the same next task on two threads, followed by typical resumes.
 
     A turn's last context measures pressure. Its total includes intermediate
     model calls. Estimate that multiplier separately, without treating the
     number of usage notifications as a count of distinct requests.
     """
-    result = dict(compact_bytes=compact_bytes, horizon=0, eligible=False,
+    result: dict = dict(compact_bytes=compact_bytes, horizon=0, eligible=False,
                   reason="insufficient_samples", resume_total_tokens=None, compact_total_tokens=None,
                   resume_uncached_tokens=None, compact_uncached_tokens=None,
                   total_savings=None, uncached_savings=None)
@@ -129,6 +189,10 @@ def _benefit(rows: List[dict], policy: dict, compact_bytes: int) -> dict:
     removable = min(miss, median_low(excess), max(0, warm - cold), policy["reclaimable_tokens"])
     # Do not depend on a warm system prefix surviving a thread change.
     reload_miss = max(cold, policy["first_uncached_tokens"] + adjustment)
+    if rebuilds is not None:
+        result["reload"] = _calibrate(rebuilds, compact_bytes, rate, cold, reload_miss)
+        reload_miss = result["reload"]["expected_tokens"]
+        result["opportunity"] = _opportunity(rows, policy, compact_bytes)
     resume_misses = min(resume_total, next_miss + (horizon - 1) * miss)
     compact_misses = min(compact_total, reload_miss + (horizon - 1) * (miss - removable))
     total_gain, miss_gain = resume_total - compact_total, resume_misses - compact_misses
@@ -147,7 +211,8 @@ def _benefit(rows: List[dict], policy: dict, compact_bytes: int) -> dict:
 
 
 def decide(rows: List[dict], budget: Optional[int] = None, *, request_bytes: Optional[int] = None,
-           writing: bool = False, compact_bytes: Optional[int] = None) -> dict:
+           writing: bool = False, compact_bytes: Optional[int] = None,
+           rebuilds: Optional[List[dict]] = None) -> dict:
     """Inspect completed turns of just this thread, oldest first. No model calls."""
     if budget is not None and _positive(budget) is None:
         raise ValueError("The context budget must be a positive integer.")
@@ -192,7 +257,7 @@ def decide(rows: List[dict], budget: Optional[int] = None, *, request_bytes: Opt
                   cache_hit_pct=hit, cache_measured_turns=recent["cache_measured_turns"],
                   guard_tokens=guard, **forecast, **_reload_cost(rows, history, growth))
     if compact_bytes is not None:
-        result["benefit"] = _benefit(rows, result, compact_bytes)
+        result["benefit"] = _benefit(rows, result, compact_bytes, rebuilds)
 
     def decision(reason: str, compact: bool = False) -> dict:
         return dict(result, compact=compact, reason=reason)
@@ -215,6 +280,10 @@ def decide(rows: List[dict], budget: Optional[int] = None, *, request_bytes: Opt
         benefit = result["benefit"]
         if growth and benefit["eligible"] and history and history * 100 >= limit * 5:
             return decision("dual_savings", True)
+        opportunity = benefit.get("opportunity", {})
+        if (opportunity.get("imminent") and opportunity["cheaper_boundary"] and growth
+                and benefit["total_savings"] > 0 and history and history * 100 >= limit * 5):
+            return decision("window_opportunity", True)
         if growth and projected is not None and projected * 100 >= limit * threshold:
             return decision("small_gain" if benefit["eligible"] else benefit["reason"])
         return decision("keep")
