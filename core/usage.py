@@ -82,14 +82,19 @@ def summarize(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     samples = [normalize_usage(row.get("usage") or {}) for row in rows]
     result = {"overall": _aggregate(samples)}
     # Consecutive planner reviews can resume a thread without changing roles.
-    result["switched_resume"] = _aggregate([
-        samples[i] for i, row in enumerate(rows)
-        if i and row.get("mode") == "resume" and row.get("role")
-        and rows[i - 1].get("role") and row["role"] != rows[i - 1]["role"]
+    switches = [
+        i for i, row in enumerate(rows) if i and row.get("role") and rows[i - 1].get("role")
+        and row["role"] != rows[i - 1]["role"] and row.get("mode") == "resume"
+    ]
+    result["switched_resume"] = _aggregate([samples[i] for i in switches])
+    result["switched_write_resume"] = _aggregate([
+        samples[i] for i in switches if rows[i].get("access") == "write"
     ])
-    for key in ("role", "mode"):
+    for key in ("role", "mode", "access"):
         groups: Dict[str, List[Dict[str, Any]]] = {}
         for row, sample in zip(rows, samples):
-            groups.setdefault(row.get(key) or "unknown", []).append(sample)
+            # Earlier versions only supported read-only consultations.
+            label = row.get(key) or ("read" if key == "access" else "unknown")
+            groups.setdefault(label, []).append(sample)
         result["by_" + key] = {label: _aggregate(group) for label, group in groups.items()}
     return result

@@ -426,6 +426,51 @@ def _verification_command(command: str, state: Dict[str, Any]) -> bool:
     ) or argv[:2] in (["npm", "test"], ["go", "test"], ["cargo", "test"])
 
 
+def _staged_role(run: ledger.RunLedger, state: dict, event: dict) -> Optional[GuardDecision]:
+    """Recognize only the pending executor in its disposable, single-file directory."""
+    instance = state.get("role_instance")
+    if (not isinstance(instance, str) or not re.fullmatch("[0-9a-f]{32}", instance)
+            or event["host"] != "codex"):
+        return None
+    staging = run.run_dir / "roles" / ("write-" + instance)
+    if Path(event["cwd"]).resolve() != staging:
+        return None
+    deny = GuardDecision(allowed=False, action="deny", reason="Only the pending staged patch is allowed.")
+    try:
+        history = ledger._read_json_strict(run.run_dir / "roles.json", "role history")
+        worker = history["bindings"]["executor"]
+        name = worker["key"]["write_file"]
+        if (history["instance"] != instance or history["run_id"] != run.run_id
+                or history["workspace"] != str(run.workspace_root) or not worker.get("pending")
+                or event["session"] != "codex:" + worker["thread_id"] or state["phase"] != "EXECUTING"
+                or state["active_mode"] != "orch-loop" or state["circuit_breaker"]["tripped"]
+                or _scope_denies(state, name) or name in state["locked_tests"]):
+            return deny
+        run._frozen_execution(state)
+        if event["event"] == "PreToolUse":
+            if Path(event["tool_cwd"]).resolve() != staging:
+                return deny
+            args = event["tool_args"]
+            patch = args.get("input") or args.get("patch") or ""
+            if event["tool_name"].lower() in SHELL_TOOL_NAMES:
+                # Only a quoted, literal, single heredoc. No shell substitutions or suffixes.
+                match = re.fullmatch(r"apply_patch\s*<<\s*'([A-Za-z_]+)'\n(.*)\n\1", event["command"], re.S)
+                if not match or match[1] in match[2].splitlines():
+                    return deny
+                patch = match[2]
+            elif event["tool_name"].lower() != "apply_patch" or event["command"]:
+                return deny
+            lines = [line for line in patch.splitlines() if line.startswith("*** ")]
+            if (lines != ["*** Begin Patch", "*** Update File: " + name, "*** End Patch"]
+                    or not (staging / name).resolve().is_relative_to(staging)
+                    or (event["target_path"] and _resolve_target_path(staging, event["target_path"]) != staging / name)):
+                return deny
+    except (ledger.LedgerError, OSError, KeyError, TypeError, AttributeError, ValueError):
+        return deny
+    # The controller rechecks and accounts for publication in the actual project.
+    return GuardDecision(allowed=True, action="defer", reason="Isolated executor staging only.")
+
+
 def evaluate_policy(norm_event: Dict[str, Any]) -> GuardDecision:
     """Evaluate deterministic orchestration guard rules for a normalized hook event."""
     cwd = norm_event["cwd"]
@@ -456,6 +501,9 @@ def evaluate_policy(norm_event: Dict[str, Any]) -> GuardDecision:
             reason="Fail-closed: unable to load active run state ({0}).".format(exc),
         )
 
+    staged = _staged_role(run_ledger, state, norm_event)
+    if staged is not None:
+        return staged
     phase = state["phase"]
     cb = state["circuit_breaker"]
     ws_root = Path(state["workspace_root"]).resolve()

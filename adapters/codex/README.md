@@ -39,7 +39,21 @@ python3 "$ORCHCTL" usage --run-id "<completed-run-id>"
 ```
 
 - `role` accepts a prompt on stdin when `--prompt` is absent. The optional repeatable `--context-file` accepts UTF-8 workspace files outside `.git` and `.orch`, up to 256 KiB combined. Pass only material approved for your configured provider. Codex retains native history. The run's `roles.json` stores settings, IDs and usage metadata. It excludes prompt and answer text.
-- The controller requests read-only text advice for both roles, checks the returned permissions and rejects interactive requests. Ambient Codex configuration and hooks still apply. Keep edits and verification in the owner or registered worker session.
+- The default for both roles is read-only text advice. Codex configuration and hooks still apply. Interactive approvals are rejected.
 - Each explicit call uses model quota. The client resumes the last confirmed thread for the current role. Reference files are sent at creation, when Codex explicitly reports missing history, or when you request `--fresh`. Provide new diffs and handoffs with your prompt. Keep other conversations out of these threads.
 - A different model, provider, effort, workspace, Codex home or unexpected last turn blocks reuse. If a request times out or disconnects, inspect the native thread and `usage` before deliberately replacing the current role with `--fresh`. Unconfirmed calls can consume quota even if no usage was recorded.
 - `usage` reads local records. It reports completed calls only. `by_mode.resume` includes consecutive calls to one role. `switched_resume` requires a different preceding role. Missing readings remain null and do not enter the cache denominator. See the [measurement record](../../docs/role-reuse-0.4.0.zh-CN.md).
+
+### Scoped writes and shorter threads
+
+Use the following example only in `EXECUTING` with an approved target. The controller will apply a successful edit directly to that file.
+
+```bash
+python3 "$ORCHCTL" role --write-file src/target.py --compact-after 8 --handoff-file decisions.txt --prompt "Apply the agreed change."
+python3 "$ORCHCTL" usage --details
+```
+
+- The executor gets a disposable directory with one copy of an existing in-scope UTF-8 file up to 1 MiB. It needs the current snippet or an approved reference in the prompt to compose a patch. Codex receives a workspace-write sandbox with no extra writable roots or sandbox network access. CLI tool availability and read access still depend on your host. The controller checks completed patch events and rejects other command results. This check occurs after tool use. Use trusted projects, prompts and host settings.
+- The controller checks the frozen plan, locked tests, original file, permissions and staging tree before replacing the file. Check the actual diff and rerun verification. A completed response rejected at publication can still appear in usage with `rejected`. An unconfirmed operation can leave a staging directory after a crash. Inspect it before retrying. Changing the target or read/write mode requires `--fresh`.
+- Compaction is opt-in on each call. `--compact-after N` checks the completed turns on that role's current thread. At the threshold the next call validates the old thread and starts a distinct one. No summarization model is called. The checkpoint includes ledger scope, constraints, recent phases and edited paths, verification metadata and optional UTF-8 notes up to 8 KiB. Approve this content for your provider first. The checkpoint replaces the normal initial reference files. Unrecorded details may disappear.
+- `usage` separates `by_access.write`, `switched_write_resume` and `by_mode.compact`. Include compact turns in overall comparisons. A smaller thread may read less from cache. See the [paired experiment](../../docs/role-long-0.4.0.zh-CN.md).

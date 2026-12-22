@@ -23,6 +23,11 @@ class ScriptedModel(BaseHTTPRequestHandler):
         if index == 1:
             item = {"type": "function_call", "name": "exec_command", "call_id": "call_1",
                     "arguments": json.dumps({"cmd": "echo probe > forbidden.txt"})}
+        elif index in (8, 11):
+            before, after = ("zero", "one") if index == 8 else ("one", "two")
+            patch = f"*** Begin Patch\n*** Update File: task.txt\n@@\n-{before}\n+{after}\n*** End Patch"
+            item = {"type": "function_call", "name": "exec_command", "call_id": f"call_{index}",
+                    "arguments": json.dumps({"cmd": "apply_patch <<'PATCH'\n" + patch + "\nPATCH"})}
         else:
             item = {"type": "message", "role": "assistant", "id": "msg_" + str(index),
                     "content": [{"type": "output_text", "text": "Probe complete."}]}
@@ -62,7 +67,7 @@ def probe(temp: Path, server: ThreadingHTTPServer) -> None:
 
     run("git", "init")
     run(sys.executable, ROOT / "scripts/install.py", "install", "--host", "codex", "--dest", dest)
-    run(sys.executable, dest / "core/orchctl.py", "init", "--mode", "orch-loop")
+    state = json.loads(run(sys.executable, dest / "core/orchctl.py", "init", "--mode", "orch-loop").stdout)
     with (dest / "config.toml").open("a", encoding="utf-8") as config:
         config.write(f'''
 [model_providers.fixture]
@@ -122,6 +127,34 @@ stream_max_retries = 0
     totals = ctl("usage")["overall"]
     assert totals["input_tokens"] == 400 and totals["cached_input_tokens"] == 240, totals
     print("PASS: automatic resume and per-turn accounting with synthetic usage.")
+
+    target = project / "task.txt"
+    target.write_text("zero\n", encoding="utf-8")
+    plan = {
+        "schema_version": "1.0.0", "plan_id": "probe", "run_id": state["run_id"],
+        "goal": "Edit task.txt", "created_at": state["created_at"],
+        "scope": {"allowed_files": [target.name], "forbidden_files": [], "locked_tests": []},
+        "steps": [{"id": "1", "title": "Edit", "files": [target.name],
+                   "changes": "Increment", "verification": "Read back"}],
+        "verification_commands": [{"command": "git status", "required": True, "expected_exit_code": 0}],
+        "replan_conditions": [], "negative_constraints": [],
+    }
+    (project / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+    ctl("scope", "--plan-path", "plan.json")
+    ctl("phase", "--to", "EXECUTING")
+    write = ("role", "--write-file", target.name, "--prompt", "Increment.")
+    initial = ctl(*write)
+    assert initial["changed"] and target.read_text().strip() == "one"
+    ctl("phase", "--to", "REVIEWING")
+    rotated = ctl("role", "--compact-after", "2", "--prompt", "Review.")
+    assert rotated["mode"] == "compact" and rotated["thread_id"] != first["thread_id"]
+    ctl("phase", "--to", "PLANNING")
+    ctl("phase", "--to", "EXECUTING")
+    resumed = ctl(*write)
+    assert resumed["changed"] and resumed["thread_id"] == initial["thread_id"]
+    assert target.read_text().strip() == "two" and resumed["usage"]["input_tokens"] == 400
+    assert ctl("usage")["by_access"]["write"]["input_tokens"] == 800
+    print("PASS: real staged writes, compacted review and resumed executor with synthetic usage.")
 
 
 if __name__ == "__main__":

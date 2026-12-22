@@ -137,6 +137,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_role.add_argument("--context-file", action="append", default=[],
                         help="UTF-8 workspace file for new threads only, repeatable")
     p_role.add_argument("--fresh", action="store_true", help="Replace this role's binding with a new thread")
+    p_role.add_argument("--compact-after", type=int, metavar="N",
+                        help="After N calls per thread, replace history with a short ledger summary")
+    p_role.add_argument("--handoff-file", help="Optional UTF-8 notes for compacted threads only (8 KiB)")
+    p_role.add_argument("--write-file", help="Allow the executing role to update one in-scope text file")
     p_role.add_argument("--timeout", type=int, default=180)
     p_usage = sub.add_parser("usage", help="Summarize recorded Codex role usage")
     p_usage.add_argument("--run-id")
@@ -360,7 +364,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                     if run.workspace_root != Path(ws):
                         raise ledger.LedgerError("Run role from the active project's root.")
                     prompt = args.prompt if args.prompt is not None else sys.stdin.read()
-                    _print_json(roles.dispatch(run, prompt, args.context_file, args.fresh, args.timeout))
+                    _print_json(roles.dispatch(run, prompt, args.context_file, args.fresh, args.timeout,
+                                               args.compact_after, args.handoff_file, args.write_file))
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 raise ledger.LedgerError("Unable to read role context or session state.") from exc
             return 0

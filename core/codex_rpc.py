@@ -1,4 +1,4 @@
-"""One bounded, read-only Codex app-server conversation over local stdio."""
+"""One bounded Codex app-server conversation over local stdio."""
 from __future__ import annotations
 
 import contextlib
@@ -21,6 +21,8 @@ class Codex:
     def __init__(self, process: subprocess.Popen):
         self.process = process
         self.sequence = 0
+        self.target: Optional[Path] = None
+        self.root: Optional[Path] = None
 
     def send(self, message: dict) -> None:
         stream = self.process.stdin
@@ -57,11 +59,26 @@ class Codex:
                 raise ledger.LedgerError("Codex rejected {} ({}).".format(method, error.get("code")))
             return message["result"]
 
-    def open_thread(self, cwd: Path, model: str, effort: str, previous: Optional[dict]) -> dict:
+    def open_thread(self, cwd: Path, model: str, effort: str, previous: Optional[dict],
+                    write_file: Optional[str] = None) -> dict:
         config: Dict[str, Any] = {"web_search": "disabled", "features.shell_tool": False}
+        self.root = cwd
+        self.target = cwd / write_file if write_file else None
+        if write_file:
+            config.update({
+                # This CLI only advertises apply_patch with its shell tool family.
+                "features.shell_tool": True,
+                "features.multi_agent": False,
+                "features.multi_agent_v2": False,
+                "sandbox_workspace_write.exclude_slash_tmp": True,
+                "sandbox_workspace_write.exclude_tmpdir_env_var": True,
+                "sandbox_workspace_write.network_access": False,
+                "sandbox_workspace_write.writable_roots": [],
+            })
         if effort != "inherit":
             config["model_reasoning_effort"] = effort
-        params: Dict[str, Any] = {"sandbox": "read-only", "approvalPolicy": "never", "config": config}
+        params: Dict[str, Any] = {"sandbox": "workspace-write" if write_file else "read-only",
+                                  "approvalPolicy": "never", "config": config}
         if model != "inherit":
             params["model"] = model
         if previous:
@@ -71,9 +88,13 @@ class Codex:
             result = self.call("thread/start", cwd=str(cwd), ephemeral=False, **params)
         thread = result["thread"]
         sandbox = result["sandbox"]
-        if (sandbox.get("type") != "readOnly" or sandbox.get("networkAccess") is not False
+        if (sandbox.get("type") != ("workspaceWrite" if write_file else "readOnly")
+                or sandbox.get("networkAccess") is not False
                 or result.get("approvalPolicy") != "never" or thread.get("ephemeral") is not False):
-            raise ledger.LedgerError("Codex did not confirm persistent read-only settings.")
+            raise ledger.LedgerError("Codex did not confirm the requested sandbox and approval settings.")
+        if write_file and (sandbox.get("writableRoots") != [] or sandbox.get("excludeSlashTmp") is not True
+                           or sandbox.get("excludeTmpdirEnvVar") is not True):
+            raise ledger.LedgerError("Codex did not isolate writable roots to the staged workspace.")
         if any(Path(item["cwd"]).resolve() != cwd for item in (thread, result)):
             raise ledger.LedgerError("Codex thread workspace mismatch.")
         identity = {"thread_id": thread["id"], "model": result["model"], "provider": result["modelProvider"],
@@ -102,6 +123,7 @@ class Codex:
         turn_id = result["turn"]["id"]
         answer: List[str] = []
         usage: Dict[str, Any] = {}
+        patches = updates = 0
         while True:
             event = self.receive()
             params = event.get("params", {})
@@ -113,15 +135,25 @@ class Codex:
                     raise ledger.LedgerError("Codex turn did not complete. Check your login and model availability.")
                 if not any(text.strip() for text in answer):
                     raise ledger.LedgerError("Codex returned no final text.")
-                return {"turn_id": turn_id, "answer": "\n".join(answer), "counters": usage}
+                return {"turn_id": turn_id, "answer": "\n".join(answer), "counters": usage,
+                        "patch_events": patches, "usage_updates": updates}
             if params.get("turnId") != turn_id:
                 continue
             if method == "thread/tokenUsage/updated":
                 usage = params["tokenUsage"]
+                updates += 1
             elif method == "item/completed":
                 item = params["item"]
+                if self.target and item["type"] in ("commandExecution", "mcpToolCall", "collabAgentToolCall"):
+                    raise ledger.LedgerError("Only patch edits are accepted from a staged executor.")
                 if item["type"] == "agentMessage" and item.get("phase") != "commentary":
                     answer.append(item["text"])
+                elif item["type"] == "fileChange" and item["status"] == "completed":
+                    if (not self.root or not self.target or not item.get("changes")
+                            or any((self.root / entry["path"]).resolve() != self.target
+                                   for entry in item["changes"])):
+                        raise ledger.LedgerError("Unexpected Codex file change.")
+                    patches += 1
 
 
 @contextlib.contextmanager
