@@ -132,7 +132,9 @@ python3 "$ORCHCTL" usage --details
 
 用 `--auto-memory` 从已登记计划中提取要求、决定、待办和校验值。每个角色启用后需在后续调用中继续指定。可配合 `--memory-file facts.json` 固定额外事实。交接时先核对回执，再应用改动。用 `--sync-file 路径` 指定本轮需要的参考文件，同一会话上轮已读且未变化的文件仅发送简短引用。仅选择允许发送给模型的计划和文件。
 
-在 `usage --details` 中查看策略判断、文件复用、回执和每轮用量。详见[自然增长对照与使用示例](docs/role-growth-0.4.0.zh-CN.md)、[多文件自主开发](docs/role-smart-0.4.0.zh-CN.md)、[固定轮次压缩](docs/role-long-0.4.0.zh-CN.md)和[只读实测](docs/role-reuse-0.4.0.zh-CN.md)。
+反复小改同一批文件时，每轮加 `--delta-sync` 和对应的 `--sync-file`。控制器在同一角色会话内发送改动并校验回执。增量不划算或基准失效时重发全文。智能压缩会按本轮实际要发的内容预测空间。详见[跨项目开发、错误修复和长任务终审对照](docs/role-delta-0.4.0.zh-CN.md)。
+
+在 `usage --details` 中查看策略判断、文件复用、回执和每轮用量。另见[自然增长对照](docs/role-growth-0.4.0.zh-CN.md)、[多文件自主开发](docs/role-smart-0.4.0.zh-CN.md)、[固定轮次压缩](docs/role-long-0.4.0.zh-CN.md)和[只读实测](docs/role-reuse-0.4.0.zh-CN.md)。
 
 ## 升级到 0.3.0
 

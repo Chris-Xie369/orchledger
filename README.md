@@ -130,6 +130,8 @@ The controller selects the planner for planning, replanning and review, and the 
 
 Opt in per call with `--smart-compact` to compare first-load and recent uncached input before rotating. Near the context limit, preserving space takes priority. Use `--context-budget N` for a soft limit or `--compact-after N` alone for a fixed schedule.
 
+For small edits across repeated calls, add `--delta-sync` with one or more `--sync-file path` options. A role can receive verified updates against its own last confirmed reference. Full text is sent when the base is unavailable or the update would save too little. Smart compaction estimates space from the pending message after file reuse. See the [cross-project coding, bug fix and long review trials](docs/role-delta-0.4.0.zh-CN.md).
+
 Repeat `--auto-memory` per role to derive requirements, decisions, pending checks and anchor codes from an approved registered plan. Pin extra facts with `--memory-file facts.json`. Repeat `--sync-file path` for current references. An unchanged file from the previous confirmed turn of this thread needs only a short reference. Use only material approved for the provider. Check `usage --details` for decisions, file reuse, receipts and token counters. See [Codex setup and recovery](adapters/codex/README.md#role-consultations) and [paired long-task trials](docs/role-growth-0.4.0.zh-CN.md).
 
 ## Upgrading to 0.3.0

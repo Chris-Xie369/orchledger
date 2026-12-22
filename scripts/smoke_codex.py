@@ -33,7 +33,7 @@ class ScriptedModel(BaseHTTPRequestHandler):
                     "arguments": json.dumps({"cmd": "apply_patch <<'PATCH'\n" + patch + "\nPATCH"})}
         else:
             answer = "Probe complete."
-            if index == 10:
+            if index in (10, 12):
                 payload = str(request["input"])
                 match = re.search(r"ORCH_ACK [0-9a-f]{16}", payload)
                 if match and "CODE-47" in payload:
@@ -154,8 +154,12 @@ stream_max_retries = 0
     (project / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
     ctl("scope", "--plan-path", "plan.json")
     ctl("phase", "--to", "EXECUTING")
-    write = ("role", "--write-file", target.name, "--write-file", second_file.name, "--prompt", "Increment.")
-    initial = ctl(*write)
+    guide = project / "guide.txt"
+    guide.write_bytes(b"".join(f"Section {i} unchanged.\n".encode() for i in range(120)))
+    write = ("role", "--write-file", target.name, "--write-file", second_file.name,
+             "--delta-sync", "--sync-file", guide.name, "--smart-compact", "--prompt", "Increment.")
+    initial = ctl(*write, "--memory-file", "memory.json")
+    assert initial["sync"]["sent_files"] == 1
     assert initial["changed"] and target.read_text().strip() == "one"
     ctl("phase", "--to", "REVIEWING")
     rotated = ctl("role", "--smart-compact", "--context-budget", "210", "--prompt", "Review.")
@@ -163,12 +167,16 @@ stream_max_retries = 0
     assert rotated["checkpoint_verified"] and rotated["answer"] == "Probe complete."
     ctl("phase", "--to", "PLANNING")
     ctl("phase", "--to", "EXECUTING")
+    guide.write_bytes(guide.read_bytes().replace(b"Section 42 unchanged.", b"Section 42 revised."))
     resumed = ctl(*write)
+    assert resumed["sync"]["delta_files"] == 1 and resumed["checkpoint_verified"]
+    assert resumed["policy"]["request_bytes"] == resumed["request_bytes"] < initial["request_bytes"]
+    assert "Reference delta " in str(server.calls[10]["input"]) and "Section 42 revised." in str(server.calls[10]["input"])
     assert resumed["changed"] and resumed["thread_id"] == initial["thread_id"]
     assert target.read_text().strip() == "two" and resumed["usage"]["input_tokens"] == 400
     assert second_file.read_text().strip() == "two" and resumed["changed_files"] == ["second.txt", "task.txt"]
     assert ctl("usage")["by_access"]["write"]["input_tokens"] == 800
-    print("PASS: multi-file writes, smart compaction, receipt and resumed executor with synthetic usage.")
+    print("PASS: multi-file writes, smart compaction and verified delta on executor resume with synthetic usage.")
 
 
 if __name__ == "__main__":

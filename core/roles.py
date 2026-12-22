@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import os
 import uuid
@@ -128,29 +129,25 @@ def _open(client: codex_rpc.Codex, cwd: Path, key: dict, previous: Optional[dict
     return identity
 
 
-def _binding(previous: Optional[dict], key: dict, rows: List[dict], compact_after: Optional[int],
-             smart: bool, budget: Optional[int]) -> tuple:
+def _history(previous: Optional[dict], key: dict, rows: List[dict]) -> List[dict]:
     if previous and previous.get("pending"):
         raise ledger.LedgerError("Prior turn outcome unknown. Inspect the run before using --fresh.")
     if not previous:
-        return "start", {}
+        return []
     if previous.get("key") != key:
         raise ledger.LedgerError("Role settings changed. Inspect them before requesting --fresh.")
     last = next((r for r in reversed(rows) if r["role"] == key["role"]), None)
     if not last or any(last[k] != previous[k] for k in ("thread_id", "turn_id")):
         raise ledger.LedgerError("Role binding does not match its last recorded thread.")
-    history = [r for r in rows if r["thread_id"] == previous["thread_id"]]
-    if smart:
-        policy = role_policy.decide(history, budget)
-        return ("compact" if policy["compact"] else "resume"), policy
-    return ("compact" if compact_after and len(history) >= compact_after else "resume"), {}
+    return [r for r in rows if r["thread_id"] == previous["thread_id"]]
 
 
 def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh: bool, timeout: int,
              compact_after: Optional[int] = None, handoff_file: Optional[str] = None,
              write_file: Optional[Union[str, List[str]]] = None, smart: bool = False,
              budget: Optional[int] = None, memory_file: Optional[str] = None, *,
-             auto_memory: bool = False, sync_files: Optional[List[str]] = None) -> dict:
+             auto_memory: bool = False, sync_files: Optional[List[str]] = None,
+             delta_sync: bool = False) -> dict:
     _check_location(run)
     if not prompt.strip() or not 1 <= timeout <= 1800:
         raise ledger.LedgerError("Provide a nonempty prompt and timeout between 1 and 1800 seconds.")
@@ -159,6 +156,8 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
         raise ledger.LedgerError("Use --smart-compact or a positive --compact-after threshold for handoff.")
     if budget is not None and (not smart or budget < 1):
         raise ledger.LedgerError("A positive --context-budget requires --smart-compact.")
+    if delta_sync and not sync_files:
+        raise ledger.LedgerError("--delta-sync requires at least one --sync-file.")
     files = [write_file] if isinstance(write_file, str) else write_file or []
     if any(not f.strip() for f in files):
         raise ledger.LedgerError("Specify the existing workspace files to edit.")
@@ -204,39 +203,71 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
                 if ref and any((run.workspace_root / ref["path"]).samefile(run.workspace_root / name)
                                for name in targets):
                     raise ledger.LedgerError("A staged edit cannot modify pinned role memory.")
+
+        def prepare(kind: str) -> tuple:
+            """Build the exact input for one possible thread, with no model calls."""
+            message = _brief(state, role, targets)
+            resumed = previous if kind == "resume" and previous else {}
+            refresh = bool(resumed.get("host_compacted"))
+            revised = bool(resumed and auto and auto != resumed.get("auto_memory"))
+            if kind == "compact" or (kind == "rebuild" and (smart or facts)):
+                message += role_memory.checkpoint(run, state, rows, detailed=bool(smart or facts))
+                if handoff_file:
+                    message += "\nApproved handoff:\n" + _context(run.workspace_root, [handoff_file], 8192)
+            if kind not in ("compact", "resume") and context_files:
+                message += "\nInitial reference files:\n" + _context(run.workspace_root, context_files)
+            prior_files = {} if refresh else resumed.get("synced", {})
+            checkpoint = bool((kind in ("compact", "rebuild") and (smart or facts))
+                              or ((refresh or revised) and facts))
+            indexes: dict = {}
+            if delta_sync:
+                prior_indexes = {} if refresh else resumed.get("line_indexes", {})
+                overhead = 0 if checkpoint else sum(len(part.encode()) for part in role_memory.receipt("", facts))
+                context, synced, sync_stats, indexes = role_context.incremental(
+                    run.workspace_root, sync_files or [], prior_files, prior_indexes, receipt_bytes=overhead)
+                sync_stats["message_sha256"] = hashlib.sha256(context.encode("utf-8")).hexdigest()
+            else:
+                context, synced, sync_stats = role_context.sync(run.workspace_root, sync_files or [], prior_files)
+            message += context
+            if facts and (kind != "resume" or refresh or revised or (reference and not pinned)):
+                if revised:
+                    message += "\nThe following facts replace the previous plan facts."
+                message += "\nPinned facts:\n" + json.dumps(facts, ensure_ascii=False, sort_keys=True)
+            instruction = expected = ""
+            if sync_stats.get("delta_files") or checkpoint:
+                instruction, expected = role_memory.receipt(message, facts)
+            wire = message + "\nCurrent request:\n" + prompt + instruction
+            return wire, expected, synced, sync_stats, indexes
+
+        policy: dict = {}
+        history: List[dict] = []
         if previous and fresh:
-            previous, mode, policy = None, "fresh", {}
+            previous, mode = None, "fresh"
         else:
-            mode, policy = _binding(previous, key, rows, compact_after, smart, budget)
+            history = _history(previous, key, rows)
+            mode = "resume" if history else "start"
+            if compact_after and len(history) >= compact_after:
+                mode = "compact"
+        # Decide using the actual candidate after file reuse and fact selection.
+        # Rebuild from full references whenever the selected thread changes.
+        prepared = prepare(mode)
+        if mode == "resume" and smart:
+            policy = role_policy.decide(history, budget, request_bytes=len(prepared[0].encode("utf-8")),
+                                        writing=bool(edit))
+            if policy["compact"]:
+                mode = "compact"
+                prepared = prepare(mode)
         with codex_rpc.connect(cwd, timeout) as client:
             try:
                 identity = _open(client, cwd, key, previous, mode, targets or None)
             except codex_rpc.MissingThread:
                 mode = "rebuild"
+                prepared = prepare(mode)
                 identity = _open(client, cwd, key, previous, mode, targets or None)
             tid = identity["thread_id"]
             if mode != "resume" and any(row["thread_id"] == tid for row in rows):
                 raise ledger.LedgerError("Codex returned a previously used thread for a new role session.")
-            message = _brief(state, role, targets)
-            resumed = previous if mode == "resume" and previous else {}
-            refresh = bool(resumed.get("host_compacted"))
-            revised = bool(resumed and auto and auto != resumed.get("auto_memory"))
-            if mode == "compact" or (mode == "rebuild" and (smart or facts)):
-                message += role_memory.checkpoint(run, state, rows, detailed=bool(smart or facts))
-                if handoff_file:
-                    message += "\nApproved handoff:\n" + _context(run.workspace_root, [handoff_file], 8192)
-            if mode not in ("compact", "resume") and context_files:
-                message += "\nInitial reference files:\n" + _context(run.workspace_root, context_files)
-            prior_files = {} if refresh else resumed.get("synced", {})
-            context, synced, sync_stats = role_context.sync(run.workspace_root, sync_files or [], prior_files)
-            message += context
-            if facts and (mode != "resume" or refresh or revised or (reference and not pinned)):
-                if revised:
-                    message += "\nThe following facts replace the previous plan facts."
-                message += "\nPinned facts:\n" + json.dumps(facts, ensure_ascii=False, sort_keys=True)
-            instruction = expected = ""
-            if (mode in ("compact", "rebuild") and (smart or facts)) or ((refresh or revised) and facts):
-                instruction, expected = role_memory.receipt(message, facts)
+            wire, expected, synced, sync_stats, indexes = prepared
             binding = dict(identity, key=key)
             if reference:
                 binding["memory"] = reference
@@ -247,13 +278,14 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
                     raise ledger.LedgerError("Run changed before sending the request.")
                 data["bindings"][role] = dict(binding, pending=True)
                 ledger._atomic_write_json(run.run_dir / "roles.json", data)
-            reply = client.turn(identity, message + "\nCurrent request:\n" + prompt + instruction)
+            reply = client.turn(identity, wire)
 
         counters = reply["counters"]
         last_request = usage.normalize_usage(counters.get("last") or {})
         row = dict(identity, role=role, mode=mode, phase=state["phase"], timestamp=ledger.utc_now_iso(),
                    access="write" if edit else "read", patch_events=reply["patch_events"],
                    usage_updates=reply["usage_updates"], turn_id=reply["turn_id"],
+                   request_bytes=len(wire.encode("utf-8")),
                    context_window=reply.get("context_window"), context_tokens=last_request["total_tokens"],
                    usage=_delta(counters, previous if mode == "resume" else None,
                                 single_request=reply["usage_updates"] == 1 and not reply["patch_events"]
@@ -291,6 +323,9 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
                     if not row["checkpoint_verified"]:
                         raise ledger.LedgerError("Checkpoint receipt mismatch. No edits applied. Inspect before --fresh.")
                     reply["answer"] = body.strip()
+                if row.get("host_compacted") and delta_sync and (sync_stats["delta_files"] or sync_stats["reused_files"]):
+                    raise ledger.LedgerError("Host compacted during a delta update. "
+                                             "Discarding response. Inspect before --fresh.")
                 if edit:
                     if row.get("host_compacted") and (sync_stats["reused_files"] or (facts and not expected)):
                         raise ledger.LedgerError("Host compacted during a context-dependent write. "
@@ -306,6 +341,8 @@ def dispatch(run: ledger.RunLedger, prompt: str, context_files: List[str], fresh
                 raise
             if synced and not reply.get("host_compacted"):
                 binding["synced"] = synced
+                if indexes:
+                    binding["line_indexes"] = indexes
             data["bindings"][role] = dict(binding, turn_id=row["turn_id"], total=counters.get("total"))
             rows.append(row)
             ledger._atomic_write_json(run.run_dir / "roles.json", data)

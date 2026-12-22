@@ -48,7 +48,16 @@ def answer(message):
         return text
     digest = hashlib.sha256(body.encode("utf-8")).hexdigest()[:16]
     assert "ORCH_ACK " + digest in request
-    facts = json.loads(body.partition("\\nPinned facts:\\n")[2] or "{}")
+    pinned = body.partition("\\nPinned facts:\\n")[2]
+    # Incremental turns challenge the role on facts loaded earlier on this thread.
+    if not pinned:
+        for prior in reversed(previous):
+            if prior["method"] == "turn/start" and prior["params"]["threadId"] == thread:
+                wire = prior["params"]["input"][0]["text"]
+                pinned = wire.partition("\\nCurrent request:\\n")[0].partition("\\nPinned facts:\\n")[2]
+                if pinned:
+                    break
+    facts = json.loads(pinned or "{}")
     anchors = facts.get("anchors", {})
     codes = [anchors[name] for name in sorted(anchors)]
     if fault == "bad-receipt":

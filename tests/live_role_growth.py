@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT))
 from core import ledger, role_context, role_memory  # noqa: E402
 
 CONTROL = "87421c2caf381ee744cb31a1999e2a14fd72b974"
+FORECAST_CONTROL = "66dbdf0837d824fa2183c565c847f6cf3a7d8bc9"
 TARGETS = [NOTES, INDEX]
 CONTRACT = "tests/unit/test_release_index.py"
 COMMON = ["core/orchctl.py", "schemas/ledger.schema.json", "skills/orchestrator/SKILL.md"]
@@ -47,17 +48,18 @@ def checkout(dst, rev):
     command(dst, "git", "checkout", "-q", "--detach", rev)
 
 
-def prepare(folder):
+def prepare(folder, forecast=False):
     if any(folder.iterdir()):
         raise ValueError("Use a new empty trial directory")
-    checkout(folder / "previous", CONTROL)
+    control = FORECAST_CONTROL if forecast else CONTROL
+    checkout(folder / "previous", control)
     for arm in ARMS:
         source = ROOT if arm == "candidate" else folder / "previous"
         dest = folder / arm
         dest.mkdir()
         command(folder, sys.executable, source / "scripts/install.py", "install", "--host", "codex",
                 "--dest", dest / "installed")
-        for pair in (1, 2):
+        for pair in ((1,) if forecast else (1, 2)):
             project = dest / str(pair)
             checkout(project, BASE)
             (project / NOTES).write_text("# Release checklist\n", encoding="utf-8")
@@ -84,7 +86,7 @@ def prepare(folder):
             (project / "equivalent.json").write_text(json.dumps(facts, sort_keys=True, separators=(",", ":")),
                                                      encoding="utf-8")
             assert sha((project / "equivalent.json").read_text()) == reference["sha256"]
-            save(project, dict(base=BASE, pair=pair, arm=arm, initial_red=True,
+            save(project, dict(base=BASE, pair=pair, arm=arm, initial_red=True, control=control,
                                cli=command(project, "codex", "--version").strip(),
                                build_id=ctl(project, "version")["build_id"], facts_sha256=reference["sha256"],
                                turns=[], checks=[], completed=False))
@@ -95,7 +97,7 @@ def prepare(folder):
 def turn(project, report, step, question, files, write=False):
     arm, pair = report["arm"], report["pair"]
     args = ["role", "--smart-compact", "--timeout", "300"]
-    if arm == "candidate":
+    if arm == "candidate" or report.get("control") == FORECAST_CONTROL:
         args.append("--auto-memory")
     else:
         args.extend(["--memory-file", "equivalent.json"])
@@ -206,12 +208,14 @@ if __name__ == "__main__":
     parser.add_argument("--pair", type=int, choices=(1, 2))
     parser.add_argument("--through", type=int, choices=range(1, 11), default=10)
     parser.add_argument("--live", action="store_true")
+    parser.add_argument("--forecast", action="store_true",
+                        help="Prepare pair 1 with the pre-forecast controller and identical auto memory")
     args = parser.parse_args()
     folder = args.folder.resolve()
     if not __debug__ or not folder.is_dir():
         parser.error("Enable assertions and supply a trial directory.")
     if args.action == "prepare":
-        prepare(folder)
+        prepare(folder, args.forecast)
     else:
         if not args.live or not args.pair:
             parser.error("Select --pair and opt in with --live to use Codex quota.")

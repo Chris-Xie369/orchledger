@@ -79,11 +79,15 @@ After registering an approved plan, try this from the project root.
 
 ```bash
 python3 "$ORCHCTL" role --smart-compact --auto-memory \
-  --sync-file core/router.py --sync-file core/orchctl.py --prompt "Check how the CLI calls the router."
+  --delta-sync --sync-file core/router.py --sync-file core/orchctl.py --prompt "Check how the CLI calls the router."
 python3 "$ORCHCTL" usage --details
 ```
 
-Use `--sync-file` on each call for current workspace references. The combined limit is 256 KiB, including unchanged files. Choose explicit existing UTF-8 files without links. The previous confirmed turn of the same thread provides a path and digest for each file. Only new or changed files need the full text. Omitted files lose their entry. A replacement thread starts empty. After a reported host compaction, the next call resends selected files and rechecks pinned facts. A file changing during the call blocks publication. This option grants no write access. The `sync` counts are source bytes, independent of provider token usage.
+Use `--sync-file` on each call for current workspace references. The combined limit is 256 KiB, including unchanged files. Choose explicit existing UTF-8 files without links. The previous confirmed turn of the same thread provides a path and digest for each file. By default new or changed files receive full text. Omitted files lose their entry. A replacement thread starts empty. After a reported host compaction, the next call resends selected files and rechecks pinned facts. A file changing during the call blocks publication. This option grants no write access.
+
+Repeat `--delta-sync` to index lines by digest and send edits against the last reference supplied to that role. An executor's staged writes are separate from this base. Only select approved material. Digests can disclose predictable lines. An absent or invalid index, a large change, too little saving or six successive patches cause the next change to send full text. Updates require a receipt including any pinned anchors. A failed receipt or reported host compaction during a turn that relies on prior references in delta mode blocks the answer and any edits. Inspect the rejected turn in `usage --details` before `--fresh`.
+
+Smart mode estimates space using the UTF-8 length of the proposed resume message after file reuse. Compare `policy.request_bytes` with the actual `request_bytes` when rotating. Under `sync`, `sent_bytes` covers whole files, `reused_bytes` unchanged files and `delta_source_bytes` the original size of changed files sent as patches. Compare `delta_bytes` and `saved_bytes` for reference text alone. The latter includes file labels and excludes receipts. Use the provider counters for token usage. See [paired development, repair and forecast results](../../docs/role-delta-0.4.0.zh-CN.md).
 
 With `--auto-memory`, the controller derives facts locally from the registered plan goal, constraints, replan conditions, step changes and verification descriptions. Use only plans approved for the provider. Put notes on separate lines, e.g. `Decision: api=shared`, `Update: api=public`, `TODO: check CLI`, `Done: check CLI`, `Anchor design=CEDAR-872`. The latest named decision wins and an exact match closes a pending item. The extractor leaves chat, logs and verification command arguments alone. Manual facts remain pinned independently. Update the manual file explicitly to remove its items. Conflicting anchor values and combined facts above 8 KiB fail closed.
 

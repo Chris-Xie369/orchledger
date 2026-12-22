@@ -6,8 +6,9 @@ These margins are heuristics, not measured provider cutoffs.
 """
 from __future__ import annotations
 
+from math import ceil
 from statistics import median_low
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from core import usage
 
@@ -36,10 +37,53 @@ def _reload_cost(rows: List[dict], history: Optional[int], growth: Optional[int]
                 payback_turns=payback)
 
 
-def decide(rows: List[dict], budget: Optional[int] = None) -> dict:
+def _forecast(rows: List[dict], size: int, writing: bool, window: Optional[int],
+              growth: Optional[int]) -> Tuple[int, int, dict]:
+    """Estimate additional context, never billable usage, from the pending message."""
+    # Ignore the initial host prompt, resets and non-growing samples. Ratios
+    # include replies and tool traffic. Bound their influence on a new message.
+    rates = []
+    recent = rows[-4:]
+    for before, after in zip(recent, recent[1:]):
+        start = _positive(before.get("context_tokens"))
+        end = _positive(after.get("context_tokens"))
+        length = _positive(after.get("request_bytes"))
+        if start and end and end > start and length and not after.get("host_compacted"):
+            rates.append((end - start) / length)
+    rate = min(1.0, max(0.25, median_low(rates))) if rates else 1 / 3
+    estimate = ceil(size * rate)
+    # Keep the measured trend for similar requests. A short sign-off after a
+    # source review, or a large incoming patch, needs its own projection.
+    prior = _positive(rows[-1].get("request_bytes"))
+    similar = prior is not None and 3 * prior <= 4 * size <= 5 * prior
+    if similar and growth is not None:
+        projected, source = growth, "history"
+        # On the second short request, the two-interval trend can still
+        # contain a long source review. Use only the comparable interval.
+        earlier = _positive(rows[-2].get("request_bytes"))
+        if len(rows) >= 3 and earlier and earlier > 2 * size:
+            projected = max(0, rows[-1]["context_tokens"] - rows[-2]["context_tokens"])
+    else:
+        projected, source = estimate, "request"
+    # Leave room for wrapper, output and patch traffic on the actual host.
+    # The larger estimate allows different UTF-8 token densities across turns.
+    reserve = min(4096, window // 32) if window else 0
+    if not writing:
+        reserve //= 4
+    high_rate = min(1.0, max([rate, *rates]) * 1.25) if rates else 0.5
+    guard = max(projected, ceil(size * high_rate)) + reserve
+    return projected, guard, dict(request_bytes=size, estimated_request_tokens=estimate,
+                                  rate_samples=len(rates), reserve_tokens=reserve,
+                                  forecast_source=source)
+
+
+def decide(rows: List[dict], budget: Optional[int] = None, *, request_bytes: Optional[int] = None,
+           writing: bool = False) -> dict:
     """Inspect completed turns of just this thread, oldest first. No model calls."""
     if budget is not None and _positive(budget) is None:
         raise ValueError("The context budget must be a positive integer.")
+    if request_bytes is not None and _positive(request_bytes) is None:
+        raise ValueError("Request bytes must be a positive integer.")
     latest = rows[-1] if rows else {}
     window = _positive(latest.get("context_window"))
     limit = min((n for n in (budget, window) if n is not None), default=None)
@@ -58,6 +102,13 @@ def decide(rows: List[dict], budget: Optional[int] = None) -> dict:
     # Smoothing must not hide a sudden increase close to the actual window.
     guard = max(projected, 2 * current - previous) if (
         projected is not None and current is not None and previous is not None) else None
+    forecast: dict = {}
+    if request_bytes is not None and current is not None:
+        additional, pressure, forecast = _forecast(rows, request_bytes, writing, window, growth)
+        if forecast["forecast_source"] == "history" and previous is not None:
+            # A similar writing request could repeat a large patch or tool output.
+            pressure = max(pressure, current - previous + forecast["reserve_tokens"])
+        projected, guard = current + additional, current + pressure
     first = _positive(rows[0].get("context_tokens")) if rows else None
     history = max(0, current - first) if first is not None and current is not None else None
 
@@ -68,19 +119,19 @@ def decide(rows: List[dict], budget: Optional[int] = None) -> dict:
     result = dict(budget=limit, context_window=window, context_tokens=current,
                   growth_tokens=growth, projected_tokens=projected, threshold_pct=threshold,
                   cache_hit_pct=hit, cache_measured_turns=recent["cache_measured_turns"],
-                  guard_tokens=guard, **_reload_cost(rows, history, growth))
+                  guard_tokens=guard, **forecast, **_reload_cost(rows, history, growth))
 
     def decision(reason: str, compact: bool = False) -> dict:
         return dict(result, compact=compact, reason=reason)
 
     if window and current and current * 100 >= window * 98 and latest.get("mode") != "compact" and len(rows) == 1:
         return decision("host_limit", True)
+    if window and guard and current and guard > current and guard * 100 >= window * 98:
+        return decision("host_limit", True)
     if len(rows) < 2:
         return decision("warmup")
     if limit is None or current is None:
         return decision("missing_pressure")
-    if window and guard and guard > current and guard * 100 >= window * 98:
-        return decision("host_limit", True)
     # A low artificial budget may be smaller than the static system prompt.
     # Wait for enough new history to make a second replacement worthwhile.
     if rows[0].get("mode") == "compact" and (history is None or history * 100 < limit * 5):

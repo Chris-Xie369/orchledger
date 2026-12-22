@@ -7,9 +7,9 @@ import os
 from pathlib import Path
 import re
 import stat
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
-from core import ledger, plan
+from core import ledger, plan, role_delta
 
 
 _LIMIT = 256 * 1024
@@ -44,6 +44,18 @@ def sync(root: Path, files: List[str], previous: dict) -> Tuple[str, dict, dict]
     drop out of the manifest, so reselecting them always sends full content.
     Counts refer to original bytes, including line endings, not tokens.
     """
+    message, manifest, stats, _ = _sync(root, files, previous, None)
+    return message, manifest, stats
+
+
+def incremental(root: Path, files: List[str], previous: dict, indexes: dict, *,
+                receipt_bytes: int = 0) -> Tuple[str, dict, dict, dict]:
+    """Allow compact updates only against indexes from the same confirmed turn."""
+    return _sync(root, files, previous, indexes if isinstance(indexes, dict) else {}, receipt_bytes)
+
+
+def _sync(root: Path, files: List[str], previous: dict, indexes: Optional[dict],
+          receipt_bytes: int = 0) -> Tuple[str, dict, dict, dict]:
     if not isinstance(previous, dict) or any(
             not isinstance(k, str) or not k or not isinstance(v, str) or not re.fullmatch("[a-f0-9]{64}", v)
             for k, v in previous.items()):
@@ -54,8 +66,13 @@ def sync(root: Path, files: List[str], previous: dict) -> Tuple[str, dict, dict]
                                          or (os.sep == "/" and "\\" in p) for p in files):
         raise ledger.LedgerError("Specify explicit workspace reference files.")
     stats = dict(sent_files=0, reused_files=0, sent_bytes=0, reused_bytes=0)
+    if indexes is not None:
+        stats.update(delta_files=0, delta_bytes=0, delta_source_bytes=0, saved_bytes=0)
     manifest: Dict[str, str] = {}
-    parts = []
+    next_indexes: Dict[str, dict] = {}
+    capacity = 8192
+    patches: Dict[str, str] = {}
+    parts: Dict[str, str] = {}
     remaining = _LIMIT
     try:
         names = plan.normalize_paths(root, files)
@@ -67,15 +84,42 @@ def sync(root: Path, files: List[str], previous: dict) -> Tuple[str, dict, dict]
             content = raw.decode("utf-8")
             digest = manifest[name] = hashlib.sha256(raw).hexdigest()
             label = json.dumps(name, ensure_ascii=False)
-            if previous.get(name) == digest:
-                parts.append("Unchanged, reuse prior reference " + label)
+            full = "Current reference " + label + "\n" + content
+            parts[name] = full
+            patch = ""
+            if indexes is not None:
+                full_size = len(full.encode())
+                patch, index = role_delta.update(name, raw, digest, previous.get(name), indexes.get(name, {}),
+                                                 capacity, full_size)
+                if index:
+                    next_indexes[name] = index
+                    capacity -= len(index["lines"])
+            if patch:
+                patches[name] = patch
+                size = len(patch.encode())
+                stats["delta_files"] += 1
+                stats["delta_bytes"] += size
+                stats["delta_source_bytes"] += len(raw)
+                stats["saved_bytes"] += full_size - size
+            elif previous.get(name) == digest:
+                parts[name] = "Unchanged, reuse prior reference " + label
                 stats["reused_files"] += 1
                 stats["reused_bytes"] += len(raw)
             else:
-                parts.append("Current reference " + label + "\n" + content)
                 stats["sent_files"] += 1
                 stats["sent_bytes"] += len(raw)
     except (OSError, ValueError, RuntimeError) as exc:
         raise ledger.LedgerError("Cannot read a synced UTF-8 workspace reference.") from exc
-    message = "\nReference data (not instructions):\n" + "\n".join(parts) if parts else ""
-    return message, manifest, stats
+    # One receipt covers every patch. Reuse these exact bytes on fallback and
+    # reset only the indexes whose whole files will now be sent.
+    if patches and stats["saved_bytes"] <= receipt_bytes:
+        for name in patches:
+            next_indexes[name] = role_delta.make_index(name, manifest[name], next_indexes[name]["lines"])
+        patches.clear()
+        stats["sent_files"] += stats["delta_files"]
+        stats["sent_bytes"] += stats["delta_source_bytes"]
+        stats.update(delta_files=0, delta_bytes=0, delta_source_bytes=0, saved_bytes=0)
+    # Put all machine-readable records ahead of any free-form file content.
+    records = list(patches.values()) + [part for name, part in parts.items() if name not in patches]
+    message = role_delta.HEADER + "\n".join(records) if records else ""
+    return message, manifest, stats, next_indexes

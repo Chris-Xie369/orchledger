@@ -106,3 +106,77 @@ def test_sudden_growth_before_host_limit_overrides_hot_cache_and_smoothing():
     assert pressure["projected_tokens"] == 968 and pressure["guard_tokens"] == 1010
     assert pressure["cache_hit_pct"] == 97 and pressure["reason"] == "host_limit"
     assert pressure["compact"]
+
+
+@pytest.mark.parametrize("invalid", [0, -1, True, "100", 1.5])
+def test_invalid_request_size(invalid):
+    with pytest.raises(ValueError):
+        decide([], request_bytes=invalid)
+
+
+def test_short_review_after_large_reads_avoids_false_host_pressure():
+    # Measured context sizes from the previous release-index trial. Actual
+    # request sizes were not recorded then, so try two pending message sizes.
+    rows = [row(n, window=258400) for n in (186496, 209209, 232754)]
+    prior = decide(rows)
+    assert prior["guard_tokens"] == 256299 and prior["reason"] == "host_limit"
+    review = decide(rows, request_bytes=3000)
+    assert review["forecast_source"] == "request" and review["rate_samples"] == 0
+    assert review["growth_tokens"] == prior["growth_tokens"] == 23129
+    assert review["estimated_request_tokens"] == 1000
+    assert review["projected_tokens"] == 233754 and review["guard_tokens"] == 235278
+    assert not review["compact"]
+    assert decide(rows, request_bytes=94000)["reason"] == "host_limit"
+
+
+def test_measured_growth_and_tool_reserve_have_different_roles():
+    rows = [dict(row(n, window=258400), request_bytes=1200) for n in (249000, 249400, 249800)]
+    read = decide(rows, request_bytes=1200)
+    write = decide(rows, request_bytes=1200, writing=True)
+    assert read["forecast_source"] == write["forecast_source"] == "history"
+    assert read["projected_tokens"] == write["projected_tokens"] == 250200
+    assert read["reserve_tokens"] == 1024 and not read["compact"]
+    assert write["reserve_tokens"] == 4096 and write["reason"] == "host_limit"
+    assert read["resume_uncached_tokens"] == write["resume_uncached_tokens"] == 3
+
+
+def test_large_utf8_request_can_trigger_host_protection_before_warmup():
+    initial = row(200000, window=258400, mode="start")
+    size = len(("中文" * 20000).encode("utf-8"))
+    assert decide([initial], request_bytes=800)["reason"] == "warmup"
+    upcoming = decide([initial], request_bytes=size)
+    assert upcoming["request_bytes"] == 120000
+    assert upcoming["reason"] == "host_limit" and upcoming["compact"]
+    assert not decide([row(None)], request_bytes=size)["compact"]
+    assert not decide([row(900, window=None)], request_bytes=size)["compact"]
+
+
+def test_similar_small_write_preserves_warning_from_a_large_tool_response():
+    rows = [dict(row(n, window=258400), request_bytes=1000) for n in (227000, 227000, 240000)]
+    next_write = decide(rows, request_bytes=1000, writing=True)
+    assert next_write["projected_tokens"] == 246500
+    assert next_write["guard_tokens"] == 257096 and next_write["reason"] == "host_limit"
+
+
+def test_rate_calibration_bounds_outliers_and_excludes_resets():
+    rows = [dict(row(n, window=258400), request_bytes=1200)
+            for n in (100000, 80000, 80400, 81000, 89000)]
+    result = decide(rows, request_bytes=6000)
+    assert result["rate_samples"] == 3 and result["estimated_request_tokens"] == 3000
+    assert result["guard_tokens"] == 89000 + 6000 + 1024
+    rows[-1]["host_compacted"] = True
+    result = decide(rows, request_bytes=6000)
+    assert result["rate_samples"] == 2 and result["estimated_request_tokens"] == 2000
+    rows[-2]["request_bytes"] = None
+    rows[-3]["request_bytes"] = 100000
+    floor = decide(rows, request_bytes=6000)
+    assert floor["rate_samples"] == 1 and floor["estimated_request_tokens"] == 1500
+
+
+def test_second_short_request_does_not_repeat_previous_large_review():
+    rows = [dict(row(n, window=258400), request_bytes=size)
+            for n, size in [(220000, 90000), (242000, 90000), (243000, 3000)]]
+    result = decide(rows, request_bytes=3000)
+    assert result["growth_tokens"] == 11500
+    assert result["projected_tokens"] == 244000
+    assert result["guard_tokens"] < 250000 and not result["compact"]
