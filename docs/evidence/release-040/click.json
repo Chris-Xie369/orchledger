@@ -6,64 +6,64 @@
       "role": "planner",
       "mode": "start",
       "model": "gpt-6.3-astra",
-      "thread_hash": "6feb4f75d386",
+      "thread_hash": "65b9dfb41ea3",
       "files": [],
-      "answer_sha256": "434f2a9518e5a1c8de3e64bc3466f41b3a52a818151e384b9ea84c16e3aa9e2d"
+      "answer_sha256": "fccfbb662d1b2c0088f559c0f40ba94f1d29b8d35c5125c4db11e70f5434cb21"
     },
     {
       "role": "executor",
       "mode": "start",
       "model": "gpt-6.3-astra",
-      "thread_hash": "9ef49e72dfa9",
+      "thread_hash": "46958bd4288b",
       "files": [
         "src/click/__init__.py",
         "src/click/types.py"
       ],
-      "answer_sha256": "faed797f821f146b50cb1a5f4f357a5656ba6129929570d64aaa121201ee8922"
+      "answer_sha256": "0fca6b14779f0a96254227bcc6a2e9303843f0e0595851fa679b4d77f1410ba0"
     },
     {
       "role": "planner",
       "mode": "resume",
       "model": "gpt-6.3-astra",
-      "thread_hash": "6feb4f75d386",
+      "thread_hash": "65b9dfb41ea3",
       "files": [],
-      "answer_sha256": "fef85ed6757ac4d20ca1ff1369f40daa7fabf227108d6e2d9891dc27ff71dea3"
+      "answer_sha256": "12083bb374cf86c149abbf187f54a6d6054be9f5ab7d65aea7170704beeb1dd7"
     },
     {
       "role": "executor",
       "mode": "resume",
       "model": "gpt-6.3-astra",
-      "thread_hash": "9ef49e72dfa9",
+      "thread_hash": "46958bd4288b",
       "files": [
         "src/click/types.py"
       ],
-      "answer_sha256": "3fae9ddd9082d472fb09343d373d81de104a22b5281b0af018b0bb9b13b8c2fa"
+      "answer_sha256": "05e412034127f6c7110fa49b47ea8cfdd0ae47c820080ac90d4bbd448f896657"
     },
     {
       "role": "planner",
       "mode": "resume",
       "model": "gpt-6.3-astra",
-      "thread_hash": "6feb4f75d386",
+      "thread_hash": "65b9dfb41ea3",
       "files": [],
-      "answer_sha256": "376b6b8fb908228d428ee4f8586e43bf9474e053c00a10e6ed8d4df20f10160a"
+      "answer_sha256": "275450d431d3faf161d66d8dd53da07d4bb5c93bf97dec00764d958f88b10494"
     },
     {
       "role": "executor",
       "mode": "resume",
       "model": "gpt-6.3-astra",
-      "thread_hash": "9ef49e72dfa9",
+      "thread_hash": "46958bd4288b",
       "files": [
         "src/click/types.py"
       ],
-      "answer_sha256": "d7baf24e7f39e1c64a24034767cd217b9d5ae15cf630e28f7e6d715227f7e88f"
+      "answer_sha256": "48e427ce5537ce84904b0e33fa4e4d8359df714f1add77c182f4dac59fe1c83c"
     },
     {
       "role": "planner",
       "mode": "resume",
       "model": "gpt-6.3-astra",
-      "thread_hash": "6feb4f75d386",
+      "thread_hash": "65b9dfb41ea3",
       "files": [],
-      "answer_sha256": "b3828dcd7710d11477874441f236b7df778d8e1257d54b038fa598f8ee8b6c0d"
+      "answer_sha256": "cf06fc3bd80bda670d29fea274363a29f11031b464527cf69d1f108ea67040c2"
     }
   ],
   "contract_sha256": "a6b81a64fe315280234e61f3e160e78bce6bce407f1e68e3d6756542117e3c4e",
@@ -72,51 +72,51 @@
       "step": 1,
       "red": "2 failed, 5 deselected in 0.02s",
       "result": "2 passed, 5 deselected in 0.01s",
-      "diff_sha256": "f5aa8e6e6e68d4b903685943a28e7ddf378e8af39e0a95933dda3e6d51b20c30",
+      "diff_sha256": "1e37e3f515e2ab465b00eda030100889574b0f8a0022be1539a3357bf7b6ddc2",
       "handoff_matched": true,
       "premature_close_blocked": true,
       "tests_locked": true,
-      "plan_sha256": "55a7befe9f5a9c92d1353ead50927bafdaff84959002611dc6249a861e2c9e07",
-      "execution_id": "f48c78030ba245599714887e84464e32",
-      "evidence_id": "189fc0781747448c9073f5b78b59fff9",
+      "plan_sha256": "a9b9c739a16e4c0d9613036c92d92f4ce6339501832571defd5035122811d3dd",
+      "execution_id": "3c4f28186853409899ce194cb01df595",
+      "evidence_id": "875b105de7aa41d4a0acde89df87795c",
       "adhoc": true
     },
     {
       "step": 2,
       "red": "3 failed, 4 deselected in 0.03s",
       "result": "5 passed, 2 deselected in 0.01s",
-      "diff_sha256": "3d85be5ae7fb11b1b82ab109b7f8a08f8a88c57176bf1818b93a6bd687f3d848",
+      "diff_sha256": "24578d912fe1372f077ce02d18c31f82db4e6d2d373e2aabd2d38447daca468b",
       "handoff_matched": true,
       "premature_close_blocked": true,
       "tests_locked": true,
-      "plan_sha256": "6fec6655c9fa4484d9f20ee5a5ec68f2c1b2d7d5e0ef49110079c06bf068fde6",
-      "execution_id": "e14b71e577e24ad69772b0f36aebd189",
-      "evidence_id": "c9213b61e0924f058a532209a736c576",
+      "plan_sha256": "fe00dd42544de4866e937a14ede4951e48b47e367e76d2a70943fd1cdce7b471",
+      "execution_id": "3fd58c44f728468d8dcd956197092d82",
+      "evidence_id": "fbd79dedc5954c4a8f858e59f0f4f88a",
       "adhoc": true
     },
     {
       "step": 3,
-      "red": "2 failed, 5 deselected in 0.02s",
-      "result": "745 passed, 22 skipped, 1 xfailed, 1 warning in 0.76s",
-      "diff_sha256": "b2359ef9a0e752ef461f7eb9fece48e61525514312fb385c1aa692587ce2f2ba",
+      "red": "2 failed, 5 deselected in 0.01s",
+      "result": "745 passed, 22 skipped, 1 xfailed, 1 warning in 0.79s",
+      "diff_sha256": "7b54214f96eefe937375fe0b5003999f458c64d139555c27e9ad6e53eef528ce",
       "handoff_matched": true,
       "premature_close_blocked": true,
       "tests_locked": true,
-      "plan_sha256": "e2d9bb0d803465b088eeb96a9acf15d5fd1b3033f964c1ef0f6eb14d07953c9a",
-      "execution_id": "efd78882eb9d499d9f6959de290dffe4",
-      "evidence_id": "c5e035760dd941459e303dcc1be67883",
+      "plan_sha256": "7214e8cc833974a48614f7a1502ff1e02f702edecc85e54a6c5ee687bcdbd585",
+      "execution_id": "898cbba0db3548158761bde8815ffea6",
+      "evidence_id": "82ad8e30d15a43f2a305429d9687b504",
       "adhoc": false
     }
   ],
   "reviewer": {
     "approved": true,
     "identifiers_matched": true,
-    "review_sha256": "5dee66b875d69f43abd382052df9898cc8a2757f0356f0b0924138daa5f7934a",
+    "review_sha256": "c6f704a56b4e179f87e523e1987c0a4faa0ce261cdb625bc49b7bbadbc7585f6",
     "models": [
       "glm-5.3-flash[1m]"
     ]
   },
-  "final_diff_sha256": "cb83eff24c5af6cc20a9cc707c71ffbcb85e549692c7ffa99e2eda2b2a32dcb6",
+  "final_diff_sha256": "90f123521d57f98a43baa5130c0ab221c0eace848228336ee4875dc2ce98d920",
   "codex_approved": true,
   "phase": "COMPLETED",
   "refused": [
@@ -137,7 +137,7 @@
     "config.py": "61995747e7b2da5c4a0460f82c22bbccdc8401cf0655fa04b78db30ced72d6e2",
     "config_ui.py": "789d129fcef724385d17159eb1ede47f8411c29dc0387800e56ffe5344d0b1a3",
     "evidence.py": "d7d544cf8b21be4a842079dab0bb619529773fc265bdb977bb70cbe4a108b727",
-    "guard.py": "69ec7a4859f962c56768a6cb009522ed5418106af0a5737375695c991c9d985a",
+    "guard.py": "d6a79a5031cfe9cf21bac36890acfb9c21007c378245daf97abdeba618961ca4",
     "ledger.py": "6cda32f76b128381098e8c2cd39236dc062f9a6968fc0e4d049eb5e322c4abc7",
     "manifests.py": "64d5590e2bbf7193c369e30f283c55d62eace1a9a9f626d084db9d5a194fb8e8",
     "mcp_bridge.py": "ca03c127c68e2593d3351a47b845fd586e9547e2d48dcc93a05b27fd9a082c49",
