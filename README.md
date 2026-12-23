@@ -117,7 +117,13 @@ Existing project settings in `.orch/config.json` remain readable when the shared
 
 Add `verification_inputs` to the plan for local configuration or fixtures used by verification. Workspace-relative files, directories, and glob patterns must match, and directories are collected recursively. The fingerprint also includes files in the plan's write scope, including Git-ignored files. Run `python3 "$ORCHCTL" version` to identify the version, build fingerprint, and actual installation path.
 
-## Reuse Codex role sessions (0.4.0 development)
+## Upgrading to 0.4.0 (release preparation)
+
+Keep the project’s `.orch/` directory. Stop the old writer, install the new bundle separately and check `version`, `status --brief` and `audit-tests` before continuing. Check the run, plan and execution identifiers on both hosts. Re-run required checks after inputs change. A host switch shares the ledger. Model sessions stay with their provider.
+
+Only the live **test drivers** archive their own Codex role threads. They verify the run, workspace, role and last turn. One-shot trials clean up their own temporary checkouts. Directories you supply to multi-step trials remain available. Ordinary `close` leaves conversations alone. See [release checks and recovery](docs/release-0.4.0.zh-CN.md) and [the test driver](tests/live_handoff.py).
+
+## Reuse Codex role sessions
 
 In an active `orch-loop`, run these commands from the project root. Each `role` call uses model quota. Changing phase alone makes no model request.
 

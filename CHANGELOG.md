@@ -6,7 +6,10 @@ All notable changes to OrchLedger are documented in this file.
 
 ## [Unreleased]
 
-### 0.4.0 development
+### 0.4.0 release preparation
+
+- Archive verified Codex role threads after live tests and remove disposable checkouts. Preserve user-supplied work directories and ordinary conversations.
+- Exercise role changes, bug fixes, host handoffs and stale delivery checks on two public source packages. Include [acceptance records](docs/release-0.4.0.zh-CN.md) and a [local archive builder](scripts/build_release.py).
 
 - Calibrate reload cost from prior rotations of the same role and prefer smaller handoffs near the host limit. Add reviewed, append-only notes and a restricted retry on the same thread after host compaction. Include [72 cycles per project with three strategies](docs/role-marathon-0.4.0.zh-CN.md).
 - Place stable content before changing ledger details on replacement. Follow static Python imports across approved references and distinguish archived sessions from missing history. Include [36 cycles on two projects with three compaction strategies](docs/role-strategies-0.4.0.zh-CN.md).
