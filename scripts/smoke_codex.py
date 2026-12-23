@@ -80,6 +80,18 @@ def probe(temp: Path, server: ThreadingHTTPServer) -> None:
            if k in os.environ}
     env.update(HOME=str(home), USERPROFILE=str(home), CODEX_HOME=str(dest), GIT_CONFIG_NOSYSTEM="1",
                GIT_ALLOW_PROTOCOL="file", NO_PROXY="127.0.0.1", TERM="dumb")
+    if os.name == "nt":
+        # The staged executor excludes TEMP and TMP from its writable roots.
+        # Give the private profile its own scratch space, separate from the project.
+        for key in ("WINDIR", "SystemDrive", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
+                    "ProgramW6432", "PROCESSOR_ARCHITECTURE", "USERNAME", "USERDOMAIN"):
+            if key in os.environ:
+                env[key] = os.environ[key]
+        for key, subdir in (("LOCALAPPDATA", "Local"), ("APPDATA", "Roaming"), ("TEMP", "Local/Temp")):
+            path = home / "AppData" / subdir
+            path.mkdir(parents=True, exist_ok=True)
+            env[key] = str(path)
+        env.update(TMP=env["TEMP"], HOMEDRIVE=home.drive, HOMEPATH=str(home)[len(home.drive):])
 
     def run(*cmd):
         return subprocess.run(cmd, cwd=project, env=env, stdin=subprocess.DEVNULL, check=True, timeout=60, capture_output=True, text=True)
@@ -233,6 +245,12 @@ stream_max_retries = 0
             if len(server.calls) > index:
                 output, = [v["output"] for v in server.calls[index]["input"]
                            if v.get("type") == "custom_tool_call_output" and v.get("call_id") == f"call_{index}"]
+                if os.name == "nt" and "Exit code: 0" not in output:
+                    for log in (dest / ".sandbox").glob("sandbox*.log"):
+                        errors = [s for s in log.read_text(encoding="utf-8", errors="replace").splitlines()
+                                  if re.search("access denied|failed|os error|permission denied", s, re.I)]
+                        for line in errors[-3:]:
+                            print("Windows sandbox:", line[:320], file=sys.stderr)
                 assert "Exit code: 0" in output, output[:500]
         assert result["patch_events"] == 1 and result["changed_files"] == ["second.txt", "task.txt"]
         return result
@@ -297,7 +315,8 @@ stream_max_retries = 0
 
 
 if __name__ == "__main__":
-    with loopback_scratch() as folder, ThreadingHTTPServer(("127.0.0.1", 0), ScriptedModel) as http:
+    parent = os.environ.get("RUNNER_TEMP") if os.name == "nt" else None
+    with loopback_scratch(parent) as folder, ThreadingHTTPServer(("127.0.0.1", 0), ScriptedModel) as http:
         http.calls = []
         threading.Thread(target=http.serve_forever, daemon=True).start()
         try:

@@ -208,6 +208,15 @@ def test_cleanup_rechecks_ownership_on_retry(tmp_path, monkeypatch):
     assert (folder / "mine").is_file()
 
 
+def test_loopback_owns_only_its_child_of_the_runner_directory(tmp_path):
+    marker = tmp_path / "keep"
+    marker.write_bytes(b"untouched")
+    with live.loopback_scratch(tmp_path) as folder:
+        assert folder.parent == tmp_path.resolve()
+        (folder / "project").mkdir()
+    assert not folder.exists() and marker.read_bytes() == b"untouched"
+
+
 @pytest.mark.parametrize("winerror, retries", [(32, 6), (None, 0)])
 def test_persistent_lock_is_reported(tmp_path, monkeypatch, capsys, winerror, retries):
     monkeypatch.setattr(live.tempfile, "tempdir", str(tmp_path))

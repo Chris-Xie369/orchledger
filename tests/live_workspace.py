@@ -115,15 +115,15 @@ def scratch():
     return _scratch(loopback=False)
 
 
-def loopback_scratch():
+def loopback_scratch(parent=None):
     """The offline smoke test owns a private Codex home inside this directory."""
-    return _scratch(loopback=True)
+    return _scratch(loopback=True, parent=parent)
 
 
 @contextmanager
-def _scratch(*, loopback):
+def _scratch(*, loopback, parent=None):
     prefix = "orchledger-smoke-" if loopback else "orchledger-trial-"
-    root = Path(tempfile.mkdtemp(prefix=prefix)).resolve()
+    root = Path(tempfile.mkdtemp(prefix=prefix, dir=parent)).resolve()
     identity = root.lstat()
 
     try:
