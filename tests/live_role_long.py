@@ -13,9 +13,9 @@ from pathlib import Path
 import shlex
 import subprocess
 import sys
-import tempfile
 
 from live_role_reuse import BASE, ROOT
+from live_workspace import scratch, trial_call
 
 SRC = "core/orchctl.py"
 TEST = "tests/unit/test_brief.py"
@@ -72,7 +72,10 @@ def command(project, *args, stdin=None, code=0):
 
 def ctl(project, *args, stdin=None):
     script = project.parent / "installed" / "core/orchctl.py"
-    return json.loads(command(project, sys.executable, script, *args, stdin=stdin))
+
+    def invoke(*cmd):
+        return json.loads(command(project, sys.executable, script, *cmd, stdin=stdin))
+    return trial_call(project, invoke, *args)
 
 
 def prepare(folder, arm):
@@ -203,5 +206,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if not __debug__ or args.output.exists() or not args.output.parent.is_dir():
         parser.error("Enable assertions and select a new output path in an existing directory.")
-    with tempfile.TemporaryDirectory() as tmp:
-        trial(Path(tmp).resolve(), args.output)
+    with scratch() as tmp:
+        trial(tmp, args.output)

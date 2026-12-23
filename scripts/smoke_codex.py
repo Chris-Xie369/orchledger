@@ -11,8 +11,12 @@ import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tests"))
+from live_workspace import archive, trial_call  # noqa: E402
+from core.codex_rpc import connect  # noqa: E402
 
 
 class ScriptedModel(BaseHTTPRequestHandler):
@@ -76,7 +80,10 @@ def probe(temp: Path, server: ThreadingHTTPServer) -> None:
 
     run("git", "init")
     run(sys.executable, ROOT / "scripts/install.py", "install", "--host", "codex", "--dest", dest)
-    state = json.loads(run(sys.executable, dest / "core/orchctl.py", "init", "--mode", "orch-loop").stdout)
+    def ctl(*cmd):
+        return json.loads(run(sys.executable, dest / "core/orchctl.py", *cmd).stdout)
+
+    state = trial_call(project, ctl, "init", "--mode", "orch-loop")
     with (dest / "config.toml").open("a", encoding="utf-8") as config:
         config.write(f'''
 [model_providers.fixture]
@@ -124,9 +131,6 @@ stream_max_retries = 0
     config_file = dest / "config.toml"
     config_file.write_text('model_provider="fixture"\nmodel="gpt-5.4"\n' +
                            config_file.read_text(encoding="utf-8"), encoding="utf-8")
-
-    def ctl(*cmd):
-        return json.loads(run(sys.executable, dest / "core/orchctl.py", *cmd).stdout)
 
     (project / "memory.json").write_text('{"anchors":{"ticket":"CODE-47"}}', encoding="utf-8")
     first = ctl("role", "--memory-file", "memory.json", "--prompt", "Give a short plan.")
@@ -205,6 +209,15 @@ stream_max_retries = 0
     assert new["checkpoint_verified"] and new["mode"] == "compact" and new["thread_id"] != saved["thread_id"]
     assert "channel=two" in actual and "channel=one" not in actual and "Done: inspect" in actual
     print("PASS: reviewed note revisions and replacement receipts with synthetic usage.")
+
+    # The two original CLI threads share the same cwd but are not role sessions.
+    with patch.dict(os.environ, env, clear=True):
+        assert archive(project, state["run_id"], finished_early=True) == 4
+        assert archive(project, state["run_id"], finished_early=True) == 0
+        with connect(project, 30) as client:
+            active = client.call("thread/list", cwd=str(project), archived=False, sourceKinds=["exec", "vscode"])["data"]
+            assert {row["id"] for row in active} == {planner, executor}
+    print("PASS: four role threads archived, retry idempotent, two unrelated threads preserved.")
 
 
 if __name__ == "__main__":

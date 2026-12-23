@@ -10,6 +10,7 @@ import shutil
 import sys
 
 from live_role_development import checkout
+from live_workspace import archive
 from live_role_strategies import (CODES, END, NOTES, ROOT, TARGETS, command, ctl, digest, notes,
                                   queue_code, revision, save, sha, storage)
 from core.usage import summarize
@@ -111,6 +112,8 @@ def main():
     with (folder / "rebuild.json").open("x", encoding="utf-8") as f:
         json.dump(reports, f, indent=2)
         f.write("\n")
+    for project in projects:
+        archive(project, ctl(project, "status")["run_id"], finished_early=True)
 
 
 if __name__ == "__main__":

@@ -14,8 +14,9 @@ import os
 import shlex
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
+
+from live_workspace import scratch, trial_call
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "8faf2c7b90fad831ea96e9b85aea59acf64a4fcc"
@@ -40,7 +41,9 @@ def experiment(folder: Path, destination: Path) -> None:
     run(sys.executable, ROOT / "scripts/install.py", "install", "--host", "codex", "--dest", bundle)
 
     def ctl(*args, stdin=None):
-        return json.loads(run(sys.executable, bundle / "core/orchctl.py", *args, stdin=stdin))
+        def invoke(*cmd):
+            return json.loads(run(sys.executable, bundle / "core/orchctl.py", *cmd, stdin=stdin))
+        return trial_call(project, invoke, *args)
 
     src = "core/orchctl.py"
     test = "tests/unit/test_brief.py"
@@ -156,5 +159,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if not __debug__ or args.output.exists() or not args.output.parent.is_dir():
         parser.error("Enable Python assertions and choose an unused file in an existing directory.")
-    with tempfile.TemporaryDirectory() as tmp:
-        experiment(Path(tmp).resolve(), args.output)
+    with scratch() as tmp:
+        experiment(tmp, args.output)
