@@ -457,15 +457,22 @@ def _staged_role(run: ledger.RunLedger, state: dict, event: dict) -> Optional[Gu
             if names != sorted(allowed) or any(_scope_denies(state, n) or n in state["locked_tests"] for n in names):
                 return deny
             args = event["tool_args"]
-            patch = args.get("input") or args.get("patch") or ""
             if event["tool_name"].lower() in SHELL_TOOL_NAMES:
                 # Only a quoted, literal, single heredoc. No shell substitutions or suffixes.
                 match = re.fullmatch(r"apply_patch\s*<<\s*'([A-Za-z_]+)'\n(.*)\n\1", event["command"], re.S)
                 if not match or match[1] in match[2].splitlines():
                     return deny
                 patch = match[2]
-            elif (event["tool_name"].lower() != "apply_patch" or event["command"]
-                  or ("input" in args and "patch" in args)):
+            elif event["tool_name"].lower() == "apply_patch":
+                # Codex 0.177.4 sends the literal patch in tool_input.command.
+                # Accept just one representation and never evaluate it as a shell.
+                fields = [key for key in ("input", "patch", "command") if key in args]
+                if len(fields) != 1 or any(key in args for key in ("cmd", "script", "CommandLine")):
+                    return deny
+                patch = args[fields[0]]
+                if not isinstance(patch, str) or event["command"] != (patch.strip() if fields[0] == "command" else ""):
+                    return deny
+            else:
                 return deny
             lines = patch.splitlines()
             if len(lines) < 3 or lines[0] != "*** Begin Patch" or lines[-1] != "*** End Patch":

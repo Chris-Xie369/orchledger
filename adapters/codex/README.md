@@ -23,10 +23,12 @@ project. The guard should reject a proposed write with a planning-phase reason.
 An operating-system denial alone does not confirm hook activation.
 
 CI runs `python scripts/smoke_codex.py` on clean runners with Codex CLI 0.177.4.
-It uses a temporary home and a scripted loopback endpoint, and trusts enabled
-hooks for **that invocation only**. Run it only on a clean machine where all
-system hooks have already been reviewed. The test sets effort explicitly and
-checks two resumed threads. It does not measure a provider's cache or charges.
+It uses a temporary home and a scripted loopback endpoint. It compares the
+four generated commands with their expected paths and arguments, records
+their hashes in the temporary home and verifies their active status. Run it
+on a clean machine where all system hooks have already been reviewed.
+It tests planning denials, native two-file patches, required tests, closure,
+resumption and archival. All model responses and token counts are synthetic.
 
 On native Windows, configure a [supported Codex sandbox](https://developers.openai.com/codex/windows)
 before requesting scoped writes. With no Windows sandbox configured, CLI

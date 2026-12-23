@@ -33,11 +33,11 @@ def staged(tmp_path):
     return root, thread
 
 
-def hook(staged, headers, *, shell=False, **kwargs):
+def hook(staged, headers, *, shell=False, field="input", **kwargs):
     root, thread = staged
     hunks = "".join(f"*** {h}\n@@\n-value = 0\n+value = 1\n" for h in headers)
     patch = "*** Begin Patch\n" + hunks + "*** End Patch"
-    args = {"command": "apply_patch <<'PATCH'\n" + patch + "\nPATCH"} if shell else {"input": patch}
+    args = {"command": "apply_patch <<'PATCH'\n" + patch + "\nPATCH"} if shell else {field: patch}
     payload = {"cwd": str(root), "session_id": thread, "tool_name": "Bash" if shell else "apply_patch",
                "tool_input": dict(args, **kwargs)}
     return guard.process_hook_stdin("codex", "PreToolUse", json.dumps(payload))[1].allowed
@@ -52,6 +52,20 @@ def test_hook_checks_every_update_in_a_batch(staged, shell):
     for extra in ("Add File: lib/b.py", "Delete File: lib/b.py", "Move to: lib/b.py",
                   "Update File: lib/c.py", "Update File: ../lib/a.py"):
         assert not hook(staged, [first, extra], shell=shell)
+
+
+def test_codex_native_patch_uses_command_field_only_for_literal_patches(staged):
+    first, second = ["Update File: " + name for name in FILES]
+    assert hook(staged, [first, second], field="command")
+    assert hook(staged, [first], field="patch")
+    for extra in ("Update File: ../outside", "Add File: lib/c.py", "Move to: lib/b.py"):
+        assert not hook(staged, [first, extra], field="command")
+    for field in ("input", "patch", "cmd", "script", "CommandLine"):
+        assert not hook(staged, [first], field="command", **{field: "echo unexpected"})
+    assert not hook(staged, [first], field="command", command="echo unexpected")
+    assert not hook(staged, [first], field="command",
+                    command="*** Begin Patch\n*** Update File: lib/a.py\n*** End Patch\necho unexpected")
+    assert not hook((staged[0], str(uuid.uuid4())), [first], field="command")
 
 
 def change(path, kind="update", **extra):

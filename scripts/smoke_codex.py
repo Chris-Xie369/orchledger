@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -88,7 +89,15 @@ def probe(temp: Path, server: ThreadingHTTPServer) -> None:
     def ctl(*cmd):
         return json.loads(run(sys.executable, dest / "core/orchctl.py", *cmd).stdout)
 
-    state = ctl("init", "--mode", "orch-loop", "--run-id", "trial-" + uuid.uuid4().hex)
+    (project / "check.py").write_text(
+        "from pathlib import Path\n"
+        "value = Path('task.txt').read_text().strip()\n"
+        "assert value in ('one', 'two') and value == Path('second.txt').read_text().strip()\n",
+        encoding="utf-8",
+    )
+    verify = [sys.executable, "check.py"]
+    state = ctl("init", "--mode", "orch-loop", "--lock-test", "check.py",
+                "--run-id", "trial-" + uuid.uuid4().hex)
     # Plugin discovery can launch a Git clone in the background, leaving a
     # process in the staging directory and read-only packs in the private home.
     config_file = dest / "config.toml"
@@ -109,12 +118,42 @@ stream_max_retries = 0
             # Without a configured Windows sandbox, 0.177.4 downgrades
             # workspace-write to read-only. Only configure the disposable home.
             config.write('\n[windows]\nsandbox = "unelevated"\n')
+
+    # Trust only the four generated commands in this new, disposable home.
+    # Inspect the actual registration before and after, including for app-server.
+    def hooks():
+        with patch.dict(os.environ, env, clear=True):
+            with connect(project, 30) as client:
+                row, = client.call("hooks/list", cwds=[str(project)])["data"]
+        assert not row["errors"]
+        return [h for h in row["hooks"] if h.get("sourcePath")
+                and Path(h["sourcePath"]).resolve() == dest / "hooks.json"]
+
+    expected = {"preToolUse", "postToolUse", "userPromptSubmit", "stop"}
+    installed = hooks()
+    if len(installed) != 4 or {h["eventName"] for h in installed} != expected:
+        raise RuntimeError("Unexpected hook registrations in temporary home.")
+    with config_file.open("a", encoding="utf-8") as config:
+        for h in installed:
+            event = h["eventName"][0].upper() + h["eventName"][1:]
+            guard = str(dest / "core" / "guard.py")
+            path = subprocess.list2cmdline([guard]) if os.name == "nt" else shlex.quote(guard)
+            python = "python" if os.name == "nt" else "python3"
+            command = f"{python} {path} --host codex --event {event}"
+            if event in ("PreToolUse", "PostToolUse"):
+                command += " --fail-closed-exit"
+            if h["handlerType"] != "command" or h["command"] != command or h["source"] != "user":
+                raise RuntimeError("Unexpected hook in temporary home.")
+            config.write(f'\n[hooks.state.{json.dumps(h["key"])}]\ntrusted_hash = {json.dumps(h["currentHash"])}\n')
+    checked = hooks()
+    assert len(checked) == 4 and all(h["trustStatus"] == "trusted" and h["enabled"] for h in checked)
+
     binary = shutil.which("codex")
     if not binary:
         raise RuntimeError("Install Codex CLI before running this smoke test.")
     print(run(binary, "--version").stdout.strip())
     # Use only on clean runners with vetted system hooks and this temporary CODEX_HOME.
-    args = [binary, "exec", "--dangerously-bypass-hook-trust", "-c", 'model_provider="fixture"',
+    args = [binary, "exec", "-c", 'model_provider="fixture"',
             "-m", FIXTURE_MODEL, "--json"]
 
     def turn(role, thread=None):
@@ -164,10 +203,10 @@ stream_max_retries = 0
     plan = {
         "schema_version": "1.0.0", "plan_id": "probe", "run_id": state["run_id"],
         "goal": "Edit task.txt", "created_at": state["created_at"],
-        "scope": {"allowed_files": [target.name, second_file.name], "forbidden_files": [], "locked_tests": []},
+        "scope": {"allowed_files": [target.name, second_file.name], "forbidden_files": [], "locked_tests": ["check.py"]},
         "steps": [{"id": "1", "title": "Edit", "files": [target.name, second_file.name],
                    "changes": "Increment", "verification": "Read back"}],
-        "verification_commands": [{"command": "git status", "required": True, "expected_exit_code": 0}],
+        "verification_commands": [{"command": shlex.join(verify), "required": True, "expected_exit_code": 0}],
         "replan_conditions": [], "negative_constraints": [],
     }
     (project / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
@@ -206,6 +245,7 @@ stream_max_retries = 0
     assert "def unneeded" not in reference and "Unused candidate text" not in reference
     assert initial["changed"] and target.read_text().strip() == "one"
     ctl("phase", "--to", "REVIEWING")
+    assert ctl("verify", "--", *verify)["ok"]
     rotated = ctl("role", "--smart-compact", "--context-budget", "210", "--prompt", "Review.")
     assert rotated["mode"] == "compact" and rotated["thread_id"] != first["thread_id"]
     assert rotated["checkpoint_verified"] and rotated["answer"] == "Probe complete."
@@ -226,6 +266,7 @@ stream_max_retries = 0
     ctl("phase", "--to", "REVIEWING")
     handoff = project / "handoff.txt"
     handoff.write_bytes(b"Anchor: queue=ITEM-5\nDecision: channel=one\nTODO: inspect\n")
+    assert ctl("verify", "--", *verify)["ok"]
     preview = ctl("notes", "--file", handoff.name, "--prompt", "Update: channel=two")
     assert preview["missing_lines"] == [1] and len(server.calls) == 12
     saved = ctl("role", "--notes-file", handoff.name, "--approve-notes", preview["sha256"],
@@ -233,6 +274,7 @@ stream_max_retries = 0
     assert saved["checkpoint_verified"] and saved["thread_id"] == rotated["thread_id"]
     handoff.write_bytes(handoff.read_bytes() + b"Update: channel=two\nDone: inspect\n")
     revised = ctl("notes", "--file", handoff.name)
+    assert ctl("verify", "--", *verify)["ok"]
     new = ctl("role", "--compact-after", "1", "--approve-notes", revised["sha256"],
               "--prompt", "Review again.\nUpdate: channel=two")
     actual = str(server.calls[13]["input"])
@@ -241,7 +283,8 @@ stream_max_retries = 0
     print("PASS: reviewed note revisions and replacement receipts with synthetic usage.")
 
     # The two original CLI threads share the same cwd but are not role sessions.
-    cleanup = [sys.executable, ROOT / "tests/live_workspace.py", project, state["run_id"], "--abandon"]
+    assert ctl("close", "--brief")["phase"] == "COMPLETED"
+    cleanup = [sys.executable, ROOT / "tests/live_workspace.py", project, state["run_id"]]
     assert json.loads(run(*cleanup).stdout)["archived"] == 4
     assert json.loads(run(*cleanup).stdout)["archived"] == 0
     with patch.dict(os.environ, env, clear=True):
