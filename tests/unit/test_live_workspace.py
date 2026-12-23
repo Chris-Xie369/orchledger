@@ -171,7 +171,7 @@ def test_thread_resumed_during_preflight_is_not_archived(tmp_path, host, monkeyp
 @pytest.mark.parametrize("fixture", ["scratch", "loopback_scratch"])
 def test_windows_handle_released_after_archive(tmp_path, host, monkeypatch, fixture):
     monkeypatch.setattr(live.tempfile, "tempdir", str(tmp_path))
-    remove = live.shutil.rmtree
+    remove = live.role_edit.shutil.rmtree
     attempts = []
 
     def release_late(path):
@@ -182,7 +182,7 @@ def test_windows_handle_released_after_archive(tmp_path, host, monkeypatch, fixt
             raise error
         remove(path)
 
-    monkeypatch.setattr(live.shutil, "rmtree", release_late)
+    monkeypatch.setattr(live.role_edit.shutil, "rmtree", release_late)
     with getattr(live, fixture)() as folder:
         setup(folder / "checkout", host)
     assert attempts == [folder, folder] and not folder.exists()
@@ -201,7 +201,7 @@ def test_cleanup_rechecks_ownership_on_retry(tmp_path, monkeypatch):
         error.winerror = 32
         raise error
 
-    monkeypatch.setattr(live.shutil, "rmtree", replace)
+    monkeypatch.setattr(live.role_edit.shutil, "rmtree", replace)
     with pytest.raises(ValueError, match="replaced"):
         with live.scratch() as folder:
             pass
@@ -212,14 +212,14 @@ def test_cleanup_rechecks_ownership_on_retry(tmp_path, monkeypatch):
 def test_persistent_lock_is_reported(tmp_path, monkeypatch, capsys, winerror, retries):
     monkeypatch.setattr(live.tempfile, "tempdir", str(tmp_path))
     delays = []
-    monkeypatch.setattr(live.time, "sleep", delays.append)
+    monkeypatch.setattr(live.role_edit.time, "sleep", delays.append)
 
     def locked(path):
         error = PermissionError("locked")
         error.winerror = winerror
         raise error
 
-    monkeypatch.setattr(live.shutil, "rmtree", locked)
+    monkeypatch.setattr(live.role_edit.shutil, "rmtree", locked)
     with pytest.raises(PermissionError, match="locked"):
         with live.loopback_scratch() as folder:
             pass

@@ -8,6 +8,7 @@ import re
 import shutil
 import stat
 import tempfile
+import time
 from pathlib import Path
 from typing import Dict, Iterator, List, Optional, Set, Tuple
 
@@ -189,6 +190,21 @@ def _targets(run: ledger.RunLedger, state: dict, relative_files: List[str]) -> L
     return names
 
 
+def remove_owned_tree(root: Path, identity: os.stat_result) -> None:
+    """Remove only a directory we created, even if Windows releases its handle late."""
+    for attempt in range(7):
+        if root.resolve() != root or not os.path.samestat(identity, root.lstat()):
+            raise ValueError("Temporary directory replaced.")
+        try:
+            shutil.rmtree(root)
+            return
+        except OSError as exc:
+            # Never repeat an edit or an archive. Only retry the removal itself.
+            if attempt == 6 or getattr(exc, "winerror", None) not in (5, 32, 33, 145):
+                raise
+            time.sleep(.1 * 2 ** attempt)
+
+
 @contextlib.contextmanager
 def _staging(run: ledger.RunLedger, state: dict, files: List[str]) -> Iterator[Tuple[Path, List[str]]]:
     instance = state.get("role_instance") or ""
@@ -207,9 +223,7 @@ def _staging(run: ledger.RunLedger, state: dict, files: List[str]) -> Iterator[T
         try:
             yield root, names
         finally:
-            # Never clean a directory we did not create.
-            if root.resolve() == root and root.exists() and os.path.samestat(identity, root.lstat()):
-                shutil.rmtree(root)
+            remove_owned_tree(root, identity)
     except (OSError, ValueError, RuntimeError) as exc:
         raise ledger.LedgerError(f"Could not stage or safely publish execution files: {exc}") from exc
 

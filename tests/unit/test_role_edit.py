@@ -95,6 +95,46 @@ def test_no_cleanup_of_preexisting_directory(execution):
     assert (root / "keep").read_text() == "user data"
 
 
+def test_staging_retries_transient_windows_lock_without_replaying_edit(execution, tmp_path, monkeypatch):
+    remove = role_edit.shutil.rmtree
+    attempts = []
+
+    def locked(path):
+        attempts.append(path)
+        if len(attempts) == 1:
+            # rmtree has already unlinked the file when Windows rejects rmdir.
+            (path / "src/task.py").unlink()
+            error = PermissionError("directory in use")
+            error.winerror = 32
+            raise error
+        remove(path)
+
+    monkeypatch.setattr(role_edit.shutil, "rmtree", locked)
+    with role_edit.stage(*execution, "src/task.py") as edit:
+        (edit.root / edit.name).write_bytes(b"accepted")
+        assert edit.apply()
+    assert (tmp_path / edit.name).read_bytes() == b"accepted"
+    assert attempts == [edit.root, edit.root] and not edit.root.exists()
+    with role_edit.stage(*execution, "src/task.py") as resumed:
+        assert resumed.root == edit.root and not resumed.apply()
+
+
+def test_staging_preserves_replaced_directory_after_sharing_violation(execution, tmp_path, monkeypatch):
+    def locked(path):
+        path.rename(tmp_path / "saved")
+        path.mkdir()
+        (path / "keep").touch()
+        error = PermissionError("directory in use")
+        error.winerror = 32
+        raise error
+
+    monkeypatch.setattr(role_edit.shutil, "rmtree", locked)
+    with pytest.raises(ledger.LedgerError, match="replaced"):
+        with role_edit.stage(*execution, "src/task.py") as edit:
+            pass
+    assert (edit.root / "keep").exists()
+
+
 def test_locked_test_alias_cannot_be_overwritten(execution, tmp_path):
     alias = tmp_path / "src/locked.py"
     alias.unlink()

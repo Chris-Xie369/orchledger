@@ -7,17 +7,15 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import sys
 import tempfile
-import time
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core import codex_rpc, ledger, roles  # noqa: E402
+from core import codex_rpc, ledger, role_edit, roles  # noqa: E402
 
 
 def trial_call(project, invoke, *args):
@@ -128,16 +126,13 @@ def _scratch(*, loopback):
     root = Path(tempfile.mkdtemp(prefix=prefix)).resolve()
     identity = root.lstat()
 
-    def check_root():
-        if root.resolve() != root or not os.path.samestat(identity, root.lstat()):
-            raise ValueError("Scratch directory replaced.")
-
     try:
         yield root
     finally:
         try:
             if not loopback:
-                check_root()
+                if root.resolve() != root or not os.path.samestat(identity, root.lstat()):
+                    raise ValueError("Scratch directory replaced.")
                 # Trials use either project/ or arm/project/. Cover interruption
                 # before close, without following linked checkouts into other runs.
                 for pattern in ("*/.orch/runs/trial-*", "*/*/.orch/runs/trial-*"):
@@ -145,17 +140,7 @@ def _scratch(*, loopback):
                         if path.resolve() != path:
                             raise ValueError("Linked trial directory.")
                         archive(path.parents[2], path.name, finished_early=True)
-            # Windows may briefly retain handles after the CLI exits. Never retry
-            # archival or silently ignore a persistent lock or a changed directory.
-            for attempt in range(7):
-                check_root()
-                try:
-                    shutil.rmtree(root)
-                    break
-                except OSError as exc:
-                    if attempt == 6 or getattr(exc, "winerror", None) not in (5, 32, 33, 145):
-                        raise
-                    time.sleep(.1 * 2 ** attempt)
+            role_edit.remove_owned_tree(root, identity)
         except BaseException:
             print(f"Check trial cleanup manually: {root}", file=sys.stderr)
             raise

@@ -74,7 +74,7 @@ def probe(temp: Path, server: ThreadingHTTPServer) -> None:
     env = {k: os.environ[k] for k in ("PATH", "SystemRoot", "TEMP", "TMP", "PATHEXT", "COMSPEC")
            if k in os.environ}
     env.update(HOME=str(home), USERPROFILE=str(home), CODEX_HOME=str(dest), GIT_CONFIG_NOSYSTEM="1",
-               NO_PROXY="127.0.0.1", TERM="dumb")
+               GIT_ALLOW_PROTOCOL="file", NO_PROXY="127.0.0.1", TERM="dumb")
 
     def run(*cmd):
         return subprocess.run(cmd, cwd=project, env=env, stdin=subprocess.DEVNULL, check=True, timeout=60, capture_output=True, text=True)
@@ -85,7 +85,14 @@ def probe(temp: Path, server: ThreadingHTTPServer) -> None:
         return json.loads(run(sys.executable, dest / "core/orchctl.py", *cmd).stdout)
 
     state = ctl("init", "--mode", "orch-loop", "--run-id", "trial-" + uuid.uuid4().hex)
-    with (dest / "config.toml").open("a", encoding="utf-8") as config:
+    # Plugin discovery can launch a Git clone in the background, leaving a
+    # process in the staging directory and read-only packs in the private home.
+    config_file = dest / "config.toml"
+    settings = config_file.read_text(encoding="utf-8")
+    assert settings.count("[features]\n") == 1
+    config_file.write_text(settings.replace("[features]\n", "[features]\nplugins = false\n"),
+                           encoding="utf-8")
+    with config_file.open("a", encoding="utf-8") as config:
         config.write(f'''
 [model_providers.fixture]
 name = "Offline fixture"
@@ -133,7 +140,6 @@ stream_max_retries = 0
     print("PASS: planning write denied by hook, two independent threads resumed.")
 
     # Repeat through the installed controller without supplying any thread IDs.
-    config_file = dest / "config.toml"
     config_file.write_text('model_provider="fixture"\nmodel="gpt-5.4"\n' +
                            config_file.read_text(encoding="utf-8"), encoding="utf-8")
 
@@ -224,6 +230,8 @@ stream_max_retries = 0
             active = client.call("thread/list", cwd=str(project), archived=False, sourceKinds=["exec", "vscode"])["data"]
             assert {row["id"] for row in active} == {planner, executor}
     print("PASS: four role threads archived, retry idempotent, two unrelated threads preserved.")
+    assert not list((dest / ".tmp").glob("plugins-clone-*"))
+    assert not list((project / ".orch" / "runs" / state["run_id"] / "roles").glob("write-*"))
 
 
 if __name__ == "__main__":
