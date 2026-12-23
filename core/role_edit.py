@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import stat
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -190,6 +191,54 @@ def _targets(run: ledger.RunLedger, state: dict, relative_files: List[str]) -> L
     return names
 
 
+def _make_private_directory(root: Path) -> None:
+    """Create an exclusive directory that the caller's restricted token can use."""
+    if sys.platform != "win32":
+        root.mkdir(mode=0o700)
+        return
+
+    # An elevated Windows process can create files owned by Administrators.
+    # The owner-only rule in mkdir(0o700) then leaves its restricted Codex
+    # token unable to read the files. Name the actual user explicitly in the
+    # protected ACL at creation. Never modify permissions on an existing path.
+    import ctypes
+    from ctypes import wintypes
+
+    class SecurityAttributes(ctypes.Structure):
+        _fields_ = [("length", wintypes.DWORD), ("descriptor", ctypes.c_void_p),
+                    ("inherit", wintypes.BOOL)]
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    security = ctypes.WinDLL("advapi32", use_last_error=True)
+    # GetCurrentProcessToken() is a Windows SDK macro for the pseudo-handle -4.
+    token = wintypes.HANDLE(-4)
+    needed = wintypes.DWORD()
+    security.GetTokenInformation(token, 1, None, 0, ctypes.byref(needed))  # TokenUser
+    if ctypes.get_last_error() != 122 or not needed.value:  # ERROR_INSUFFICIENT_BUFFER
+        raise ctypes.WinError(ctypes.get_last_error())
+    user = ctypes.create_string_buffer(needed.value)
+    if not security.GetTokenInformation(token, 1, user, needed, ctypes.byref(needed)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    # TOKEN_USER starts with the pointer to the user's SID.
+    sid = wintypes.LPWSTR()
+    if not security.ConvertSidToStringSidW(ctypes.c_void_p.from_buffer(user), ctypes.byref(sid)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        acl = f"D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;{sid.value})"
+        descriptor = ctypes.c_void_p()
+        if not security.ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                acl, 1, ctypes.byref(descriptor), None):
+            raise ctypes.WinError(ctypes.get_last_error())
+        try:
+            attrs = SecurityAttributes(ctypes.sizeof(SecurityAttributes), descriptor, False)
+            if not kernel.CreateDirectoryW(str(root), ctypes.byref(attrs)):
+                raise ctypes.WinError(ctypes.get_last_error())
+        finally:
+            kernel.LocalFree(descriptor)
+    finally:
+        kernel.LocalFree(sid)
+
+
 def remove_owned_tree(root: Path, identity: os.stat_result) -> None:
     """Remove only a directory we created, even if Windows releases its handle late."""
     for attempt in range(7):
@@ -218,7 +267,7 @@ def _staging(run: ledger.RunLedger, state: dict, files: List[str]) -> Iterator[T
             raise ledger.LedgerError("Unsafe staging location.")
         staging.mkdir(exist_ok=True)
         root = staging / ("write-" + instance)
-        root.mkdir(mode=0o700)
+        _make_private_directory(root)
         identity = root.lstat()
         try:
             yield root, names

@@ -46,6 +46,7 @@ STDLIB_ALLOWLIST: Set[str] = set(getattr(sys, "stdlib_module_names", ())) | {
     "collections",
     "contextlib",
     "copy",
+    "ctypes",
     "datetime",
     "difflib",
     "enum",
