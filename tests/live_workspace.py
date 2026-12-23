@@ -10,6 +10,7 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -111,27 +112,50 @@ def archive(project, run_id, *, finished_early=False):
     return count
 
 
-@contextmanager
 def scratch():
-    """Own only this fresh directory. Keep recovery data when cleanup is unsafe."""
-    root = Path(tempfile.mkdtemp(prefix="orchledger-trial-")).resolve()
+    """Archive verified trial threads before removing a live working copy."""
+    return _scratch(loopback=False)
+
+
+def loopback_scratch():
+    """The offline smoke test owns a private Codex home inside this directory."""
+    return _scratch(loopback=True)
+
+
+@contextmanager
+def _scratch(*, loopback):
+    prefix = "orchledger-smoke-" if loopback else "orchledger-trial-"
+    root = Path(tempfile.mkdtemp(prefix=prefix)).resolve()
     identity = root.lstat()
+
+    def check_root():
+        if root.resolve() != root or not os.path.samestat(identity, root.lstat()):
+            raise ValueError("Scratch directory replaced.")
+
     try:
         yield root
     finally:
         try:
-            if root.resolve() != root or not os.path.samestat(identity, root.lstat()):
-                raise ValueError("Scratch directory replaced.")
-            # Trials use either project/ or arm/project/. Cover interruption
-            # before close, without following linked checkouts into other runs.
-            for pattern in ("*/.orch/runs/trial-*", "*/*/.orch/runs/trial-*"):
-                for path in root.glob(pattern):
-                    if path.resolve() != path:
-                        raise ValueError("Linked trial directory.")
-                    archive(path.parents[2], path.name, finished_early=True)
-            if root.resolve() != root or not os.path.samestat(identity, root.lstat()):
-                raise ValueError("Scratch directory changed during archive.")
-            shutil.rmtree(root)
+            if not loopback:
+                check_root()
+                # Trials use either project/ or arm/project/. Cover interruption
+                # before close, without following linked checkouts into other runs.
+                for pattern in ("*/.orch/runs/trial-*", "*/*/.orch/runs/trial-*"):
+                    for path in root.glob(pattern):
+                        if path.resolve() != path:
+                            raise ValueError("Linked trial directory.")
+                        archive(path.parents[2], path.name, finished_early=True)
+            # Windows may briefly retain handles after the CLI exits. Never retry
+            # archival or silently ignore a persistent lock or a changed directory.
+            for attempt in range(7):
+                check_root()
+                try:
+                    shutil.rmtree(root)
+                    break
+                except OSError as exc:
+                    if attempt == 6 or getattr(exc, "winerror", None) not in (5, 32, 33, 145):
+                        raise
+                    time.sleep(.1 * 2 ** attempt)
         except BaseException:
             print(f"Check trial cleanup manually: {root}", file=sys.stderr)
             raise

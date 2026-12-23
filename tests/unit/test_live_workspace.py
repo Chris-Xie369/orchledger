@@ -166,3 +166,62 @@ def test_thread_resumed_during_preflight_is_not_archived(tmp_path, host, monkeyp
     with pytest.raises(ValueError, match="advanced"):
         live.archive(run.workspace_root, run.run_id, finished_early=True)
     assert not host.archived
+
+
+@pytest.mark.parametrize("fixture", ["scratch", "loopback_scratch"])
+def test_windows_handle_released_after_archive(tmp_path, host, monkeypatch, fixture):
+    monkeypatch.setattr(live.tempfile, "tempdir", str(tmp_path))
+    remove = live.shutil.rmtree
+    attempts = []
+
+    def release_late(path):
+        attempts.append(path)
+        if len(attempts) == 1:
+            error = PermissionError("sharing violation")
+            error.winerror = 32
+            raise error
+        remove(path)
+
+    monkeypatch.setattr(live.shutil, "rmtree", release_late)
+    with getattr(live, fixture)() as folder:
+        setup(folder / "checkout", host)
+    assert attempts == [folder, folder] and not folder.exists()
+    # The loopback smoke test has a private CODEX_HOME. Never contact the real one.
+    assert len(host.archived) == (3 if fixture == "scratch" else 0)
+
+
+def test_cleanup_rechecks_ownership_on_retry(tmp_path, monkeypatch):
+    monkeypatch.setattr(live.tempfile, "tempdir", str(tmp_path))
+
+    def replace(path):
+        path.rename(tmp_path / "original")
+        path.mkdir()
+        (path / "mine").touch()
+        error = PermissionError("sharing violation")
+        error.winerror = 32
+        raise error
+
+    monkeypatch.setattr(live.shutil, "rmtree", replace)
+    with pytest.raises(ValueError, match="replaced"):
+        with live.scratch() as folder:
+            pass
+    assert (folder / "mine").is_file()
+
+
+@pytest.mark.parametrize("winerror, retries", [(32, 6), (None, 0)])
+def test_persistent_lock_is_reported(tmp_path, monkeypatch, capsys, winerror, retries):
+    monkeypatch.setattr(live.tempfile, "tempdir", str(tmp_path))
+    delays = []
+    monkeypatch.setattr(live.time, "sleep", delays.append)
+
+    def locked(path):
+        error = PermissionError("locked")
+        error.winerror = winerror
+        raise error
+
+    monkeypatch.setattr(live.shutil, "rmtree", locked)
+    with pytest.raises(PermissionError, match="locked"):
+        with live.loopback_scratch() as folder:
+            pass
+    assert len(delays) == retries and folder.is_dir()
+    assert str(folder) in capsys.readouterr().err

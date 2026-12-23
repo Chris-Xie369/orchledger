@@ -28,6 +28,12 @@ hooks for **that invocation only**. Run it only on a clean machine where all
 system hooks have already been reviewed. The test sets effort explicitly and
 checks two resumed threads. It does not measure a provider's cache or charges.
 
+On native Windows, configure a [supported Codex sandbox](https://developers.openai.com/codex/windows)
+before requesting scoped writes. With no Windows sandbox configured, CLI
+0.177.4 can return read-only access. OrchLedger rejects the write before
+submitting a turn. The Windows CI probe selects `unelevated` only in its
+temporary home. The installer leaves your own sandbox settings unchanged.
+
 ## Role consultations
 
 Use a signed-in CLI on your PATH with [Codex app-server](https://developers.openai.com/codex/app-server/) support. The tested version is 0.177.4. From an active `orch-loop` project root, use the installed controller at `$ORCHCTL`.

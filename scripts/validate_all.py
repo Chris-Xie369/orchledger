@@ -276,6 +276,10 @@ def check_skills(errors: List[str], notes: List[str]) -> None:
 
 def check_python_stdlib_and_compat(errors: List[str], notes: List[str]) -> None:
     py_files = sorted((REPO_ROOT / "core").glob("*.py")) + sorted((REPO_ROOT / "scripts").glob("*.py"))
+    # The offline Codex probe shares cleanup with live trials. Audit that
+    # local dependency under the same rules, without allowing other test imports.
+    helper = REPO_ROOT / "tests" / "live_workspace.py"
+    py_files.append(helper)
     checked = 0
     for py_file in py_files:
         checked += 1
@@ -303,6 +307,8 @@ def check_python_stdlib_and_compat(errors: List[str], notes: List[str]) -> None:
                         )
             elif isinstance(node, ast.ImportFrom):
                 if node.level == 0 and node.module:
+                    if py_file == REPO_ROOT / "scripts" / "smoke_codex.py" and node.module == helper.stem:
+                        continue
                     top = node.module.split(".")[0]
                     if top not in STDLIB_ALLOWLIST and top != "core":
                         errors.append(

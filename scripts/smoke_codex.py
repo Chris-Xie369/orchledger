@@ -7,7 +7,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import threading
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,7 +15,9 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tests"))
 from core.codex_rpc import connect  # noqa: E402
+from live_workspace import loopback_scratch  # noqa: E402
 
 
 class ScriptedModel(BaseHTTPRequestHandler):
@@ -93,6 +94,10 @@ wire_api = "responses"
 request_max_retries = 0
 stream_max_retries = 0
 ''')
+        if os.name == "nt":
+            # Without a configured Windows sandbox, 0.177.4 downgrades
+            # workspace-write to read-only. Only configure the disposable home.
+            config.write('\n[windows]\nsandbox = "unelevated"\n')
     binary = shutil.which("codex")
     if not binary:
         raise RuntimeError("Install Codex CLI before running this smoke test.")
@@ -222,11 +227,11 @@ stream_max_retries = 0
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as folder, ThreadingHTTPServer(("127.0.0.1", 0), ScriptedModel) as http:
+    with loopback_scratch() as folder, ThreadingHTTPServer(("127.0.0.1", 0), ScriptedModel) as http:
         http.calls = []
         threading.Thread(target=http.serve_forever, daemon=True).start()
         try:
-            probe(Path(folder).resolve(), http)
+            probe(folder, http)
         except subprocess.CalledProcessError as error:
             print(error.stdout[-1000:], error.stderr[-1000:], file=sys.stderr)
             raise
