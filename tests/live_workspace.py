@@ -47,6 +47,13 @@ def _matching_thread(client, tid, cwd, run_id, role, archived):
     return True
 
 
+def _check_last_turn(client, tid, turn_id):
+    last, = client.call("thread/turns/list", threadId=tid, limit=1,
+                        sortDirection="desc", itemsView="notLoaded")["data"]
+    if last["status"] != "completed" or last["id"] != turn_id:
+        raise ValueError("Test thread advanced or is incomplete.")
+
+
 def _archive_threads(client, run, data):
     latest = {row["thread_id"]: row for row in data["turns"]}
     pending = []
@@ -60,12 +67,11 @@ def _archive_threads(client, run, data):
             continue
         if not _matching_thread(client, tid, cwd, run.run_id, row["role"], False):
             raise ValueError("Test thread not found in this Codex home.")
-        last, = client.call("thread/turns/list", threadId=tid, limit=1,
-                            sortDirection="desc", itemsView="notLoaded")["data"]
-        if last["status"] != "completed" or last["id"] != row["turn_id"]:
-            raise ValueError("Test thread advanced or is incomplete.")
+        _check_last_turn(client, tid, row["turn_id"])
         pending.append((tid, cwd, row["role"]))
     for tid, cwd, role in pending:
+        # A user may have resumed this thread while we preflighted the others.
+        _check_last_turn(client, tid, latest[tid]["turn_id"])
         client.call("thread/archive", threadId=tid)
         if not _matching_thread(client, tid, cwd, run.run_id, role, True):
             raise ValueError("Codex did not confirm the archive.")
@@ -78,12 +84,15 @@ def archive(project, run_id, *, finished_early=False):
         raise ValueError("Expected a live test run ID.")
     run = ledger.RunLedger(project, run_id)
     roles._check_location(run)
-    state = run.load()
-    if (state["run_id"] != run_id or state["workspace_root"] != str(run.workspace_root)
-            or state["active_mode"] != "orch-loop"):
-        raise ValueError("Trial workspace mismatch.")
+    if not run.state_path.is_file():
+        raise ValueError("Unknown trial.")
     with ledger._orch_lock(run.run_dir / "roles"):
         state = run.load()
+        if (state["run_id"] != run_id or state["workspace_root"] != str(run.workspace_root)
+                or state["active_mode"] != "orch-loop"):
+            raise ValueError("Trial workspace mismatch.")
+        if not state.get("role_instance") and (run.run_dir / "roles.json").exists():
+            raise ValueError("Missing trial identity.")
         if not finished_early and state["phase"] != "COMPLETED":
             raise ValueError("Trial is still active.")
         data = roles._read(run, state)
@@ -113,11 +122,13 @@ def scratch():
         try:
             if root.resolve() != root or not os.path.samestat(identity, root.lstat()):
                 raise ValueError("Scratch directory replaced.")
-            # Also cover failures before close, including the second arm of a paired run.
-            for path in root.glob("*/.orch/runs/trial-*"):
-                if path.resolve() != path:
-                    raise ValueError("Linked trial directory.")
-                archive(path.parents[2], path.name, finished_early=True)
+            # Trials use either project/ or arm/project/. Cover interruption
+            # before close, without following linked checkouts into other runs.
+            for pattern in ("*/.orch/runs/trial-*", "*/*/.orch/runs/trial-*"):
+                for path in root.glob(pattern):
+                    if path.resolve() != path:
+                        raise ValueError("Linked trial directory.")
+                    archive(path.parents[2], path.name, finished_early=True)
             if root.resolve() != root or not os.path.samestat(identity, root.lstat()):
                 raise ValueError("Scratch directory changed during archive.")
             shutil.rmtree(root)

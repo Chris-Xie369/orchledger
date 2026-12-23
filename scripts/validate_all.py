@@ -81,6 +81,7 @@ STDLIB_ALLOWLIST: Set[str] = set(getattr(sys, "stdlib_module_names", ())) | {
     "unittest",
     "uuid",
     "warnings",
+    "zipfile",
 }
 
 

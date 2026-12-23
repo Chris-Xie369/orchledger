@@ -38,3 +38,40 @@ def test_installed_host_handoff_and_gate_failures(tmp_path):
     history = call(project, "codex", "status", "--run-id", run["run_id"])
     assert history["latest_verification"]["evidence_id"] == result["evidence"]["evidence_id"]
     assert history["phase"] == "COMPLETED" and project.is_dir()
+
+
+def test_redacted_release_handoffs():
+    import hashlib
+    import json
+    import re
+
+    seen = set()
+    for name, (source, digest, files) in check.PROJECTS.items():
+        text = (ROOT / "docs/evidence/release-040" / f"{name}.json").read_text(encoding="utf-8")
+        assert not re.search(r'/Users/|/private/|/home/|Bearer |API_KEY|"(answer|prompt|turn_id|thread_id|run_id)"', text)
+        data = json.loads(text)
+        assert data["source"] == source and data["source_sha256"] == digest
+        contract = (ROOT / f"tests/trial_{name}_contract.py").read_bytes().replace(b"\r\n", b"\n")
+        assert data["contract_sha256"] == hashlib.sha256(contract).hexdigest()
+        assert data["phase"] == "COMPLETED" and data["history_matches"]
+        assert data["archive_verified"] and data["scratch_removed"]
+        assert data["reviewer"]["approved"] and data["reviewer"]["identifiers_matched"] and data["codex_approved"]
+        assert set(data["refused"]) == {"test_comment", "assertion_removed", "plan_drift", "stale_source"}
+        rows = data["roles"]
+        assert [row["role"] for row in rows] == ["planner", "executor"] * 3 + ["planner"]
+        assert [row["mode"] for row in rows] == ["start"] * 2 + ["resume"] * 5
+        for role in ("planner", "executor"):
+            thread, = {row["thread_hash"] for row in rows if row["role"] == role}
+            assert thread not in seen
+            seen.add(thread)
+        assert all(row["files"] == [] for row in rows[::2])
+        assert all(row["files"] for row in rows[1::2])
+        assert {path for row in rows for path in row["files"]} == set(files)
+        assert [step["step"] for step in data["steps"]] == [1, 2, 3]
+        for step in data["steps"]:
+            assert step["handoff_matched"] and step["premature_close_blocked"] and step["tests_locked"]
+            assert "failed" in step["red"] and "passed" in step["result"]
+            assert step["adhoc"] == (step["step"] < 3)
+            for key in ("execution_id", "plan_sha256", "evidence_id"):
+                assert step[key] not in seen
+                seen.add(step[key])

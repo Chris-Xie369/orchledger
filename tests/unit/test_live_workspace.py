@@ -120,12 +120,15 @@ def test_no_production_sweep(host, tmp_path):
         live.archive(tmp_path, "../other")
 
 
-def test_interrupt_archives_before_removing_scratch(host, tmp_path):
+@pytest.mark.parametrize("nested", [False, True])
+def test_interrupt_archives_before_removing_scratch(host, tmp_path, nested):
     sentinel = tmp_path / "keep"
     sentinel.write_text("keep")
     with pytest.raises(KeyboardInterrupt):
         with live.scratch() as folder:
-            setup(folder / "checkout", host)
+            if nested:
+                (folder / "arm").mkdir()
+            setup(folder / ("arm/checkout" if nested else "checkout"), host)
             raise KeyboardInterrupt
     assert not folder.exists() and len(host.archived) == 3 and sentinel.is_file()
 
@@ -147,3 +150,19 @@ def test_preserve_replacement_directory(tmp_path, monkeypatch):
             folder.mkdir()
             (folder / "mine").touch()
     assert (folder / "mine").is_file()
+
+
+def test_thread_resumed_during_preflight_is_not_archived(tmp_path, host, monkeypatch):
+    run = setup(tmp_path / "checkout", host)
+    first, _, last = host.threads
+    original = host.call
+
+    def race(method, **params):
+        if method == "thread/turns/list" and params["threadId"] == last:
+            host.latest[first]["id"] = "manual"
+        return original(method, **params)
+
+    monkeypatch.setattr(host, "call", race)
+    with pytest.raises(ValueError, match="advanced"):
+        live.archive(run.workspace_root, run.run_id, finished_early=True)
+    assert not host.archived
