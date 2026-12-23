@@ -132,4 +132,5 @@ if __name__ == "__main__":
     parser.add_argument("run_id")
     parser.add_argument("--abandon", action="store_true", help="Archive an unfinished trial you will not resume")
     options = parser.parse_args()
-    archive(options.project, options.run_id, finished_early=options.abandon)
+    count = archive(options.project, options.run_id, finished_early=options.abandon)
+    print(json.dumps({"archived": count}))

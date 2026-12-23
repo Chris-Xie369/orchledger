@@ -9,13 +9,13 @@ import subprocess
 import sys
 import tempfile
 import threading
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tests"))
-from live_workspace import archive, trial_call  # noqa: E402
+sys.path.insert(0, str(ROOT))
 from core.codex_rpc import connect  # noqa: E402
 
 
@@ -83,7 +83,7 @@ def probe(temp: Path, server: ThreadingHTTPServer) -> None:
     def ctl(*cmd):
         return json.loads(run(sys.executable, dest / "core/orchctl.py", *cmd).stdout)
 
-    state = trial_call(project, ctl, "init", "--mode", "orch-loop")
+    state = ctl("init", "--mode", "orch-loop", "--run-id", "trial-" + uuid.uuid4().hex)
     with (dest / "config.toml").open("a", encoding="utf-8") as config:
         config.write(f'''
 [model_providers.fixture]
@@ -211,9 +211,10 @@ stream_max_retries = 0
     print("PASS: reviewed note revisions and replacement receipts with synthetic usage.")
 
     # The two original CLI threads share the same cwd but are not role sessions.
+    cleanup = [sys.executable, ROOT / "tests/live_workspace.py", project, state["run_id"], "--abandon"]
+    assert json.loads(run(*cleanup).stdout)["archived"] == 4
+    assert json.loads(run(*cleanup).stdout)["archived"] == 0
     with patch.dict(os.environ, env, clear=True):
-        assert archive(project, state["run_id"], finished_early=True) == 4
-        assert archive(project, state["run_id"], finished_early=True) == 0
         with connect(project, 30) as client:
             active = client.call("thread/list", cwd=str(project), archived=False, sourceKinds=["exec", "vscode"])["data"]
             assert {row["id"] for row in active} == {planner, executor}
