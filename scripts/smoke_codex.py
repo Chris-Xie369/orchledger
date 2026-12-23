@@ -25,12 +25,23 @@ from live_workspace import loopback_scratch  # noqa: E402
 FIXTURE_MODEL = "gpt-5.5"
 
 
+def sandbox_rights(folder: Path, filename: str):
+    # Log permission masks only, without account names or identifiers.
+    for path in (folder, folder / filename):
+        info = subprocess.run([Path(os.environ["SystemRoot"]) / "System32/icacls.exe", path], capture_output=True, timeout=5)
+        masks = re.findall(rb":((?:\([A-Z,]+\))+)", info.stdout)
+        print("Sandbox permissions", "file" if path != folder else "directory", info.returncode, masks)
+
+
 class ScriptedModel(BaseHTTPRequestHandler):
     def do_POST(self):
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         calls = self.server.calls
         calls.append(request)
         index = len(calls)
+        if index == 9 and os.name == "nt":
+            for folder in self.server.project.glob(".orch/runs/trial-*/roles/write-*"):
+                sandbox_rights(folder, "task.txt")
         if index == 1:
             item = {"type": "function_call", "name": "exec_command", "call_id": "call_1",
                     "arguments": json.dumps({"cmd": "echo probe > forbidden.txt"})}
@@ -73,6 +84,7 @@ class ScriptedModel(BaseHTTPRequestHandler):
 
 def probe(temp: Path, server: ThreadingHTTPServer) -> None:
     home, project = temp / "home", temp / "project"
+    server.project = project
     home.mkdir()
     project.mkdir()
     dest = home / ".codex"
@@ -164,6 +176,31 @@ stream_max_retries = 0
     if not binary:
         raise RuntimeError("Install Codex CLI before running this smoke test.")
     print(run(binary, "--version").stdout.strip())
+    if os.name == "nt":
+        # Isolate filesystem permissions from hooks, app-server and the model.
+        # Both directories are disposable and outside the test repository.
+        for label, mode in (("default", 0o777), ("private", 0o700)):
+            directory = temp / ("sandbox-" + label)
+            directory.mkdir(mode=mode)
+            sample = directory / "sample.txt"
+            sample.write_bytes(b"before")
+            (directory / "probe.py").write_text(
+                "from pathlib import Path\n"
+                "assert Path('sample.txt').read_bytes() == b'before'\n"
+                "Path('sample.txt').write_bytes(b'after')\n"
+                "Path('created.txt').write_bytes(b'created')\n", encoding="utf-8")
+            result = subprocess.run(
+                [binary, "sandbox", "-c", "sandbox_mode=workspace-write",
+                 "-c", "sandbox_workspace_write.exclude_tmpdir_env_var=true",
+                 "-c", "sandbox_workspace_write.exclude_slash_tmp=true",
+                 "--", sys.executable, "-I", "-S", "probe.py"],
+                cwd=directory, env=env, stdin=subprocess.DEVNULL,
+                capture_output=True, timeout=30, text=True, errors="replace")
+            print("Windows workspace sandbox", label, "exit", result.returncode,
+                  "updated", sample.read_bytes() == b"after", "created", (directory / "created.txt").is_file())
+            sandbox_rights(directory, "sample.txt")
+            if result.returncode:
+                print(result.stderr[-600:], file=sys.stderr)
     # Use only on clean runners with vetted system hooks and this temporary CODEX_HOME.
     args = [binary, "exec", "-c", 'model_provider="fixture"',
             "-m", FIXTURE_MODEL, "--json"]
