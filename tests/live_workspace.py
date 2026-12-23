@@ -29,11 +29,16 @@ def trial_call(project, invoke, *args):
 
 
 def _matching_thread(client, tid, cwd, run_id, role, archived):
-    page = client.call("thread/list", includedThreadIds=[tid], cwd=str(cwd), archived=archived)
+    # The server's cwd filter is an exact string comparison. On Windows the
+    # indexed spelling can differ from the native path returned for the thread.
+    # Query one ID, then require the actual path to match on this filesystem.
+    page = client.call("thread/list", includedThreadIds=[tid], modelProviders=[], archived=archived)
     if not page["data"]:
         return False
     thread, = page["data"]
-    if (thread["id"] != tid or Path(thread["cwd"]) != cwd or thread["ephemeral"]
+    if Path(thread["cwd"]) != cwd:
+        raise ValueError("Unexpected working directory for the test thread.")
+    if (thread["id"] != tid or thread["ephemeral"]
             or thread["status"]["type"] not in ("idle", "notLoaded")):
         raise ValueError("Unexpected or busy test thread.")
     # The opening message has the same run and role even in pre-0.4 comparison builds.
@@ -70,6 +75,8 @@ def _archive_threads(client, run, data):
         pending.append((tid, cwd, row["role"]))
     for tid, cwd, role in pending:
         # A user may have resumed this thread while we preflighted the others.
+        if not _matching_thread(client, tid, cwd, run.run_id, role, False):
+            raise ValueError("Test thread disappeared before archival.")
         _check_last_turn(client, tid, latest[tid]["turn_id"])
         client.call("thread/archive", threadId=tid)
         if not _matching_thread(client, tid, cwd, run.run_id, role, True):

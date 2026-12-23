@@ -18,6 +18,7 @@ class Host:
 
     def call(self, method, **params):
         if method == "thread/list":
+            assert "cwd" not in params and params["modelProviders"] == []
             tid, = params["includedThreadIds"]
             row = self.threads.get(tid)
             if not row or (tid in self.archived) != params["archived"]:
@@ -84,12 +85,14 @@ def test_trial_close_and_retry(host, tmp_path):
     assert host.archived == set(ids) and run.state_path.exists()
 
 
-@pytest.mark.parametrize("problem", ["wrong_project", "wrong_run", "advanced", "busy", "missing", "pending", "home"])
+@pytest.mark.parametrize("problem", ["wrong_id", "wrong_project", "wrong_run", "advanced", "busy", "missing", "pending", "home"])
 def test_refuse_before_archiving_any_thread(host, tmp_path, monkeypatch, problem):
     run = setup(tmp_path / "p", host)
     last = list(host.threads)[-1]
     row = host.threads[last]
-    if problem == "wrong_project":
+    if problem == "wrong_id":
+        row["id"] = str(uuid.uuid4())
+    elif problem == "wrong_project":
         row["cwd"] = str(tmp_path)
     elif problem == "wrong_run":
         row["preview"] = row["preview"].replace(run.run_id, "other")
@@ -152,18 +155,22 @@ def test_preserve_replacement_directory(tmp_path, monkeypatch):
     assert (folder / "mine").is_file()
 
 
-def test_thread_resumed_during_preflight_is_not_archived(tmp_path, host, monkeypatch):
+@pytest.mark.parametrize("change", ["last_turn", "busy"])
+def test_thread_resumed_during_preflight_is_not_archived(tmp_path, host, monkeypatch, change):
     run = setup(tmp_path / "checkout", host)
     first, _, last = host.threads
     original = host.call
 
     def race(method, **params):
         if method == "thread/turns/list" and params["threadId"] == last:
-            host.latest[first]["id"] = "manual"
+            if change == "last_turn":
+                host.latest[first]["id"] = "manual"
+            else:
+                host.threads[first]["status"]["type"] = "active"
         return original(method, **params)
 
     monkeypatch.setattr(host, "call", race)
-    with pytest.raises(ValueError, match="advanced"):
+    with pytest.raises(ValueError, match="advanced|busy"):
         live.archive(run.workspace_root, run.run_id, finished_early=True)
     assert not host.archived
 

@@ -338,8 +338,9 @@ stream_max_retries = 0
     assert json.loads(run(*cleanup).stdout)["archived"] == 0
     with patch.dict(os.environ, env, clear=True):
         with connect(project, 30) as client:
-            active = client.call("thread/list", cwd=str(project), archived=False, sourceKinds=["exec", "vscode"])["data"]
+            active = client.call("thread/list", modelProviders=[], archived=False, sourceKinds=["exec", "vscode"])["data"]
             assert {row["id"] for row in active} == {planner, executor}
+            assert all(Path(row["cwd"]) == project for row in active)
     print("PASS: four role threads archived, retry idempotent, two unrelated threads preserved.")
     assert not list((dest / ".tmp").glob("plugins-clone-*"))
     assert not list((project / ".orch" / "runs" / state["run_id"] / "roles").glob("write-*"))
