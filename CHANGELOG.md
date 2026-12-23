@@ -10,6 +10,7 @@ All notable changes to OrchLedger are documented in this file.
 
 - Archive verified Codex role threads after live tests and remove disposable checkouts. Preserve user-supplied work directories and ordinary conversations.
 - Retry removal of staging and test directories when Windows releases file handles late. Check directory ownership again on each attempt and never replay a write or an archive.
+- Create Windows staging directories with explicit access for the current user. Check that the sandbox can update its copy while an identically protected sibling stays unchanged.
 - Add an optional release check that compares both trial records with the acceptance tests and the core modules in all three ZIP files.
 - Accept native Codex patch payloads under the existing staged-file checks. Verify the four installed hooks are active during the CLI test and run the required checks before closing.
 - Exercise role changes, bug fixes, host handoffs and stale delivery checks on two public source packages. Include [acceptance records](docs/release-0.4.0.zh-CN.md) and a [local archive builder](scripts/build_release.py).
