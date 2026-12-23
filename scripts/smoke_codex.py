@@ -19,6 +19,10 @@ sys.path.insert(0, str(ROOT / "tests"))
 from core.codex_rpc import connect  # noqa: E402
 from live_workspace import loopback_scratch  # noqa: E402
 
+# Select a built-in tool schema with native apply_patch. All model responses
+# come from the local fixture, including on Windows without a POSIX shell.
+FIXTURE_MODEL = "gpt-5.5"
+
 
 class ScriptedModel(BaseHTTPRequestHandler):
     def do_POST(self):
@@ -34,8 +38,8 @@ class ScriptedModel(BaseHTTPRequestHandler):
             edits = "".join(f"*** Update File: {name}\n@@\n-{before}\n+{after}\n"
                             for name in ("task.txt", "second.txt"))
             patch = f"*** Begin Patch\n{edits}*** End Patch"
-            item = {"type": "function_call", "name": "exec_command", "call_id": f"call_{index}",
-                    "arguments": json.dumps({"cmd": "apply_patch <<'PATCH'\n" + patch + "\nPATCH"})}
+            item = {"type": "custom_tool_call", "name": "apply_patch", "call_id": f"call_{index}",
+                    "input": patch}
         else:
             answer = "Probe complete."
             if index in (10, 12, 13, 14):
@@ -111,7 +115,7 @@ stream_max_retries = 0
     print(run(binary, "--version").stdout.strip())
     # Use only on clean runners with vetted system hooks and this temporary CODEX_HOME.
     args = [binary, "exec", "--dangerously-bypass-hook-trust", "-c", 'model_provider="fixture"',
-            "-m", "gpt-5.4", "--json"]
+            "-m", FIXTURE_MODEL, "--json"]
 
     def turn(role, thread=None):
         effort = "high" if role == "planner" else "medium"
@@ -121,7 +125,7 @@ stream_max_retries = 0
         actual = next(event["thread_id"] for event in events if event["type"] == "thread.started")
         assert not thread or thread == actual
         request = server.calls[-1]
-        assert request["model"] == "gpt-5.4" and request["reasoning"]["effort"] == effort
+        assert request["model"] == FIXTURE_MODEL and request["reasoning"]["effort"] == effort
         print(role, "resume" if thread else "start", request.get("reasoning"),
               str(request["input"]).count("Active OrchLedger run"), "summary in request")
         assert str(request["input"]).count("Active OrchLedger run") == 1
@@ -140,7 +144,7 @@ stream_max_retries = 0
     print("PASS: planning write denied by hook, two independent threads resumed.")
 
     # Repeat through the installed controller without supplying any thread IDs.
-    config_file.write_text('model_provider="fixture"\nmodel="gpt-5.4"\n' +
+    config_file.write_text(f'model_provider="fixture"\nmodel="{FIXTURE_MODEL}"\n' +
                            config_file.read_text(encoding="utf-8"), encoding="utf-8")
 
     (project / "memory.json").write_text('{"anchors":{"ticket":"CODE-47"}}', encoding="utf-8")
@@ -179,7 +183,22 @@ stream_max_retries = 0
              "--delta-sync", "--sync-file", guide.name, "--smart-compact", "--on-demand",
              "--candidate-file", "policy.py", "--candidate-file", "unused.txt", "--candidate-file", "limits.py",
              "--prompt", "Increment per increment_rule.")
-    initial = ctl(*write, "--memory-file", "memory.json")
+
+    def edit(index, *extra):
+        try:
+            result = ctl(*write, *extra)
+        finally:
+            if len(server.calls) >= index:
+                tools = server.calls[index - 1].get("tools", [])
+                assert any(t.get("name") == "apply_patch" and t.get("type") == "custom" for t in tools)
+            if len(server.calls) > index:
+                output, = [v["output"] for v in server.calls[index]["input"]
+                           if v.get("type") == "custom_tool_call_output" and v.get("call_id") == f"call_{index}"]
+                assert "Exit code: 0" in output, output[:500]
+        assert result["patch_events"] == 1 and result["changed_files"] == ["second.txt", "task.txt"]
+        return result
+
+    initial = edit(8, "--memory-file", "memory.json")
     assert initial["sync"]["sent_files"] == 3 and initial["sync"]["excluded_files"] == 1
     assert initial["sync"]["dependency_paths"] == ["limits.py"]
     reference = str(server.calls[7]["input"])
@@ -193,7 +212,7 @@ stream_max_retries = 0
     ctl("phase", "--to", "PLANNING")
     ctl("phase", "--to", "EXECUTING")
     guide.write_bytes(guide.read_bytes().replace(b"Section 42 unchanged.", b"Section 42 revised."))
-    resumed = ctl(*write)
+    resumed = edit(11)
     assert resumed["sync"]["delta_files"] == 1 and resumed["checkpoint_verified"]
     assert resumed["sync"]["reused_files"] == 2 and resumed["sync"]["focused_files"] == 1
     assert resumed["policy"]["benefit"]["compact_bytes"] > resumed["request_bytes"]
