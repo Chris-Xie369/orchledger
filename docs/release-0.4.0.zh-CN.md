@@ -63,8 +63,10 @@ python3 tests/live_handoff.py --project click --output dist/acceptance/click.jso
 
 在干净的 macOS 或 Linux Git 工作区运行 [构建脚本](../scripts/build_release.py)。源码包只取 HEAD 已提交文件。两个插件包在临时目录中从该源码包生成。目标目录必须是新目录，命令不会创建标签或对外发布。
 
+发布前加上 `--check-handoff-core`，从源码包中读取两份已提交的验收记录。脚本核对两个项目都已交付，验收用例和核心代码的摘要与报告相符，再逐个核对两个插件 ZIP 中的核心文件。任意一处不符就停止，不生成目标目录。这项检查不会调用模型，也不能代替对新代码的实测。
+
 ```sh
-python3 scripts/build_release.py dist/v0.4.0
+python3 scripts/build_release.py dist/v0.4.0 --check-handoff-core docs/evidence/release-040
 cd dist/v0.4.0
 shasum -a 256 -c SHA256SUMS
 agy plugin validate --strict OrchLedger-0.4.0-antigravity-ledger.zip

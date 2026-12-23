@@ -35,7 +35,31 @@ def bundle(source, stage, kind, destination):
                 archive.writestr(item, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
 
 
-def build(output):
+def check_handoff_core(source, evidence, bundles):
+    """Match the committed source and both installed cores to the two trial records."""
+    if evidence.is_absolute() or ".." in evidence.parts:
+        raise ValueError("Use a committed evidence directory inside the source tree.")
+    hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+              for path in (source / "core").glob("*.py")}
+    if not hashes or len(bundles) != 2:
+        raise ValueError("Expected a source core and two Antigravity bundles.")
+    for project in ("click", "packaging"):
+        record = json.loads((source / evidence / (project + ".json")).read_bytes())
+        contract = (source / "tests" / f"trial_{project}_contract.py").read_bytes()
+        if (record["phase"] != "COMPLETED" or not record["source"].startswith(project + "-")
+                or record["core_sha256"] != hashes
+                or record["contract_sha256"] != hashlib.sha256(contract).hexdigest()):
+            raise ValueError(f"Source or acceptance contract does not match the {project} handoff.")
+    for bundle_path in bundles:
+        with zipfile.ZipFile(bundle_path) as archive:
+            installed = {name.removeprefix("core/"): hashlib.sha256(archive.read(name)).hexdigest()
+                         for name in archive.namelist() if name.startswith("core/") and name.endswith(".py")}
+        if installed != hashes:
+            raise ValueError(f"Packaged core does not match the handoffs in {bundle_path.name}.")
+    print(f"Verified {len(hashes)} core modules in the source and both bundles against both handoffs.")
+
+
+def build(output, evidence=None):
     if os.name == "nt":
         raise ValueError("Build on macOS or Linux so the Antigravity hooks use python3.")
     if git("status", "--porcelain", "--untracked-files=no"):
@@ -60,6 +84,8 @@ def build(output):
             subprocess.run([sys.executable, "-B", "scripts/" + script, *args], cwd=source, check=True)
         for kind in ("ledger", "full"):
             bundle(source, stage, kind, products / (name + "-antigravity-" + kind + ".zip"))
+        if evidence is not None:
+            check_handoff_core(source, evidence, sorted(products.glob("*-antigravity-*.zip")))
         checks = []
         for path in sorted(products.glob("*.zip")):
             with zipfile.ZipFile(path) as archive:
@@ -74,4 +100,7 @@ def build(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="New directory for the three ZIP files and SHA256SUMS")
-    build(parser.parse_args().output)
+    parser.add_argument("--check-handoff-core", type=Path, metavar="DIR",
+                        help="Match source and bundles to committed Click and Packaging evidence")
+    args = parser.parse_args()
+    build(args.output, args.check_handoff_core)
