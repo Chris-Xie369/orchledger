@@ -15,7 +15,7 @@ _REPO_ROOT = str(Path(__file__).resolve().parent.parent)
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from core import evidence, ledger, shellparse, worktree  # noqa: E402
+from core import codex_rpc, evidence, ledger, shellparse, worktree  # noqa: E402
 
 SUPPORTED_HOSTS = ("antigravity", "claude-code", "codex", "hermes", "opencode")
 SUPPORTED_EVENTS = (
@@ -426,6 +426,74 @@ def _verification_command(command: str, state: Dict[str, Any]) -> bool:
     ) or argv[:2] in (["npm", "test"], ["go", "test"], ["cargo", "test"])
 
 
+def _staged_role(run: ledger.RunLedger, state: dict, event: dict) -> Optional[GuardDecision]:
+    """Recognize only the pending executor in its disposable staging directory."""
+    instance = state.get("role_instance")
+    if (not isinstance(instance, str) or not re.fullmatch("[0-9a-f]{32}", instance)
+            or event["host"] != "codex"):
+        return None
+    staging = run.run_dir / "roles" / ("write-" + instance)
+    cwd = Path(event["cwd"]).resolve()
+    if not cwd.is_relative_to(staging):
+        return None
+    deny = GuardDecision(allowed=False, action="deny", reason="Only the pending staged patch is allowed.")
+    try:
+        history = ledger._read_json_strict(run.run_dir / "roles.json", "role history")
+        worker = history["bindings"]["executor"]
+        key = worker["key"]
+        if ("write_files" in key) == ("write_file" in key):
+            return deny
+        names = key["write_files"] if "write_files" in key else [key["write_file"]]
+        if (cwd != staging or history["instance"] != instance or history["run_id"] != run.run_id
+                or history["workspace"] != str(run.workspace_root) or not worker.get("pending")
+                or event["session"] != "codex:" + worker["thread_id"] or state["phase"] != "EXECUTING"
+                or state["active_mode"] != "orch-loop" or state["circuit_breaker"]["tripped"]):
+            return deny
+        run._frozen_execution(state)
+        if event["event"] == "PreToolUse":
+            if Path(event["tool_cwd"]).resolve() != staging:
+                return deny
+            allowed = codex_rpc.staged_names(staging, names)
+            if names != sorted(allowed) or any(_scope_denies(state, n) or n in state["locked_tests"] for n in names):
+                return deny
+            args = event["tool_args"]
+            if event["tool_name"].lower() in SHELL_TOOL_NAMES:
+                # Only a quoted, literal, single heredoc. No shell substitutions or suffixes.
+                match = re.fullmatch(r"apply_patch\s*<<\s*'([A-Za-z_]+)'\n(.*)\n\1", event["command"], re.S)
+                if not match or match[1] in match[2].splitlines():
+                    return deny
+                patch = match[2]
+            elif event["tool_name"].lower() == "apply_patch":
+                # Codex 0.177.4 sends the literal patch in tool_input.command.
+                # Accept just one representation and never evaluate it as a shell.
+                fields = [key for key in ("input", "patch", "command") if key in args]
+                if len(fields) != 1 or any(key in args for key in ("cmd", "script", "CommandLine")):
+                    return deny
+                patch = args[fields[0]]
+                if not isinstance(patch, str) or event["command"] != (patch.strip() if fields[0] == "command" else ""):
+                    return deny
+            else:
+                return deny
+            lines = patch.splitlines()
+            if len(lines) < 3 or lines[0] != "*** Begin Patch" or lines[-1] != "*** End Patch":
+                return deny
+            updated = set()
+            prefix = "*** Update File: "
+            for line in lines[1:-1]:
+                if line.startswith("***") and line != "*** End of File":
+                    if not line.startswith(prefix) or line[len(prefix):] not in allowed:
+                        return deny
+                    updated.add(line[len(prefix):])
+            if not updated:
+                return deny
+            if event["target_path"]:
+                codex_rpc.patch_name(staging, event["target_path"], updated)
+    except (ledger.LedgerError, OSError, KeyError, TypeError, AttributeError, ValueError, RuntimeError):
+        return deny
+    # The controller rechecks and accounts for publication in the actual project.
+    return GuardDecision(allowed=True, action="defer", reason="Isolated executor staging only.")
+
+
 def evaluate_policy(norm_event: Dict[str, Any]) -> GuardDecision:
     """Evaluate deterministic orchestration guard rules for a normalized hook event."""
     cwd = norm_event["cwd"]
@@ -456,6 +524,9 @@ def evaluate_policy(norm_event: Dict[str, Any]) -> GuardDecision:
             reason="Fail-closed: unable to load active run state ({0}).".format(exc),
         )
 
+    staged = _staged_role(run_ledger, state, norm_event)
+    if staged is not None:
+        return staged
     phase = state["phase"]
     cb = state["circuit_breaker"]
     ws_root = Path(state["workspace_root"]).resolve()
@@ -570,7 +641,7 @@ def evaluate_policy(norm_event: Dict[str, Any]) -> GuardDecision:
         command_parts, _ = shellparse.split_shell_segments(command)
         controller_calls = [call for _, tokens in command_parts if (call := shellparse.classify_orchctl_segment(tokens))]
         for subcommand, args in controller_calls:
-            if not governs_flow and subcommand not in ("status", "version", "audit-tests", "route"):
+            if not governs_flow and subcommand not in ("status", "usage", "version", "audit-tests", "route"):
                 return GuardDecision(allowed=False, action="deny", reason="Run belongs to another session.")
             if subcommand == "teamwork":
                 if "--allow-amend" in args:
@@ -692,7 +763,8 @@ def evaluate_policy(norm_event: Dict[str, Any]) -> GuardDecision:
         if call_key and phase in ("EXECUTING", *ledger.READ_ONLY_PHASES) and (
             mutating or (shell and command and not shellparse.is_read_only_command(command))
         ) and not controller_command:
-            root = (tool_wt or target_wt)[1] if (tool_wt or target_wt) else ws_root
+            worktree_info = tool_wt or target_wt
+            root = worktree_info[1] if worktree_info else ws_root
             if integration_root is not None and (
                 in_integration or base_dir == integration_root or integration_root in base_dir.parents
             ):

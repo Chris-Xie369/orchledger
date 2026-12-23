@@ -6,6 +6,25 @@ All notable changes to OrchLedger are documented in this file.
 
 ## [Unreleased]
 
+### 0.4.0 release preparation
+
+- Archive verified Codex role threads after live tests and remove disposable checkouts. Preserve user-supplied work directories and ordinary conversations.
+- Retry removal of staging and test directories when Windows releases file handles late. Check directory ownership again on each attempt and never replay a write or an archive.
+- Create Windows staging directories with explicit access for the current user. Check that the sandbox can update its copy while an identically protected sibling stays unchanged.
+- Add an optional release check that compares both trial records with the acceptance tests and the core modules in all three ZIP files.
+- Accept native Codex patch payloads under the existing staged-file checks. Verify the four installed hooks are active during the CLI test and run the required checks before closing.
+- Exercise role changes, bug fixes, host handoffs and stale delivery checks on two public source packages. Include [acceptance records](docs/release-0.4.0.zh-CN.md) and a [local archive builder](scripts/build_release.py).
+
+- Calibrate reload cost from prior rotations of the same role and prefer smaller handoffs near the host limit. Add reviewed, append-only notes and a restricted retry on the same thread after host compaction. Include [72 cycles per project with three strategies](docs/role-marathon-0.4.0.zh-CN.md).
+- Place stable content before changing ledger details on replacement. Follow static Python imports across approved references and distinguish archived sessions from missing history. Include [36 cycles on two projects with three compaction strategies](docs/role-strategies-0.4.0.zh-CN.md).
+- Compare projected total tokens and cache misses for both session choices. Add on-demand Python excerpts and optional file selection. Include [20 cycles of development, changed requirements and regression fixes](docs/role-endurance-0.4.0.zh-CN.md).
+- Forecast context pressure from the pending message and support opt-in file updates with `--delta-sync`, per-role reference indexes and verified receipts. Include [paired development and bug fixes on Packaging and Click, plus a long review](docs/role-delta-0.4.0.zh-CN.md).
+- Compare estimated reload costs with continued uncached input, extract facts from registered plans and send unchanged references once per role thread. Include [two natural-growth comparisons](docs/role-growth-0.4.0.zh-CN.md).
+- Add opt-in smart compaction, verified memory checkpoints, up to eight staged targets per executor and a [paired autonomous coding trial](docs/role-smart-0.4.0.zh-CN.md).
+- Allow an explicitly selected single-file patch in execution, add optional role-local compaction from ledger checkpoints, and meter returning writable executors separately. Include a [paired 32-turn trial](docs/role-long-0.4.0.zh-CN.md).
+- Add opt-in Codex `role` calls for `orch-loop` with separate planner and executor threads, automatic resume, checked fallback and explicit replacement.
+- Add `usage` with per-turn counters and weighted cache coverage by role, session mode and cross-role return. Include [two redacted online trials](docs/role-reuse-0.4.0.zh-CN.md) and an offline replay test.
+
 ## [0.3.0] - 2026-12-22
 
 - Add optional `--brief` CLI replies, refresh summaries when the plan changes and document per-role session reuse.

@@ -1,0 +1,5062 @@
+{
+  "control": [
+    {
+      "project": "click",
+      "source": "click-8.2.1",
+      "archive_sha256": "27c491cc05d968d271d5a1db13e3b5a184636d9d930f148c50b038f0d0646202",
+      "contract_sha256": "a6b81a64fe315280234e61f3e160e78bce6bce407f1e68e3d6756542117e3c4e",
+      "upstream": "738 passed, 22 skipped, 1 xfailed, 1 warning in 0.92s",
+      "original_failure": "3 failed, 4 deselected in 0.03s",
+      "arm": "control",
+      "pair": 1,
+      "control": "66dbdf0837d824fa2183c565c847f6cf3a7d8bc9",
+      "build_id": "dd7499d9399dc8eb53696b7e153cf6daae0ecaed50027498428c9f6a98d09eab",
+      "cli": "codex-cli 0.177.4",
+      "turns": [
+        {
+          "thread_id": "bc67cb78095b",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "start",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:10:02Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "context_window": 258400,
+          "context_tokens": 26167,
+          "usage": {
+            "input_tokens": 26076,
+            "cached_input_tokens": 4352,
+            "uncached_input_tokens": 21724,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 91,
+            "reasoning_output_tokens": 7,
+            "total_tokens": 26167,
+            "cache_hit_pct": 16.69
+          },
+          "auto_memory": {
+            "plan_sha256": "e5125d26b4e9bf00a9efcf86e964a66b008d14a70e8b0c0bfe1073d74f173353",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 43906,
+            "reused_bytes": 0
+          },
+          "step": 1,
+          "question_sha256": "f30c9406e8c0c973a9cd01dc6a5bdb919a72d55ddcebffd5fb181a28af123167",
+          "inputs": {
+            "src/click/types.py": "2814d1c4ddbc711d5567999bf62257f7c3104b0fe9f521b3963a9f108f33e53c",
+            "src/click/__init__.py": "e98c92d5a7b29276742d8c1e5a8ccd672d00f6767fd75c2660886fddc6d0ad8a",
+            "client.md": "6fe754e639259ab091b45285e9b7953090b7b5616bd195a7893b3f1dcb55f985"
+          },
+          "revision_ok": true
+        },
+        {
+          "thread_id": "761fbc1c6710",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "start",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:10:15Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "context_window": 258400,
+          "context_tokens": 27649,
+          "usage": {
+            "input_tokens": 54887,
+            "cached_input_tokens": 27298,
+            "uncached_input_tokens": 27589,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 324,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 55211,
+            "cache_hit_pct": 49.73
+          },
+          "auto_memory": {
+            "plan_sha256": "e5125d26b4e9bf00a9efcf86e964a66b008d14a70e8b0c0bfe1073d74f173353",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 43906,
+            "reused_bytes": 0
+          },
+          "write_files": [
+            "src/click/__init__.py",
+            "src/click/types.py"
+          ],
+          "changed": true,
+          "changed_files": [
+            "src/click/__init__.py",
+            "src/click/types.py"
+          ],
+          "step": 1,
+          "question_sha256": "473256cbc995a71c7e41ff96a4fc6b881143664fb6688199ed7124d034e9c4ea",
+          "inputs": {
+            "src/click/types.py": "2814d1c4ddbc711d5567999bf62257f7c3104b0fe9f521b3963a9f108f33e53c",
+            "src/click/__init__.py": "e98c92d5a7b29276742d8c1e5a8ccd672d00f6767fd75c2660886fddc6d0ad8a",
+            "client.md": "6fe754e639259ab091b45285e9b7953090b7b5616bd195a7893b3f1dcb55f985"
+          },
+          "revision_ok": true,
+          "outputs": {
+            "src/click/types.py": "8b6945153e0e1bbb61d8a6e65a2c4acefe11f6966e11540ae4d88ddd77227e9f",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d"
+          }
+        },
+        {
+          "thread_id": "bc67cb78095b",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:12:26Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "context_window": 258400,
+          "context_tokens": 39640,
+          "usage": {
+            "input_tokens": 39488,
+            "cached_input_tokens": 26073,
+            "uncached_input_tokens": 13415,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 152,
+            "reasoning_output_tokens": 75,
+            "total_tokens": 39640,
+            "cache_hit_pct": 66.03
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 26167,
+            "growth_tokens": null,
+            "projected_tokens": null,
+            "threshold_pct": 95,
+            "cache_hit_pct": null,
+            "cache_measured_turns": 0,
+            "guard_tokens": null,
+            "first_uncached_tokens": 21724,
+            "resume_uncached_tokens": null,
+            "reclaimable_tokens": 0,
+            "avoidable_tokens_per_turn": null,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "warmup"
+          },
+          "auto_memory": {
+            "plan_sha256": "e5125d26b4e9bf00a9efcf86e964a66b008d14a70e8b0c0bfe1073d74f173353",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 44428,
+            "reused_bytes": 0
+          },
+          "step": 2,
+          "question_sha256": "113450c70ac95379936882dad9b5663b2d7895aaaa7ec51915be664e274c82ec",
+          "inputs": {
+            "src/click/types.py": "8b6945153e0e1bbb61d8a6e65a2c4acefe11f6966e11540ae4d88ddd77227e9f",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "80b3fd40df389d8058a9b65ccdeb0d5f746eb7ba0c1c0be3cecb6b4ef331ea82"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ]
+        },
+        {
+          "thread_id": "761fbc1c6710",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "resume",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:13:02Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 3,
+          "context_window": 258400,
+          "context_tokens": 42479,
+          "usage": {
+            "input_tokens": 125309,
+            "cached_input_tokens": 110486,
+            "uncached_input_tokens": 14823,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 1296,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 126605,
+            "cache_hit_pct": 88.17
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 27649,
+            "growth_tokens": null,
+            "projected_tokens": null,
+            "threshold_pct": 95,
+            "cache_hit_pct": null,
+            "cache_measured_turns": 0,
+            "guard_tokens": null,
+            "first_uncached_tokens": 27589,
+            "resume_uncached_tokens": null,
+            "reclaimable_tokens": 0,
+            "avoidable_tokens_per_turn": null,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "warmup"
+          },
+          "auto_memory": {
+            "plan_sha256": "e5125d26b4e9bf00a9efcf86e964a66b008d14a70e8b0c0bfe1073d74f173353",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 44428,
+            "reused_bytes": 0
+          },
+          "write_files": [
+            "src/click/__init__.py",
+            "src/click/types.py"
+          ],
+          "changed": true,
+          "changed_files": [
+            "src/click/types.py"
+          ],
+          "step": 2,
+          "question_sha256": "b06a7765f5dc52856b792f43ca41742b43931aefc8029bd0972e238f747e805f",
+          "inputs": {
+            "src/click/types.py": "8b6945153e0e1bbb61d8a6e65a2c4acefe11f6966e11540ae4d88ddd77227e9f",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "80b3fd40df389d8058a9b65ccdeb0d5f746eb7ba0c1c0be3cecb6b4ef331ea82"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "outputs": {
+            "src/click/types.py": "a87094a7d4b29cd0a4fa8664fbf37b5cb6469f2048d664357737c73c6344e85f",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d"
+          }
+        },
+        {
+          "thread_id": "bc67cb78095b",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:13:29Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "context_window": 258400,
+          "context_tokens": 49462,
+          "usage": {
+            "input_tokens": 49335,
+            "cached_input_tokens": 39485,
+            "uncached_input_tokens": 9850,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 127,
+            "reasoning_output_tokens": 44,
+            "total_tokens": 49462,
+            "cache_hit_pct": 80.03
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 39640,
+            "growth_tokens": 13473,
+            "projected_tokens": 53113,
+            "threshold_pct": 80,
+            "cache_hit_pct": 66.03,
+            "cache_measured_turns": 1,
+            "guard_tokens": 53113,
+            "first_uncached_tokens": 21724,
+            "resume_uncached_tokens": 13415,
+            "reclaimable_tokens": 13473,
+            "avoidable_tokens_per_turn": 0,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "e5125d26b4e9bf00a9efcf86e964a66b008d14a70e8b0c0bfe1073d74f173353",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 2,
+            "reused_files": 1,
+            "sent_bytes": 39170,
+            "reused_bytes": 4523
+          },
+          "step": 3,
+          "question_sha256": "67117e9b6a4abdf682b5b4bcae93dff6935079f16e87758ee92b3ca1157e8752",
+          "inputs": {
+            "src/click/types.py": "a87094a7d4b29cd0a4fa8664fbf37b5cb6469f2048d664357737c73c6344e85f",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "40c6dc2c0751f12ed833b04fce425aa1067760fa00931de68e59960be08ca8ce"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ]
+        },
+        {
+          "thread_id": "761fbc1c6710",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "resume",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:13:45Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "context_window": 258400,
+          "context_tokens": 52265,
+          "usage": {
+            "input_tokens": 103990,
+            "cached_input_tokens": 94205,
+            "uncached_input_tokens": 9785,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 430,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 104420,
+            "cache_hit_pct": 90.59
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 42479,
+            "growth_tokens": 14830,
+            "projected_tokens": 57309,
+            "threshold_pct": 80,
+            "cache_hit_pct": 88.17,
+            "cache_measured_turns": 1,
+            "guard_tokens": 57309,
+            "first_uncached_tokens": 27589,
+            "resume_uncached_tokens": 14823,
+            "reclaimable_tokens": 14830,
+            "avoidable_tokens_per_turn": 0,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "e5125d26b4e9bf00a9efcf86e964a66b008d14a70e8b0c0bfe1073d74f173353",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 2,
+            "reused_files": 1,
+            "sent_bytes": 39170,
+            "reused_bytes": 4523
+          },
+          "write_files": [
+            "src/click/__init__.py",
+            "src/click/types.py"
+          ],
+          "changed": true,
+          "changed_files": [
+            "src/click/types.py"
+          ],
+          "step": 3,
+          "question_sha256": "644843014f3de510ef694810f1c43fbecd21e4908712a7b1c93fdae02939e688",
+          "inputs": {
+            "src/click/types.py": "a87094a7d4b29cd0a4fa8664fbf37b5cb6469f2048d664357737c73c6344e85f",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "40c6dc2c0751f12ed833b04fce425aa1067760fa00931de68e59960be08ca8ce"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "outputs": {
+            "src/click/types.py": "32a2aa2ea041f39fffbfa33e02b517ac633436716cc90353d3b8866f438108c0",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d"
+          }
+        },
+        {
+          "thread_id": "bc67cb78095b",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "REVIEWING",
+          "timestamp": "2026-12-22T14:14:30Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "context_window": 258400,
+          "context_tokens": 61312,
+          "usage": {
+            "input_tokens": 61178,
+            "cached_input_tokens": 49332,
+            "uncached_input_tokens": 11846,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 134,
+            "reasoning_output_tokens": 69,
+            "total_tokens": 61312,
+            "cache_hit_pct": 80.64
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 49462,
+            "growth_tokens": 11648,
+            "projected_tokens": 61110,
+            "threshold_pct": 80,
+            "cache_hit_pct": 73.81,
+            "cache_measured_turns": 2,
+            "guard_tokens": 61110,
+            "first_uncached_tokens": 21724,
+            "resume_uncached_tokens": 9850,
+            "reclaimable_tokens": 23295,
+            "avoidable_tokens_per_turn": 0,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "e5125d26b4e9bf00a9efcf86e964a66b008d14a70e8b0c0bfe1073d74f173353",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 1,
+            "reused_files": 2,
+            "sent_bytes": 38449,
+            "reused_bytes": 5567
+          },
+          "step": 4,
+          "question_sha256": "3fb0de9ecb6cbea041954d65d2020cc471d2ad546b8b835ea83141d066e8b27f",
+          "inputs": {
+            "src/click/types.py": "32a2aa2ea041f39fffbfa33e02b517ac633436716cc90353d3b8866f438108c0",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "40c6dc2c0751f12ed833b04fce425aa1067760fa00931de68e59960be08ca8ce"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "step": 1,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "f5a5b193f49c9860bee1d906c9f5ce27bb2b4d3632c0198ca4ac8d9e516001d8",
+          "result": "2 passed, 5 deselected in 0.01s",
+          "red": "3 failed, 4 deselected in 0.03s"
+        },
+        {
+          "step": 2,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "194221666bcd0ea07fd76e327d09eef97ace5c56c0f69f59ee2cd0193fad5ea2",
+          "result": "5 passed, 2 deselected in 0.01s"
+        },
+        {
+          "step": 3,
+          "ok": false,
+          "locked": true,
+          "diff_sha256": "ad7077190df75c545c8a9e58aa9d11435cf042f09d06a1e0232a84a26a2121cf",
+          "result": "14 failed, 731 passed, 22 skipped, 1 xfailed, 1 warning in 1.19s"
+        },
+        {
+          "step": 3,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "ad7077190df75c545c8a9e58aa9d11435cf042f09d06a1e0232a84a26a2121cf",
+          "result": "745 passed, 22 skipped, 1 xfailed, 1 warning in 0.94s"
+        }
+      ],
+      "completed": true,
+      "approved": true,
+      "overall": {
+        "turns": 7,
+        "input_tokens": 460263,
+        "output_tokens": 2554,
+        "total_tokens": 462817,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 195,
+        "cached_input_tokens": 351231,
+        "uncached_input_tokens": 109032,
+        "measured_turns": 7,
+        "cache_measured_turns": 7,
+        "cache_measured_input_tokens": 460263,
+        "cache_hit_pct": 76.31
+      },
+      "writes": {
+        "turns": 3,
+        "input_tokens": 284186,
+        "output_tokens": 2050,
+        "total_tokens": 286236,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 0,
+        "cached_input_tokens": 231989,
+        "uncached_input_tokens": 52197,
+        "measured_turns": 3,
+        "cache_measured_turns": 3,
+        "cache_measured_input_tokens": 284186,
+        "cache_hit_pct": 81.63
+      }
+    },
+    {
+      "project": "click",
+      "source": "click-8.2.1",
+      "archive_sha256": "27c491cc05d968d271d5a1db13e3b5a184636d9d930f148c50b038f0d0646202",
+      "contract_sha256": "a6b81a64fe315280234e61f3e160e78bce6bce407f1e68e3d6756542117e3c4e",
+      "upstream": "738 passed, 22 skipped, 1 xfailed, 1 warning in 0.92s",
+      "original_failure": "3 failed, 4 deselected in 0.03s",
+      "arm": "control",
+      "pair": 2,
+      "control": "66dbdf0837d824fa2183c565c847f6cf3a7d8bc9",
+      "build_id": "dd7499d9399dc8eb53696b7e153cf6daae0ecaed50027498428c9f6a98d09eab",
+      "cli": "codex-cli 0.177.4",
+      "turns": [
+        {
+          "thread_id": "d5f9e7ba01f4",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "start",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:14:49Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "context_window": 258400,
+          "context_tokens": 28374,
+          "usage": {
+            "input_tokens": 28190,
+            "cached_input_tokens": 0,
+            "uncached_input_tokens": 28190,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 184,
+            "reasoning_output_tokens": 103,
+            "total_tokens": 28374,
+            "cache_hit_pct": 0.0
+          },
+          "auto_memory": {
+            "plan_sha256": "8e33af2fcfa9d27458e4b730cd6d5a589339faa7d6d426c82e85efd4eabde8e6",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 43906,
+            "reused_bytes": 0
+          },
+          "step": 1,
+          "question_sha256": "f30c9406e8c0c973a9cd01dc6a5bdb919a72d55ddcebffd5fb181a28af123167",
+          "inputs": {
+            "src/click/types.py": "2814d1c4ddbc711d5567999bf62257f7c3104b0fe9f521b3963a9f108f33e53c",
+            "src/click/__init__.py": "e98c92d5a7b29276742d8c1e5a8ccd672d00f6767fd75c2660886fddc6d0ad8a",
+            "client.md": "d218bab0ff44bf9b0ad43dc1fb268eef8b8a8754658ad84a6d9812dad71c49ae"
+          },
+          "revision_ok": true
+        },
+        {
+          "thread_id": "89eff20f4c82",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "start",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:15:03Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "context_window": 258400,
+          "context_tokens": 27730,
+          "usage": {
+            "input_tokens": 55037,
+            "cached_input_tokens": 27370,
+            "uncached_input_tokens": 27667,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 333,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 55370,
+            "cache_hit_pct": 49.73
+          },
+          "auto_memory": {
+            "plan_sha256": "8e33af2fcfa9d27458e4b730cd6d5a589339faa7d6d426c82e85efd4eabde8e6",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 43906,
+            "reused_bytes": 0
+          },
+          "write_files": [
+            "src/click/__init__.py",
+            "src/click/types.py"
+          ],
+          "changed": true,
+          "changed_files": [
+            "src/click/__init__.py",
+            "src/click/types.py"
+          ],
+          "step": 1,
+          "question_sha256": "ca87f219e8b6e2bc12807b27c6070dff9c247c4fafe4907b0457f8bc41b1e9e0",
+          "inputs": {
+            "src/click/types.py": "2814d1c4ddbc711d5567999bf62257f7c3104b0fe9f521b3963a9f108f33e53c",
+            "src/click/__init__.py": "e98c92d5a7b29276742d8c1e5a8ccd672d00f6767fd75c2660886fddc6d0ad8a",
+            "client.md": "d218bab0ff44bf9b0ad43dc1fb268eef8b8a8754658ad84a6d9812dad71c49ae"
+          },
+          "revision_ok": true,
+          "outputs": {
+            "src/click/types.py": "e8769b1d95e2384aa6c518af60410950eff5d060c8a06e335e87e57d1be61fd7",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d"
+          }
+        },
+        {
+          "thread_id": "d5f9e7ba01f4",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:15:27Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "context_window": 258400,
+          "context_tokens": 41843,
+          "usage": {
+            "input_tokens": 41681,
+            "cached_input_tokens": 28187,
+            "uncached_input_tokens": 13494,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 162,
+            "reasoning_output_tokens": 80,
+            "total_tokens": 41843,
+            "cache_hit_pct": 67.63
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 28374,
+            "growth_tokens": null,
+            "projected_tokens": null,
+            "threshold_pct": 95,
+            "cache_hit_pct": null,
+            "cache_measured_turns": 0,
+            "guard_tokens": null,
+            "first_uncached_tokens": 28190,
+            "resume_uncached_tokens": null,
+            "reclaimable_tokens": 0,
+            "avoidable_tokens_per_turn": null,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "warmup"
+          },
+          "auto_memory": {
+            "plan_sha256": "8e33af2fcfa9d27458e4b730cd6d5a589339faa7d6d426c82e85efd4eabde8e6",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 44449,
+            "reused_bytes": 0
+          },
+          "step": 2,
+          "question_sha256": "c5a41598bf1d3ce2935803f3458300cff1a02418e692f13a48a0fc17af40d2ac",
+          "inputs": {
+            "src/click/types.py": "e8769b1d95e2384aa6c518af60410950eff5d060c8a06e335e87e57d1be61fd7",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "518883313ce9decbb541e988510a4cd7617aa0ca3269f2507a2582033918c907"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ]
+        },
+        {
+          "thread_id": "89eff20f4c82",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "resume",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:15:47Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "context_window": 258400,
+          "context_tokens": 41881,
+          "usage": {
+            "input_tokens": 83013,
+            "cached_input_tokens": 68873,
+            "uncached_input_tokens": 14140,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 642,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 83655,
+            "cache_hit_pct": 82.97
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 27730,
+            "growth_tokens": null,
+            "projected_tokens": null,
+            "threshold_pct": 95,
+            "cache_hit_pct": null,
+            "cache_measured_turns": 0,
+            "guard_tokens": null,
+            "first_uncached_tokens": 27667,
+            "resume_uncached_tokens": null,
+            "reclaimable_tokens": 0,
+            "avoidable_tokens_per_turn": null,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "warmup"
+          },
+          "auto_memory": {
+            "plan_sha256": "8e33af2fcfa9d27458e4b730cd6d5a589339faa7d6d426c82e85efd4eabde8e6",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 44449,
+            "reused_bytes": 0
+          },
+          "write_files": [
+            "src/click/__init__.py",
+            "src/click/types.py"
+          ],
+          "changed": true,
+          "changed_files": [
+            "src/click/types.py"
+          ],
+          "step": 2,
+          "question_sha256": "3fe01b1f0edea5d43bfeb5e9ddb82a50434f99677a7e2737b2f0f54b70723c12",
+          "inputs": {
+            "src/click/types.py": "e8769b1d95e2384aa6c518af60410950eff5d060c8a06e335e87e57d1be61fd7",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "518883313ce9decbb541e988510a4cd7617aa0ca3269f2507a2582033918c907"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "outputs": {
+            "src/click/types.py": "f373a87f6381b5b45ea12ee3cee6ddde4209c9db86f5d2d0492bf3c62b5ab76a",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d"
+          }
+        },
+        {
+          "thread_id": "d5f9e7ba01f4",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:16:21Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "context_window": 258400,
+          "context_tokens": 53738,
+          "usage": {
+            "input_tokens": 53653,
+            "cached_input_tokens": 41678,
+            "uncached_input_tokens": 11975,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 85,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 53738,
+            "cache_hit_pct": 77.68
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 41843,
+            "growth_tokens": 13469,
+            "projected_tokens": 55312,
+            "threshold_pct": 80,
+            "cache_hit_pct": 67.63,
+            "cache_measured_turns": 1,
+            "guard_tokens": 55312,
+            "first_uncached_tokens": 28190,
+            "resume_uncached_tokens": 13494,
+            "reclaimable_tokens": 13469,
+            "avoidable_tokens_per_turn": 25,
+            "payback_turns": 1128,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "8e33af2fcfa9d27458e4b730cd6d5a589339faa7d6d426c82e85efd4eabde8e6",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 2,
+            "reused_files": 1,
+            "sent_bytes": 39172,
+            "reused_bytes": 4523
+          },
+          "step": 3,
+          "question_sha256": "67117e9b6a4abdf682b5b4bcae93dff6935079f16e87758ee92b3ca1157e8752",
+          "inputs": {
+            "src/click/types.py": "f373a87f6381b5b45ea12ee3cee6ddde4209c9db86f5d2d0492bf3c62b5ab76a",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "bf5b4d252a26a1461718748ceecf04661e1b043af33b457fd97d0032e3ce18eb"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ]
+        },
+        {
+          "thread_id": "89eff20f4c82",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "resume",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:16:37Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "context_window": 258400,
+          "context_tokens": 52215,
+          "usage": {
+            "input_tokens": 103875,
+            "cached_input_tokens": 93537,
+            "uncached_input_tokens": 10338,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 446,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 104321,
+            "cache_hit_pct": 90.05
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 41881,
+            "growth_tokens": 14151,
+            "projected_tokens": 56032,
+            "threshold_pct": 80,
+            "cache_hit_pct": 82.97,
+            "cache_measured_turns": 1,
+            "guard_tokens": 56032,
+            "first_uncached_tokens": 27667,
+            "resume_uncached_tokens": 14140,
+            "reclaimable_tokens": 14151,
+            "avoidable_tokens_per_turn": 0,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "8e33af2fcfa9d27458e4b730cd6d5a589339faa7d6d426c82e85efd4eabde8e6",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 2,
+            "reused_files": 1,
+            "sent_bytes": 39172,
+            "reused_bytes": 4523
+          },
+          "write_files": [
+            "src/click/__init__.py",
+            "src/click/types.py"
+          ],
+          "changed": true,
+          "changed_files": [
+            "src/click/types.py"
+          ],
+          "step": 3,
+          "question_sha256": "b8865b40711b9a841b1ea563e4edf9abac2f5a54084d303d07f7c2c8cf8b59fc",
+          "inputs": {
+            "src/click/types.py": "f373a87f6381b5b45ea12ee3cee6ddde4209c9db86f5d2d0492bf3c62b5ab76a",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "bf5b4d252a26a1461718748ceecf04661e1b043af33b457fd97d0032e3ce18eb"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "outputs": {
+            "src/click/types.py": "a23275fa1c32525e341b754c36344838b5feffe01b5f993bf6f8f6e3075dce8f",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d"
+          }
+        },
+        {
+          "thread_id": "d5f9e7ba01f4",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "REVIEWING",
+          "timestamp": "2026-12-22T14:17:12Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "context_window": 258400,
+          "context_tokens": 62962,
+          "usage": {
+            "input_tokens": 62826,
+            "cached_input_tokens": 53650,
+            "uncached_input_tokens": 9176,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 136,
+            "reasoning_output_tokens": 69,
+            "total_tokens": 62962,
+            "cache_hit_pct": 85.39
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 53738,
+            "growth_tokens": 12682,
+            "projected_tokens": 66420,
+            "threshold_pct": 80,
+            "cache_hit_pct": 73.28,
+            "cache_measured_turns": 2,
+            "guard_tokens": 66420,
+            "first_uncached_tokens": 28190,
+            "resume_uncached_tokens": 11975,
+            "reclaimable_tokens": 25364,
+            "avoidable_tokens_per_turn": 0,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "8e33af2fcfa9d27458e4b730cd6d5a589339faa7d6d426c82e85efd4eabde8e6",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 1,
+            "reused_files": 2,
+            "sent_bytes": 38464,
+            "reused_bytes": 5567
+          },
+          "step": 4,
+          "question_sha256": "3fb0de9ecb6cbea041954d65d2020cc471d2ad546b8b835ea83141d066e8b27f",
+          "inputs": {
+            "src/click/types.py": "a23275fa1c32525e341b754c36344838b5feffe01b5f993bf6f8f6e3075dce8f",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "bf5b4d252a26a1461718748ceecf04661e1b043af33b457fd97d0032e3ce18eb"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "step": 1,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "9849ec51b853d12ac5ff14cb0019670d3d96ef6efc97f13aeb03f7af3e277352",
+          "result": "2 passed, 5 deselected in 0.01s",
+          "red": "3 failed, 4 deselected in 0.03s"
+        },
+        {
+          "step": 2,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "1ffacb391fd69f139c39deb17c82d4165c895b45d5d3ba8da3a9c3e8116cbc3b",
+          "result": "5 passed, 2 deselected in 0.01s"
+        },
+        {
+          "step": 3,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "6758dbe1e432a496aacd248938a9c6ac71281a30a69d7e784f5c8a28f0648188",
+          "result": "745 passed, 22 skipped, 1 xfailed, 1 warning in 0.64s"
+        }
+      ],
+      "completed": true,
+      "approved": true,
+      "overall": {
+        "turns": 7,
+        "input_tokens": 428275,
+        "output_tokens": 1988,
+        "total_tokens": 430263,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 252,
+        "cached_input_tokens": 313295,
+        "uncached_input_tokens": 114980,
+        "measured_turns": 7,
+        "cache_measured_turns": 7,
+        "cache_measured_input_tokens": 428275,
+        "cache_hit_pct": 73.15
+      },
+      "writes": {
+        "turns": 3,
+        "input_tokens": 241925,
+        "output_tokens": 1421,
+        "total_tokens": 243346,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 0,
+        "cached_input_tokens": 189780,
+        "uncached_input_tokens": 52145,
+        "measured_turns": 3,
+        "cache_measured_turns": 3,
+        "cache_measured_input_tokens": 241925,
+        "cache_hit_pct": 78.45
+      }
+    },
+    {
+      "project": "packaging",
+      "source": "packaging-25.0",
+      "archive_sha256": "d443872c98d677bf60f6a1f2f8c1cb748e8fe762d2bf9d3148b5599295b0fc4f",
+      "contract_sha256": "e67ccf97aae502dcde989027fc4198273f9fc45b8e376352344fda314688aed0",
+      "upstream": "26947 passed, 1 skipped, 6 warnings in 5.16s",
+      "original_failure": "2 failed, 1 passed, 4 deselected in 0.02s",
+      "arm": "control",
+      "pair": 1,
+      "control": "66dbdf0837d824fa2183c565c847f6cf3a7d8bc9",
+      "build_id": "dd7499d9399dc8eb53696b7e153cf6daae0ecaed50027498428c9f6a98d09eab",
+      "cli": "codex-cli 0.177.4",
+      "turns": [
+        {
+          "thread_id": "9222b892180a",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "start",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:10:02Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "context_window": 258400,
+          "context_tokens": 24175,
+          "usage": {
+            "input_tokens": 24005,
+            "cached_input_tokens": 0,
+            "uncached_input_tokens": 24005,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 170,
+            "reasoning_output_tokens": 90,
+            "total_tokens": 24175,
+            "cache_hit_pct": 0.0
+          },
+          "auto_memory": {
+            "plan_sha256": "7cb02216f25a875292f5579291edffeed22663f6cee7ac0ceca7d35f0e6178b2",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 22685,
+            "reused_bytes": 0
+          },
+          "step": 1,
+          "question_sha256": "f30c9406e8c0c973a9cd01dc6a5bdb919a72d55ddcebffd5fb181a28af123167",
+          "inputs": {
+            "src/packaging/version.py": "a257f2ba4fc33db7e5364278c0159eb57435edcef8c770c1e74d5d7a052fec36",
+            "src/packaging/utils.py": "d05dc787d385b9182b8538066549792b6d85bf560fdad665d73ff680eea42620",
+            "client.md": "5a2df0451900d85ab6eeb658e3eb4e400ec549eccec6f3f0bdfcb90cdb35835c"
+          },
+          "revision_ok": true
+        },
+        {
+          "thread_id": "4adf59c16683",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "start",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:10:15Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "context_window": 258400,
+          "context_tokens": 25637,
+          "usage": {
+            "input_tokens": 50835,
+            "cached_input_tokens": 25248,
+            "uncached_input_tokens": 25587,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 340,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 51175,
+            "cache_hit_pct": 49.67
+          },
+          "auto_memory": {
+            "plan_sha256": "7cb02216f25a875292f5579291edffeed22663f6cee7ac0ceca7d35f0e6178b2",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 22685,
+            "reused_bytes": 0
+          },
+          "write_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "changed": true,
+          "changed_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "step": 1,
+          "question_sha256": "ad89081719a2908b4e3a22a8deaf6d40bd4283181c504ecb908656af4490885d",
+          "inputs": {
+            "src/packaging/version.py": "a257f2ba4fc33db7e5364278c0159eb57435edcef8c770c1e74d5d7a052fec36",
+            "src/packaging/utils.py": "d05dc787d385b9182b8538066549792b6d85bf560fdad665d73ff680eea42620",
+            "client.md": "5a2df0451900d85ab6eeb658e3eb4e400ec549eccec6f3f0bdfcb90cdb35835c"
+          },
+          "revision_ok": true,
+          "outputs": {
+            "src/packaging/version.py": "9eb4394a4ac4d07223fac21c7abb2a1a478039a1be15b79d16d307f97b11132e",
+            "src/packaging/utils.py": "fe56da80782fec7a4b5f03f9a80d509aa2c998e8df1a7fabd7b7fac36b5af537"
+          }
+        },
+        {
+          "thread_id": "9222b892180a",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:12:25Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "context_window": 258400,
+          "context_tokens": 30682,
+          "usage": {
+            "input_tokens": 30605,
+            "cached_input_tokens": 24002,
+            "uncached_input_tokens": 6603,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 77,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 30682,
+            "cache_hit_pct": 78.43
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 24175,
+            "growth_tokens": null,
+            "projected_tokens": null,
+            "threshold_pct": 95,
+            "cache_hit_pct": null,
+            "cache_measured_turns": 0,
+            "guard_tokens": null,
+            "first_uncached_tokens": 24005,
+            "resume_uncached_tokens": null,
+            "reclaimable_tokens": 0,
+            "avoidable_tokens_per_turn": null,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "warmup"
+          },
+          "auto_memory": {
+            "plan_sha256": "7cb02216f25a875292f5579291edffeed22663f6cee7ac0ceca7d35f0e6178b2",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 23313,
+            "reused_bytes": 0
+          },
+          "step": 2,
+          "question_sha256": "93ff3f1e86f1661b697cc2cb918c21c1263c3136d55c949eeb13b857e9ced5da",
+          "inputs": {
+            "src/packaging/version.py": "9eb4394a4ac4d07223fac21c7abb2a1a478039a1be15b79d16d307f97b11132e",
+            "src/packaging/utils.py": "fe56da80782fec7a4b5f03f9a80d509aa2c998e8df1a7fabd7b7fac36b5af537",
+            "client.md": "6e5499d5472f26fb667bff2294e407dc22fe38edac31fe0a8a3c9ed4121c2284"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ]
+        },
+        {
+          "thread_id": "4adf59c16683",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "resume",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:12:35Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "context_window": 258400,
+          "context_tokens": 35029,
+          "usage": {
+            "input_tokens": 69790,
+            "cached_input_tokens": 60381,
+            "uncached_input_tokens": 9409,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 180,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 69970,
+            "cache_hit_pct": 86.52
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 25637,
+            "growth_tokens": null,
+            "projected_tokens": null,
+            "threshold_pct": 95,
+            "cache_hit_pct": null,
+            "cache_measured_turns": 0,
+            "guard_tokens": null,
+            "first_uncached_tokens": 25587,
+            "resume_uncached_tokens": null,
+            "reclaimable_tokens": 0,
+            "avoidable_tokens_per_turn": null,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "warmup"
+          },
+          "auto_memory": {
+            "plan_sha256": "7cb02216f25a875292f5579291edffeed22663f6cee7ac0ceca7d35f0e6178b2",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 23313,
+            "reused_bytes": 0
+          },
+          "write_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "changed": true,
+          "changed_files": [
+            "src/packaging/utils.py"
+          ],
+          "step": 2,
+          "question_sha256": "da758a3e9fca9430261fe805712548a2fcc9cc6a35e27bd56d5f5e2794473948",
+          "inputs": {
+            "src/packaging/version.py": "9eb4394a4ac4d07223fac21c7abb2a1a478039a1be15b79d16d307f97b11132e",
+            "src/packaging/utils.py": "fe56da80782fec7a4b5f03f9a80d509aa2c998e8df1a7fabd7b7fac36b5af537",
+            "client.md": "6e5499d5472f26fb667bff2294e407dc22fe38edac31fe0a8a3c9ed4121c2284"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "outputs": {
+            "src/packaging/version.py": "9eb4394a4ac4d07223fac21c7abb2a1a478039a1be15b79d16d307f97b11132e",
+            "src/packaging/utils.py": "7ea1c904bf91a48251f22b79b041a1de0a62732e62d44f3e72078e49e271016f"
+          }
+        },
+        {
+          "thread_id": "9222b892180a",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:13:29Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "context_window": 258400,
+          "context_tokens": 32528,
+          "usage": {
+            "input_tokens": 32447,
+            "cached_input_tokens": 30602,
+            "uncached_input_tokens": 1845,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 81,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 32528,
+            "cache_hit_pct": 94.31
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 30682,
+            "growth_tokens": 6507,
+            "projected_tokens": 37189,
+            "threshold_pct": 80,
+            "cache_hit_pct": 78.43,
+            "cache_measured_turns": 1,
+            "guard_tokens": 37189,
+            "first_uncached_tokens": 24005,
+            "resume_uncached_tokens": 6603,
+            "reclaimable_tokens": 6507,
+            "avoidable_tokens_per_turn": 96,
+            "payback_turns": 251,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "7cb02216f25a875292f5579291edffeed22663f6cee7ac0ceca7d35f0e6178b2",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 2,
+            "reused_files": 1,
+            "sent_bytes": 6273,
+            "reused_bytes": 17048
+          },
+          "step": 3,
+          "question_sha256": "67117e9b6a4abdf682b5b4bcae93dff6935079f16e87758ee92b3ca1157e8752",
+          "inputs": {
+            "src/packaging/version.py": "9eb4394a4ac4d07223fac21c7abb2a1a478039a1be15b79d16d307f97b11132e",
+            "src/packaging/utils.py": "7ea1c904bf91a48251f22b79b041a1de0a62732e62d44f3e72078e49e271016f",
+            "client.md": "bf0f31ed6f294e978d1b29fb290e4dd5b715edebae334b8d1ee9841398eaf0a2"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ]
+        },
+        {
+          "thread_id": "4adf59c16683",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "resume",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:13:45Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "context_window": 258400,
+          "context_tokens": 40039,
+          "usage": {
+            "input_tokens": 79561,
+            "cached_input_tokens": 74555,
+            "uncached_input_tokens": 5006,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 419,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 79980,
+            "cache_hit_pct": 93.71
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 35029,
+            "growth_tokens": 9392,
+            "projected_tokens": 44421,
+            "threshold_pct": 80,
+            "cache_hit_pct": 86.52,
+            "cache_measured_turns": 1,
+            "guard_tokens": 44421,
+            "first_uncached_tokens": 25587,
+            "resume_uncached_tokens": 9409,
+            "reclaimable_tokens": 9392,
+            "avoidable_tokens_per_turn": 17,
+            "payback_turns": 1506,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "7cb02216f25a875292f5579291edffeed22663f6cee7ac0ceca7d35f0e6178b2",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 2,
+            "reused_files": 1,
+            "sent_bytes": 6273,
+            "reused_bytes": 17048
+          },
+          "write_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "changed": true,
+          "changed_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "step": 3,
+          "question_sha256": "cdbb9ca8f03afd43e67420fa2db3b322de50fc045c50cfb7f82e577c3d7e0567",
+          "inputs": {
+            "src/packaging/version.py": "9eb4394a4ac4d07223fac21c7abb2a1a478039a1be15b79d16d307f97b11132e",
+            "src/packaging/utils.py": "7ea1c904bf91a48251f22b79b041a1de0a62732e62d44f3e72078e49e271016f",
+            "client.md": "bf0f31ed6f294e978d1b29fb290e4dd5b715edebae334b8d1ee9841398eaf0a2"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "outputs": {
+            "src/packaging/version.py": "ada4cf2ac1ac90d0448dfaa5b09f97161c719724f4dc992e444376f7b5c47765",
+            "src/packaging/utils.py": "101290a1fd95ba78f2370752770e34a35123db4c91eaefc12ce91c38d5892523"
+          }
+        },
+        {
+          "thread_id": "9222b892180a",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "REVIEWING",
+          "timestamp": "2026-12-22T14:14:30Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "context_window": 258400,
+          "context_tokens": 38703,
+          "usage": {
+            "input_tokens": 38572,
+            "cached_input_tokens": 32444,
+            "uncached_input_tokens": 6128,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 131,
+            "reasoning_output_tokens": 66,
+            "total_tokens": 38703,
+            "cache_hit_pct": 84.11
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 32528,
+            "growth_tokens": 4177,
+            "projected_tokens": 36705,
+            "threshold_pct": 80,
+            "cache_hit_pct": 86.6,
+            "cache_measured_turns": 2,
+            "guard_tokens": 36705,
+            "first_uncached_tokens": 24005,
+            "resume_uncached_tokens": 1845,
+            "reclaimable_tokens": 8353,
+            "avoidable_tokens_per_turn": 0,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "7cb02216f25a875292f5579291edffeed22663f6cee7ac0ceca7d35f0e6178b2",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 2,
+            "reused_files": 1,
+            "sent_bytes": 22587,
+            "reused_bytes": 959
+          },
+          "step": 4,
+          "question_sha256": "3fb0de9ecb6cbea041954d65d2020cc471d2ad546b8b835ea83141d066e8b27f",
+          "inputs": {
+            "src/packaging/version.py": "ada4cf2ac1ac90d0448dfaa5b09f97161c719724f4dc992e444376f7b5c47765",
+            "src/packaging/utils.py": "101290a1fd95ba78f2370752770e34a35123db4c91eaefc12ce91c38d5892523",
+            "client.md": "bf0f31ed6f294e978d1b29fb290e4dd5b715edebae334b8d1ee9841398eaf0a2"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "step": 1,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "87bac860c3640a0df969c1b520255b37be797c7784287e28e6406e6044c05875",
+          "result": "2 passed, 5 deselected in 0.02s",
+          "red": "2 failed, 1 passed, 4 deselected in 0.03s"
+        },
+        {
+          "step": 2,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "eb419d0c29c49c1e47547923f94fa7154ef124eaf20a13b3b239cfad2964f30f",
+          "result": "5 passed, 2 deselected in 0.02s"
+        },
+        {
+          "step": 3,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "fed1a635e2e26e2b5e0f4566ce4bae104dccf61acb4fcb6482f8c0d4ff752bc7",
+          "result": "26954 passed, 1 skipped, 6 warnings in 5.45s"
+        }
+      ],
+      "completed": true,
+      "approved": true,
+      "overall": {
+        "turns": 7,
+        "input_tokens": 325815,
+        "output_tokens": 1398,
+        "total_tokens": 327213,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 156,
+        "cached_input_tokens": 247232,
+        "uncached_input_tokens": 78583,
+        "measured_turns": 7,
+        "cache_measured_turns": 7,
+        "cache_measured_input_tokens": 325815,
+        "cache_hit_pct": 75.88
+      },
+      "writes": {
+        "turns": 3,
+        "input_tokens": 200186,
+        "output_tokens": 939,
+        "total_tokens": 201125,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 0,
+        "cached_input_tokens": 160184,
+        "uncached_input_tokens": 40002,
+        "measured_turns": 3,
+        "cache_measured_turns": 3,
+        "cache_measured_input_tokens": 200186,
+        "cache_hit_pct": 80.02
+      }
+    },
+    {
+      "project": "packaging",
+      "source": "packaging-25.0",
+      "archive_sha256": "d443872c98d677bf60f6a1f2f8c1cb748e8fe762d2bf9d3148b5599295b0fc4f",
+      "contract_sha256": "e67ccf97aae502dcde989027fc4198273f9fc45b8e376352344fda314688aed0",
+      "upstream": "26947 passed, 1 skipped, 6 warnings in 5.16s",
+      "original_failure": "2 failed, 1 passed, 4 deselected in 0.02s",
+      "arm": "control",
+      "pair": 2,
+      "control": "66dbdf0837d824fa2183c565c847f6cf3a7d8bc9",
+      "build_id": "dd7499d9399dc8eb53696b7e153cf6daae0ecaed50027498428c9f6a98d09eab",
+      "cli": "codex-cli 0.177.4",
+      "turns": [
+        {
+          "thread_id": "0bf43b5232b4",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "start",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:14:48Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "context_window": 258400,
+          "context_tokens": 24188,
+          "usage": {
+            "input_tokens": 24011,
+            "cached_input_tokens": 0,
+            "uncached_input_tokens": 24011,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 177,
+            "reasoning_output_tokens": 96,
+            "total_tokens": 24188,
+            "cache_hit_pct": 0.0
+          },
+          "auto_memory": {
+            "plan_sha256": "505d9ed34f19601aa0f4569a182a52d58c6da2f3177e4887aca568a0c013291a",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 22685,
+            "reused_bytes": 0
+          },
+          "step": 1,
+          "question_sha256": "f30c9406e8c0c973a9cd01dc6a5bdb919a72d55ddcebffd5fb181a28af123167",
+          "inputs": {
+            "src/packaging/version.py": "a257f2ba4fc33db7e5364278c0159eb57435edcef8c770c1e74d5d7a052fec36",
+            "src/packaging/utils.py": "d05dc787d385b9182b8538066549792b6d85bf560fdad665d73ff680eea42620",
+            "client.md": "00ce0c216e16781d4d46b35de20dfebfca06ea0e9692f1c67db9d4e910112859"
+          },
+          "revision_ok": true
+        },
+        {
+          "thread_id": "99ee1b8b2bdc",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "start",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:15:02Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "context_window": 258400,
+          "context_tokens": 25648,
+          "usage": {
+            "input_tokens": 50876,
+            "cached_input_tokens": 25278,
+            "uncached_input_tokens": 25598,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 343,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 51219,
+            "cache_hit_pct": 49.69
+          },
+          "auto_memory": {
+            "plan_sha256": "505d9ed34f19601aa0f4569a182a52d58c6da2f3177e4887aca568a0c013291a",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 22685,
+            "reused_bytes": 0
+          },
+          "write_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "changed": true,
+          "changed_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "step": 1,
+          "question_sha256": "c9e96fe0317c23a04940cd260d7499a14fc15cd3f7789431b0aad40971de8d5e",
+          "inputs": {
+            "src/packaging/version.py": "a257f2ba4fc33db7e5364278c0159eb57435edcef8c770c1e74d5d7a052fec36",
+            "src/packaging/utils.py": "d05dc787d385b9182b8538066549792b6d85bf560fdad665d73ff680eea42620",
+            "client.md": "00ce0c216e16781d4d46b35de20dfebfca06ea0e9692f1c67db9d4e910112859"
+          },
+          "revision_ok": true,
+          "outputs": {
+            "src/packaging/version.py": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+            "src/packaging/utils.py": "0d7333b4fceb2dcfe63d7520f734796610842ec98c39b441bb4de071c5de3b64"
+          }
+        },
+        {
+          "thread_id": "0bf43b5232b4",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:15:22Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "context_window": 258400,
+          "context_tokens": 30678,
+          "usage": {
+            "input_tokens": 30594,
+            "cached_input_tokens": 24008,
+            "uncached_input_tokens": 6586,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 84,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 30678,
+            "cache_hit_pct": 78.47
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 24188,
+            "growth_tokens": null,
+            "projected_tokens": null,
+            "threshold_pct": 95,
+            "cache_hit_pct": null,
+            "cache_measured_turns": 0,
+            "guard_tokens": null,
+            "first_uncached_tokens": 24011,
+            "resume_uncached_tokens": null,
+            "reclaimable_tokens": 0,
+            "avoidable_tokens_per_turn": null,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "warmup"
+          },
+          "auto_memory": {
+            "plan_sha256": "505d9ed34f19601aa0f4569a182a52d58c6da2f3177e4887aca568a0c013291a",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 23319,
+            "reused_bytes": 0
+          },
+          "step": 2,
+          "question_sha256": "bc1cb9663271bd8da58f9f18176c6ff945497c10e566d11f00b8415972cdb988",
+          "inputs": {
+            "src/packaging/version.py": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+            "src/packaging/utils.py": "0d7333b4fceb2dcfe63d7520f734796610842ec98c39b441bb4de071c5de3b64",
+            "client.md": "30a20409a2057857f75518e88a0f64a422a84f6692963bc4cbf96d03a517803d"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ]
+        },
+        {
+          "thread_id": "99ee1b8b2bdc",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "resume",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:15:32Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "context_window": 258400,
+          "context_tokens": 32943,
+          "usage": {
+            "input_tokens": 65627,
+            "cached_input_tokens": 58332,
+            "uncached_input_tokens": 7295,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 176,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 65803,
+            "cache_hit_pct": 88.88
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 25648,
+            "growth_tokens": null,
+            "projected_tokens": null,
+            "threshold_pct": 95,
+            "cache_hit_pct": null,
+            "cache_measured_turns": 0,
+            "guard_tokens": null,
+            "first_uncached_tokens": 25598,
+            "resume_uncached_tokens": null,
+            "reclaimable_tokens": 0,
+            "avoidable_tokens_per_turn": null,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "warmup"
+          },
+          "auto_memory": {
+            "plan_sha256": "505d9ed34f19601aa0f4569a182a52d58c6da2f3177e4887aca568a0c013291a",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 23319,
+            "reused_bytes": 0
+          },
+          "write_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "changed": true,
+          "changed_files": [
+            "src/packaging/utils.py"
+          ],
+          "step": 2,
+          "question_sha256": "b02ac7ac1ef0cd5f36bb700ba433ca5f6155531e2915aad931e3de3d9c9c3505",
+          "inputs": {
+            "src/packaging/version.py": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+            "src/packaging/utils.py": "0d7333b4fceb2dcfe63d7520f734796610842ec98c39b441bb4de071c5de3b64",
+            "client.md": "30a20409a2057857f75518e88a0f64a422a84f6692963bc4cbf96d03a517803d"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "outputs": {
+            "src/packaging/version.py": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+            "src/packaging/utils.py": "1e976fa01216cf74d5c1257b2d480c68394ee5b04eed550753baaf2782326fd1"
+          }
+        },
+        {
+          "thread_id": "0bf43b5232b4",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:16:20Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "context_window": 258400,
+          "context_tokens": 32527,
+          "usage": {
+            "input_tokens": 32442,
+            "cached_input_tokens": 30591,
+            "uncached_input_tokens": 1851,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 85,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 32527,
+            "cache_hit_pct": 94.29
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 30678,
+            "growth_tokens": 6490,
+            "projected_tokens": 37168,
+            "threshold_pct": 80,
+            "cache_hit_pct": 78.47,
+            "cache_measured_turns": 1,
+            "guard_tokens": 37168,
+            "first_uncached_tokens": 24011,
+            "resume_uncached_tokens": 6586,
+            "reclaimable_tokens": 6490,
+            "avoidable_tokens_per_turn": 96,
+            "payback_turns": 251,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "505d9ed34f19601aa0f4569a182a52d58c6da2f3177e4887aca568a0c013291a",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 2,
+            "reused_files": 1,
+            "sent_bytes": 6276,
+            "reused_bytes": 17051
+          },
+          "step": 3,
+          "question_sha256": "67117e9b6a4abdf682b5b4bcae93dff6935079f16e87758ee92b3ca1157e8752",
+          "inputs": {
+            "src/packaging/version.py": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+            "src/packaging/utils.py": "1e976fa01216cf74d5c1257b2d480c68394ee5b04eed550753baaf2782326fd1",
+            "client.md": "c32b48ecdfb94fdd8a2eeae437d4b8c0b89eac6f62e559181923c5f29dae52d2"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ]
+        },
+        {
+          "thread_id": "99ee1b8b2bdc",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "resume",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:16:36Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "context_window": 258400,
+          "context_tokens": 35403,
+          "usage": {
+            "input_tokens": 70203,
+            "cached_input_tokens": 67749,
+            "uncached_input_tokens": 2454,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 508,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 70711,
+            "cache_hit_pct": 96.5
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 32943,
+            "growth_tokens": 7295,
+            "projected_tokens": 40238,
+            "threshold_pct": 80,
+            "cache_hit_pct": 88.88,
+            "cache_measured_turns": 1,
+            "guard_tokens": 40238,
+            "first_uncached_tokens": 25598,
+            "resume_uncached_tokens": 7295,
+            "reclaimable_tokens": 7295,
+            "avoidable_tokens_per_turn": 0,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "505d9ed34f19601aa0f4569a182a52d58c6da2f3177e4887aca568a0c013291a",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 2,
+            "reused_files": 1,
+            "sent_bytes": 6276,
+            "reused_bytes": 17051
+          },
+          "write_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "changed": true,
+          "changed_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "step": 3,
+          "question_sha256": "415308182c25aeac5b7efd2eb95425290c159d09834cd1ebe156dc379e1bbcff",
+          "inputs": {
+            "src/packaging/version.py": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+            "src/packaging/utils.py": "1e976fa01216cf74d5c1257b2d480c68394ee5b04eed550753baaf2782326fd1",
+            "client.md": "c32b48ecdfb94fdd8a2eeae437d4b8c0b89eac6f62e559181923c5f29dae52d2"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "outputs": {
+            "src/packaging/version.py": "c29afd2028477007e8bf2c18bd5fb4303b8e08716ff2683ce850a67782a99be3",
+            "src/packaging/utils.py": "03c83d900cc49b4c5efdcf72f2506a51c744861cbb02c9f3f7980f7a98f30b0b"
+          }
+        },
+        {
+          "thread_id": "0bf43b5232b4",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "REVIEWING",
+          "timestamp": "2026-12-22T14:17:13Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "context_window": 258400,
+          "context_tokens": 41357,
+          "usage": {
+            "input_tokens": 41209,
+            "cached_input_tokens": 32439,
+            "uncached_input_tokens": 8770,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 148,
+            "reasoning_output_tokens": 84,
+            "total_tokens": 41357,
+            "cache_hit_pct": 78.72
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 32527,
+            "growth_tokens": 4170,
+            "projected_tokens": 36697,
+            "threshold_pct": 80,
+            "cache_hit_pct": 86.62,
+            "cache_measured_turns": 2,
+            "guard_tokens": 36697,
+            "first_uncached_tokens": 24011,
+            "resume_uncached_tokens": 1851,
+            "reclaimable_tokens": 8339,
+            "avoidable_tokens_per_turn": 0,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "505d9ed34f19601aa0f4569a182a52d58c6da2f3177e4887aca568a0c013291a",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 2,
+            "reused_files": 1,
+            "sent_bytes": 22704,
+            "reused_bytes": 959
+          },
+          "step": 4,
+          "question_sha256": "3fb0de9ecb6cbea041954d65d2020cc471d2ad546b8b835ea83141d066e8b27f",
+          "inputs": {
+            "src/packaging/version.py": "c29afd2028477007e8bf2c18bd5fb4303b8e08716ff2683ce850a67782a99be3",
+            "src/packaging/utils.py": "03c83d900cc49b4c5efdcf72f2506a51c744861cbb02c9f3f7980f7a98f30b0b",
+            "client.md": "c32b48ecdfb94fdd8a2eeae437d4b8c0b89eac6f62e559181923c5f29dae52d2"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "step": 1,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "f040269512fbb5a0bc70001e11e3fe0bf2441a7506ba421a442e10e3324f7aa7",
+          "result": "2 passed, 5 deselected in 0.02s",
+          "red": "2 failed, 1 passed, 4 deselected in 0.02s"
+        },
+        {
+          "step": 2,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "e4faaf08d158c620efaa06af54e0abcb80e68e9295f2264ca3f2bde03ada7061",
+          "result": "5 passed, 2 deselected in 0.02s"
+        },
+        {
+          "step": 3,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "6d60e74f4561b601e8bf0aa45990c48e03e4cb77649dcea16a858034af30b21f",
+          "result": "26954 passed, 1 skipped, 6 warnings in 4.83s"
+        }
+      ],
+      "completed": true,
+      "approved": true,
+      "overall": {
+        "turns": 7,
+        "input_tokens": 314962,
+        "output_tokens": 1521,
+        "total_tokens": 316483,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 180,
+        "cached_input_tokens": 238397,
+        "uncached_input_tokens": 76565,
+        "measured_turns": 7,
+        "cache_measured_turns": 7,
+        "cache_measured_input_tokens": 314962,
+        "cache_hit_pct": 75.69
+      },
+      "writes": {
+        "turns": 3,
+        "input_tokens": 186706,
+        "output_tokens": 1027,
+        "total_tokens": 187733,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 0,
+        "cached_input_tokens": 151359,
+        "uncached_input_tokens": 35347,
+        "measured_turns": 3,
+        "cache_measured_turns": 3,
+        "cache_measured_input_tokens": 186706,
+        "cache_hit_pct": 81.07
+      }
+    }
+  ],
+  "candidate": [
+    {
+      "project": "click",
+      "source": "click-8.2.1",
+      "archive_sha256": "27c491cc05d968d271d5a1db13e3b5a184636d9d930f148c50b038f0d0646202",
+      "contract_sha256": "a6b81a64fe315280234e61f3e160e78bce6bce407f1e68e3d6756542117e3c4e",
+      "upstream": "738 passed, 22 skipped, 1 xfailed, 1 warning in 0.92s",
+      "original_failure": "3 failed, 4 deselected in 0.03s",
+      "arm": "candidate",
+      "pair": 1,
+      "control": "66dbdf0837d824fa2183c565c847f6cf3a7d8bc9",
+      "build_id": "fed33c4f42f14d4c098989a6715b329a23fbb2c149d836653fc39d355b695430",
+      "cli": "codex-cli 0.177.4",
+      "turns": [
+        {
+          "thread_id": "768a673eef3a",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "start",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:10:02Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "request_bytes": 45112,
+          "context_window": 258400,
+          "context_tokens": 28371,
+          "usage": {
+            "input_tokens": 28192,
+            "cached_input_tokens": 0,
+            "uncached_input_tokens": 28192,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 179,
+            "reasoning_output_tokens": 90,
+            "total_tokens": 28371,
+            "cache_hit_pct": 0.0
+          },
+          "auto_memory": {
+            "plan_sha256": "22493cbf8a2c6b0b6c0683f7d7bf48221bae8b77b4678688bbac35a7889f9930",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 43906,
+            "reused_bytes": 0,
+            "delta_files": 0,
+            "delta_bytes": 0,
+            "delta_source_bytes": 0,
+            "saved_bytes": 0,
+            "message_sha256": "81f1ee9b6c51f8ae29c3dcfcb1eb3259faf2f236f4bb6d0caccbdefa3ef749e7"
+          },
+          "step": 1,
+          "question_sha256": "f30c9406e8c0c973a9cd01dc6a5bdb919a72d55ddcebffd5fb181a28af123167",
+          "inputs": {
+            "src/click/types.py": "2814d1c4ddbc711d5567999bf62257f7c3104b0fe9f521b3963a9f108f33e53c",
+            "src/click/__init__.py": "e98c92d5a7b29276742d8c1e5a8ccd672d00f6767fd75c2660886fddc6d0ad8a",
+            "client.md": "6fe754e639259ab091b45285e9b7953090b7b5616bd195a7893b3f1dcb55f985"
+          },
+          "revision_ok": true,
+          "replayed": {}
+        },
+        {
+          "thread_id": "13618da7bb4c",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "start",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:10:15Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "request_bytes": 45833,
+          "context_window": 258400,
+          "context_tokens": 29795,
+          "usage": {
+            "input_tokens": 59163,
+            "cached_input_tokens": 29434,
+            "uncached_input_tokens": 29729,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 334,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 59497,
+            "cache_hit_pct": 49.75
+          },
+          "auto_memory": {
+            "plan_sha256": "22493cbf8a2c6b0b6c0683f7d7bf48221bae8b77b4678688bbac35a7889f9930",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 43906,
+            "reused_bytes": 0,
+            "delta_files": 0,
+            "delta_bytes": 0,
+            "delta_source_bytes": 0,
+            "saved_bytes": 0,
+            "message_sha256": "81f1ee9b6c51f8ae29c3dcfcb1eb3259faf2f236f4bb6d0caccbdefa3ef749e7"
+          },
+          "write_files": [
+            "src/click/__init__.py",
+            "src/click/types.py"
+          ],
+          "changed": true,
+          "changed_files": [
+            "src/click/__init__.py",
+            "src/click/types.py"
+          ],
+          "step": 1,
+          "question_sha256": "bd5b563c7c0b67b69670af81a1b65629d5aa0f0a5ddb5c37cf466c100f94b3cd",
+          "inputs": {
+            "src/click/types.py": "2814d1c4ddbc711d5567999bf62257f7c3104b0fe9f521b3963a9f108f33e53c",
+            "src/click/__init__.py": "e98c92d5a7b29276742d8c1e5a8ccd672d00f6767fd75c2660886fddc6d0ad8a",
+            "client.md": "6fe754e639259ab091b45285e9b7953090b7b5616bd195a7893b3f1dcb55f985"
+          },
+          "revision_ok": true,
+          "outputs": {
+            "src/click/types.py": "205ddba10ef29312485eb281f4b9d1d01d4724f94d3ca9057749161a8edc15fe",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d"
+          },
+          "replayed": {}
+        },
+        {
+          "thread_id": "768a673eef3a",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:12:27Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "request_bytes": 4903,
+          "context_window": 258400,
+          "context_tokens": 29775,
+          "usage": {
+            "input_tokens": 29601,
+            "cached_input_tokens": 28189,
+            "uncached_input_tokens": 1412,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 174,
+            "reasoning_output_tokens": 81,
+            "total_tokens": 29775,
+            "cache_hit_pct": 95.23
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 28371,
+            "growth_tokens": null,
+            "projected_tokens": 30006,
+            "threshold_pct": 95,
+            "cache_hit_pct": null,
+            "cache_measured_turns": 0,
+            "guard_tokens": 31847,
+            "request_bytes": 4903,
+            "estimated_request_tokens": 1635,
+            "rate_samples": 0,
+            "reserve_tokens": 1024,
+            "forecast_source": "request",
+            "first_uncached_tokens": 28192,
+            "resume_uncached_tokens": null,
+            "reclaimable_tokens": 0,
+            "avoidable_tokens_per_turn": null,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "warmup"
+          },
+          "auto_memory": {
+            "plan_sha256": "22493cbf8a2c6b0b6c0683f7d7bf48221bae8b77b4678688bbac35a7889f9930",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 0,
+            "sent_bytes": 0,
+            "reused_bytes": 0,
+            "delta_files": 3,
+            "delta_bytes": 2153,
+            "delta_source_bytes": 44464,
+            "saved_bytes": 42422,
+            "message_sha256": "efc4004c0a7c04587c174fda58d7a2a450c032a285b8e5e81745f45bda3b3f75"
+          },
+          "checkpoint_verified": true,
+          "step": 2,
+          "question_sha256": "842c962c0621307eec96d150a6806e9b477fa1faa7b8f67760cd76902ac775fe",
+          "inputs": {
+            "src/click/types.py": "205ddba10ef29312485eb281f4b9d1d01d4724f94d3ca9057749161a8edc15fe",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "80b3fd40df389d8058a9b65ccdeb0d5f746eb7ba0c1c0be3cecb6b4ef331ea82"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "replayed": {
+            "src/click/types.py": {
+              "base": "2814d1c4ddbc711d5567999bf62257f7c3104b0fe9f521b3963a9f108f33e53c",
+              "delta": "5645d09326a7efe40e2dc2d7a271beab45ee3ffefd02c531300ba629c27b94de",
+              "rebuilt": "205ddba10ef29312485eb281f4b9d1d01d4724f94d3ca9057749161a8edc15fe"
+            },
+            "src/click/__init__.py": {
+              "base": "e98c92d5a7b29276742d8c1e5a8ccd672d00f6767fd75c2660886fddc6d0ad8a",
+              "delta": "e1dd55ca7a5175328500408f2e56027645a6aacf0cdefd93887990afccc5c156",
+              "rebuilt": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d"
+            },
+            "client.md": {
+              "base": "6fe754e639259ab091b45285e9b7953090b7b5616bd195a7893b3f1dcb55f985",
+              "delta": "e7ca1fde57ee63c259affcfc4cefe637e99323076e35a9f94f4bf4e6359f491d",
+              "rebuilt": "80b3fd40df389d8058a9b65ccdeb0d5f746eb7ba0c1c0be3cecb6b4ef331ea82"
+            }
+          }
+        },
+        {
+          "thread_id": "13618da7bb4c",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "resume",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:12:42Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "request_bytes": 5594,
+          "context_window": 258400,
+          "context_tokens": 32181,
+          "usage": {
+            "input_tokens": 63802,
+            "cached_input_tokens": 61423,
+            "uncached_input_tokens": 2379,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 454,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 64256,
+            "cache_hit_pct": 96.27
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 29795,
+            "growth_tokens": null,
+            "projected_tokens": 31660,
+            "threshold_pct": 95,
+            "cache_hit_pct": null,
+            "cache_measured_turns": 0,
+            "guard_tokens": 36688,
+            "request_bytes": 5594,
+            "estimated_request_tokens": 1865,
+            "rate_samples": 0,
+            "reserve_tokens": 4096,
+            "forecast_source": "request",
+            "first_uncached_tokens": 29729,
+            "resume_uncached_tokens": null,
+            "reclaimable_tokens": 0,
+            "avoidable_tokens_per_turn": null,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "warmup"
+          },
+          "auto_memory": {
+            "plan_sha256": "22493cbf8a2c6b0b6c0683f7d7bf48221bae8b77b4678688bbac35a7889f9930",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 0,
+            "sent_bytes": 0,
+            "reused_bytes": 0,
+            "delta_files": 3,
+            "delta_bytes": 2153,
+            "delta_source_bytes": 44464,
+            "saved_bytes": 42422,
+            "message_sha256": "efc4004c0a7c04587c174fda58d7a2a450c032a285b8e5e81745f45bda3b3f75"
+          },
+          "write_files": [
+            "src/click/__init__.py",
+            "src/click/types.py"
+          ],
+          "changed": true,
+          "checkpoint_verified": true,
+          "changed_files": [
+            "src/click/types.py"
+          ],
+          "step": 2,
+          "question_sha256": "a79ea18c52150b47088088a82dd56d18a8790641ffe0b61e76549f4cfd9f4983",
+          "inputs": {
+            "src/click/types.py": "205ddba10ef29312485eb281f4b9d1d01d4724f94d3ca9057749161a8edc15fe",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "80b3fd40df389d8058a9b65ccdeb0d5f746eb7ba0c1c0be3cecb6b4ef331ea82"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "outputs": {
+            "src/click/types.py": "f629c66e0ff4ba842c98b0a534232505684a4d97b0329546d93d2f657ca366e8",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d"
+          },
+          "replayed": {
+            "src/click/types.py": {
+              "base": "2814d1c4ddbc711d5567999bf62257f7c3104b0fe9f521b3963a9f108f33e53c",
+              "delta": "5645d09326a7efe40e2dc2d7a271beab45ee3ffefd02c531300ba629c27b94de",
+              "rebuilt": "205ddba10ef29312485eb281f4b9d1d01d4724f94d3ca9057749161a8edc15fe"
+            },
+            "src/click/__init__.py": {
+              "base": "e98c92d5a7b29276742d8c1e5a8ccd672d00f6767fd75c2660886fddc6d0ad8a",
+              "delta": "e1dd55ca7a5175328500408f2e56027645a6aacf0cdefd93887990afccc5c156",
+              "rebuilt": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d"
+            },
+            "client.md": {
+              "base": "6fe754e639259ab091b45285e9b7953090b7b5616bd195a7893b3f1dcb55f985",
+              "delta": "e7ca1fde57ee63c259affcfc4cefe637e99323076e35a9f94f4bf4e6359f491d",
+              "rebuilt": "80b3fd40df389d8058a9b65ccdeb0d5f746eb7ba0c1c0be3cecb6b4ef331ea82"
+            }
+          }
+        },
+        {
+          "thread_id": "768a673eef3a",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:13:31Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "request_bytes": 3020,
+          "context_window": 258400,
+          "context_tokens": 30735,
+          "usage": {
+            "input_tokens": 30560,
+            "cached_input_tokens": 29598,
+            "uncached_input_tokens": 962,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 175,
+            "reasoning_output_tokens": 79,
+            "total_tokens": 30735,
+            "cache_hit_pct": 96.85
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 29775,
+            "growth_tokens": 1404,
+            "projected_tokens": 30640,
+            "threshold_pct": 95,
+            "cache_hit_pct": 95.23,
+            "cache_measured_turns": 1,
+            "guard_tokens": 31880,
+            "request_bytes": 3020,
+            "estimated_request_tokens": 865,
+            "rate_samples": 1,
+            "reserve_tokens": 1024,
+            "forecast_source": "request",
+            "first_uncached_tokens": 28192,
+            "resume_uncached_tokens": 1412,
+            "reclaimable_tokens": 1404,
+            "avoidable_tokens_per_turn": 8,
+            "payback_turns": 3524,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "22493cbf8a2c6b0b6c0683f7d7bf48221bae8b77b4678688bbac35a7889f9930",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 1,
+            "sent_bytes": 0,
+            "reused_bytes": 4523,
+            "delta_files": 2,
+            "delta_bytes": 1834,
+            "delta_source_bytes": 39743,
+            "saved_bytes": 37978,
+            "message_sha256": "1162905d37555becf97f0f3d701cae20fedc7e871e14e83d98872f058cece8f8"
+          },
+          "checkpoint_verified": true,
+          "step": 3,
+          "question_sha256": "67117e9b6a4abdf682b5b4bcae93dff6935079f16e87758ee92b3ca1157e8752",
+          "inputs": {
+            "src/click/types.py": "f629c66e0ff4ba842c98b0a534232505684a4d97b0329546d93d2f657ca366e8",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "40c6dc2c0751f12ed833b04fce425aa1067760fa00931de68e59960be08ca8ce"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "replayed": {
+            "src/click/types.py": {
+              "base": "205ddba10ef29312485eb281f4b9d1d01d4724f94d3ca9057749161a8edc15fe",
+              "delta": "8c58e701ae79b980a7162f0f86a1783ef1b1d535ea1f25d8bd473d6e71b324ab",
+              "rebuilt": "f629c66e0ff4ba842c98b0a534232505684a4d97b0329546d93d2f657ca366e8"
+            },
+            "client.md": {
+              "base": "80b3fd40df389d8058a9b65ccdeb0d5f746eb7ba0c1c0be3cecb6b4ef331ea82",
+              "delta": "9eba74441e5a8535c2e638399154e6c6f9a90ec1dd40199dbe0e9e3628195426",
+              "rebuilt": "40c6dc2c0751f12ed833b04fce425aa1067760fa00931de68e59960be08ca8ce"
+            }
+          }
+        },
+        {
+          "thread_id": "13618da7bb4c",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "resume",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:13:53Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 3,
+          "request_bytes": 3690,
+          "context_window": 258400,
+          "context_tokens": 34000,
+          "usage": {
+            "input_tokens": 100618,
+            "cached_input_tokens": 98796,
+            "uncached_input_tokens": 1822,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 710,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 101328,
+            "cache_hit_pct": 98.19
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 32181,
+            "growth_tokens": 2386,
+            "projected_tokens": 33755,
+            "threshold_pct": 95,
+            "cache_hit_pct": 96.27,
+            "cache_measured_turns": 1,
+            "guard_tokens": 38245,
+            "request_bytes": 3690,
+            "estimated_request_tokens": 1574,
+            "rate_samples": 1,
+            "reserve_tokens": 4096,
+            "forecast_source": "request",
+            "first_uncached_tokens": 29729,
+            "resume_uncached_tokens": 2379,
+            "reclaimable_tokens": 2386,
+            "avoidable_tokens_per_turn": 0,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "22493cbf8a2c6b0b6c0683f7d7bf48221bae8b77b4678688bbac35a7889f9930",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 1,
+            "sent_bytes": 0,
+            "reused_bytes": 4523,
+            "delta_files": 2,
+            "delta_bytes": 1834,
+            "delta_source_bytes": 39743,
+            "saved_bytes": 37978,
+            "message_sha256": "1162905d37555becf97f0f3d701cae20fedc7e871e14e83d98872f058cece8f8"
+          },
+          "write_files": [
+            "src/click/__init__.py",
+            "src/click/types.py"
+          ],
+          "changed": true,
+          "checkpoint_verified": true,
+          "changed_files": [
+            "src/click/types.py"
+          ],
+          "step": 3,
+          "question_sha256": "bb80ffc537875f308039bcc9443e299c09ab39f80c44e17fd298b99a267e0598",
+          "inputs": {
+            "src/click/types.py": "f629c66e0ff4ba842c98b0a534232505684a4d97b0329546d93d2f657ca366e8",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "40c6dc2c0751f12ed833b04fce425aa1067760fa00931de68e59960be08ca8ce"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "outputs": {
+            "src/click/types.py": "c7eeae2a9782bbf1ca3ca91e83defe0e86bb0205b6d759963a7e8ee693e94e7e",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d"
+          },
+          "replayed": {
+            "src/click/types.py": {
+              "base": "205ddba10ef29312485eb281f4b9d1d01d4724f94d3ca9057749161a8edc15fe",
+              "delta": "8c58e701ae79b980a7162f0f86a1783ef1b1d535ea1f25d8bd473d6e71b324ab",
+              "rebuilt": "f629c66e0ff4ba842c98b0a534232505684a4d97b0329546d93d2f657ca366e8"
+            },
+            "client.md": {
+              "base": "80b3fd40df389d8058a9b65ccdeb0d5f746eb7ba0c1c0be3cecb6b4ef331ea82",
+              "delta": "9eba74441e5a8535c2e638399154e6c6f9a90ec1dd40199dbe0e9e3628195426",
+              "rebuilt": "40c6dc2c0751f12ed833b04fce425aa1067760fa00931de68e59960be08ca8ce"
+            }
+          }
+        },
+        {
+          "thread_id": "768a673eef3a",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "REVIEWING",
+          "timestamp": "2026-12-22T14:14:34Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "request_bytes": 2615,
+          "context_window": 258400,
+          "context_tokens": 34139,
+          "usage": {
+            "input_tokens": 33986,
+            "cached_input_tokens": 30557,
+            "uncached_input_tokens": 3429,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 153,
+            "reasoning_output_tokens": 66,
+            "total_tokens": 34139,
+            "cache_hit_pct": 89.91
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 30735,
+            "growth_tokens": 1182,
+            "projected_tokens": 31917,
+            "threshold_pct": 95,
+            "cache_hit_pct": 96.05,
+            "cache_measured_turns": 2,
+            "guard_tokens": 32941,
+            "request_bytes": 2615,
+            "estimated_request_tokens": 749,
+            "rate_samples": 2,
+            "reserve_tokens": 1024,
+            "forecast_source": "history",
+            "first_uncached_tokens": 28192,
+            "resume_uncached_tokens": 962,
+            "reclaimable_tokens": 2364,
+            "avoidable_tokens_per_turn": 0,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "22493cbf8a2c6b0b6c0683f7d7bf48221bae8b77b4678688bbac35a7889f9930",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 2,
+            "sent_bytes": 0,
+            "reused_bytes": 5567,
+            "delta_files": 1,
+            "delta_bytes": 1380,
+            "delta_source_bytes": 38956,
+            "saved_bytes": 37615,
+            "message_sha256": "aed1931763fc29623aa324eaf4d5f64cd5c6407d754ac370c8071b15597f9069"
+          },
+          "checkpoint_verified": true,
+          "step": 4,
+          "question_sha256": "3fb0de9ecb6cbea041954d65d2020cc471d2ad546b8b835ea83141d066e8b27f",
+          "inputs": {
+            "src/click/types.py": "c7eeae2a9782bbf1ca3ca91e83defe0e86bb0205b6d759963a7e8ee693e94e7e",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "40c6dc2c0751f12ed833b04fce425aa1067760fa00931de68e59960be08ca8ce"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "replayed": {
+            "src/click/types.py": {
+              "base": "f629c66e0ff4ba842c98b0a534232505684a4d97b0329546d93d2f657ca366e8",
+              "delta": "aed26a55f5961a4423a6db4cb1412a6b4c7e09661e8f758627d7e4dfd284de26",
+              "rebuilt": "c7eeae2a9782bbf1ca3ca91e83defe0e86bb0205b6d759963a7e8ee693e94e7e"
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "step": 1,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "8663ab3d89917dd89d160c8a1545e7d9b377aab912c6e645e885b62ea3528849",
+          "result": "2 passed, 5 deselected in 0.01s",
+          "red": "3 failed, 4 deselected in 0.03s"
+        },
+        {
+          "step": 2,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "70380a7dd3f239571dd23272e97af304d46fa175109c72dcda8b9c83af496378",
+          "result": "5 passed, 2 deselected in 0.01s"
+        },
+        {
+          "step": 3,
+          "ok": false,
+          "locked": true,
+          "diff_sha256": "f46e05b5ecb4c878cf277ebbf8f17176ab1f67dfab0291eb3e64d39580835121",
+          "result": "16 failed, 729 passed, 22 skipped, 1 xfailed, 1 warning in 1.20s"
+        },
+        {
+          "step": 3,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "f46e05b5ecb4c878cf277ebbf8f17176ab1f67dfab0291eb3e64d39580835121",
+          "result": "745 passed, 22 skipped, 1 xfailed, 1 warning in 0.63s"
+        }
+      ],
+      "completed": true,
+      "approved": true,
+      "overall": {
+        "turns": 7,
+        "input_tokens": 345922,
+        "output_tokens": 2179,
+        "total_tokens": 348101,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 316,
+        "cached_input_tokens": 277997,
+        "uncached_input_tokens": 67925,
+        "measured_turns": 7,
+        "cache_measured_turns": 7,
+        "cache_measured_input_tokens": 345922,
+        "cache_hit_pct": 80.36
+      },
+      "writes": {
+        "turns": 3,
+        "input_tokens": 223583,
+        "output_tokens": 1498,
+        "total_tokens": 225081,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 0,
+        "cached_input_tokens": 189653,
+        "uncached_input_tokens": 33930,
+        "measured_turns": 3,
+        "cache_measured_turns": 3,
+        "cache_measured_input_tokens": 223583,
+        "cache_hit_pct": 84.82
+      }
+    },
+    {
+      "project": "click",
+      "source": "click-8.2.1",
+      "archive_sha256": "27c491cc05d968d271d5a1db13e3b5a184636d9d930f148c50b038f0d0646202",
+      "contract_sha256": "a6b81a64fe315280234e61f3e160e78bce6bce407f1e68e3d6756542117e3c4e",
+      "upstream": "738 passed, 22 skipped, 1 xfailed, 1 warning in 0.92s",
+      "original_failure": "3 failed, 4 deselected in 0.03s",
+      "arm": "candidate",
+      "pair": 2,
+      "control": "66dbdf0837d824fa2183c565c847f6cf3a7d8bc9",
+      "build_id": "fed33c4f42f14d4c098989a6715b329a23fbb2c149d836653fc39d355b695430",
+      "cli": "codex-cli 0.177.4",
+      "turns": [
+        {
+          "thread_id": "7c477b6bf7fb",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "start",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:14:49Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "request_bytes": 45112,
+          "context_window": 258400,
+          "context_tokens": 28376,
+          "usage": {
+            "input_tokens": 28186,
+            "cached_input_tokens": 0,
+            "uncached_input_tokens": 28186,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 190,
+            "reasoning_output_tokens": 103,
+            "total_tokens": 28376,
+            "cache_hit_pct": 0.0
+          },
+          "auto_memory": {
+            "plan_sha256": "88ea24b49bfbb2b75718bdbd1aab0d34418472540d121dbd77817afde752947b",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 43906,
+            "reused_bytes": 0,
+            "delta_files": 0,
+            "delta_bytes": 0,
+            "delta_source_bytes": 0,
+            "saved_bytes": 0,
+            "message_sha256": "d273074bd7325e3e3b6754c34ab62ed66a4f31b437db81ebda03a72ee1da9ac1"
+          },
+          "step": 1,
+          "question_sha256": "f30c9406e8c0c973a9cd01dc6a5bdb919a72d55ddcebffd5fb181a28af123167",
+          "inputs": {
+            "src/click/types.py": "2814d1c4ddbc711d5567999bf62257f7c3104b0fe9f521b3963a9f108f33e53c",
+            "src/click/__init__.py": "e98c92d5a7b29276742d8c1e5a8ccd672d00f6767fd75c2660886fddc6d0ad8a",
+            "client.md": "d218bab0ff44bf9b0ad43dc1fb268eef8b8a8754658ad84a6d9812dad71c49ae"
+          },
+          "revision_ok": true,
+          "replayed": {}
+        },
+        {
+          "thread_id": "df1fde47c997",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "start",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:15:05Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "request_bytes": 45833,
+          "context_window": 258400,
+          "context_tokens": 29849,
+          "usage": {
+            "input_tokens": 59247,
+            "cached_input_tokens": 29473,
+            "uncached_input_tokens": 29774,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 349,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 59596,
+            "cache_hit_pct": 49.75
+          },
+          "auto_memory": {
+            "plan_sha256": "88ea24b49bfbb2b75718bdbd1aab0d34418472540d121dbd77817afde752947b",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 43906,
+            "reused_bytes": 0,
+            "delta_files": 0,
+            "delta_bytes": 0,
+            "delta_source_bytes": 0,
+            "saved_bytes": 0,
+            "message_sha256": "d273074bd7325e3e3b6754c34ab62ed66a4f31b437db81ebda03a72ee1da9ac1"
+          },
+          "write_files": [
+            "src/click/__init__.py",
+            "src/click/types.py"
+          ],
+          "changed": true,
+          "changed_files": [
+            "src/click/__init__.py",
+            "src/click/types.py"
+          ],
+          "step": 1,
+          "question_sha256": "fecc7e84caaf3637f9e3e34da975094e83845d815d072bc7e6723d08507a475d",
+          "inputs": {
+            "src/click/types.py": "2814d1c4ddbc711d5567999bf62257f7c3104b0fe9f521b3963a9f108f33e53c",
+            "src/click/__init__.py": "e98c92d5a7b29276742d8c1e5a8ccd672d00f6767fd75c2660886fddc6d0ad8a",
+            "client.md": "d218bab0ff44bf9b0ad43dc1fb268eef8b8a8754658ad84a6d9812dad71c49ae"
+          },
+          "revision_ok": true,
+          "outputs": {
+            "src/click/types.py": "ed64485296fb806e41919c64caa6251367de12858dbdbf1bac9d4d739abe5063",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d"
+          },
+          "replayed": {}
+        },
+        {
+          "thread_id": "7c477b6bf7fb",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:15:25Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "request_bytes": 4888,
+          "context_window": 258400,
+          "context_tokens": 32402,
+          "usage": {
+            "input_tokens": 32220,
+            "cached_input_tokens": 28183,
+            "uncached_input_tokens": 4037,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 182,
+            "reasoning_output_tokens": 83,
+            "total_tokens": 32402,
+            "cache_hit_pct": 87.47
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 28376,
+            "growth_tokens": null,
+            "projected_tokens": 30006,
+            "threshold_pct": 95,
+            "cache_hit_pct": null,
+            "cache_measured_turns": 0,
+            "guard_tokens": 31844,
+            "request_bytes": 4888,
+            "estimated_request_tokens": 1630,
+            "rate_samples": 0,
+            "reserve_tokens": 1024,
+            "forecast_source": "request",
+            "first_uncached_tokens": 28186,
+            "resume_uncached_tokens": null,
+            "reclaimable_tokens": 0,
+            "avoidable_tokens_per_turn": null,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "warmup"
+          },
+          "auto_memory": {
+            "plan_sha256": "88ea24b49bfbb2b75718bdbd1aab0d34418472540d121dbd77817afde752947b",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 0,
+            "sent_bytes": 0,
+            "reused_bytes": 0,
+            "delta_files": 3,
+            "delta_bytes": 2138,
+            "delta_source_bytes": 44449,
+            "saved_bytes": 42422,
+            "message_sha256": "d1cb161d87851cea95bd702f271dce74aff4217c1146bb98495fff5c6021f10c"
+          },
+          "checkpoint_verified": true,
+          "step": 2,
+          "question_sha256": "0c1b3ccc27904e2f6e86e54008f2887d0d8384fa63036ff2e7f2a54c147e2784",
+          "inputs": {
+            "src/click/types.py": "ed64485296fb806e41919c64caa6251367de12858dbdbf1bac9d4d739abe5063",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "518883313ce9decbb541e988510a4cd7617aa0ca3269f2507a2582033918c907"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "replayed": {
+            "src/click/types.py": {
+              "base": "2814d1c4ddbc711d5567999bf62257f7c3104b0fe9f521b3963a9f108f33e53c",
+              "delta": "405e334b70414768658ebb02f096027473744f4ebe8cd60011f494894e3cd87a",
+              "rebuilt": "ed64485296fb806e41919c64caa6251367de12858dbdbf1bac9d4d739abe5063"
+            },
+            "src/click/__init__.py": {
+              "base": "e98c92d5a7b29276742d8c1e5a8ccd672d00f6767fd75c2660886fddc6d0ad8a",
+              "delta": "e1dd55ca7a5175328500408f2e56027645a6aacf0cdefd93887990afccc5c156",
+              "rebuilt": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d"
+            },
+            "client.md": {
+              "base": "d218bab0ff44bf9b0ad43dc1fb268eef8b8a8754658ad84a6d9812dad71c49ae",
+              "delta": "c982e911eff981430dfa1b18ac63254a6f0f0f36da953d1eab81f1dbbf10e184",
+              "rebuilt": "518883313ce9decbb541e988510a4cd7617aa0ca3269f2507a2582033918c907"
+            }
+          }
+        },
+        {
+          "thread_id": "df1fde47c997",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "resume",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:15:44Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "request_bytes": 5564,
+          "context_window": 258400,
+          "context_tokens": 31892,
+          "usage": {
+            "input_tokens": 63019,
+            "cached_input_tokens": 60996,
+            "uncached_input_tokens": 2023,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 637,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 63656,
+            "cache_hit_pct": 96.79
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 29849,
+            "growth_tokens": null,
+            "projected_tokens": 31704,
+            "threshold_pct": 95,
+            "cache_hit_pct": null,
+            "cache_measured_turns": 0,
+            "guard_tokens": 36727,
+            "request_bytes": 5564,
+            "estimated_request_tokens": 1855,
+            "rate_samples": 0,
+            "reserve_tokens": 4096,
+            "forecast_source": "request",
+            "first_uncached_tokens": 29774,
+            "resume_uncached_tokens": null,
+            "reclaimable_tokens": 0,
+            "avoidable_tokens_per_turn": null,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "warmup"
+          },
+          "auto_memory": {
+            "plan_sha256": "88ea24b49bfbb2b75718bdbd1aab0d34418472540d121dbd77817afde752947b",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 0,
+            "sent_bytes": 0,
+            "reused_bytes": 0,
+            "delta_files": 3,
+            "delta_bytes": 2138,
+            "delta_source_bytes": 44449,
+            "saved_bytes": 42422,
+            "message_sha256": "d1cb161d87851cea95bd702f271dce74aff4217c1146bb98495fff5c6021f10c"
+          },
+          "write_files": [
+            "src/click/__init__.py",
+            "src/click/types.py"
+          ],
+          "changed": true,
+          "checkpoint_verified": true,
+          "changed_files": [
+            "src/click/types.py"
+          ],
+          "step": 2,
+          "question_sha256": "03c21ee688fa855ed6e1ee882240d1eb72483c27ec7df8454f813c48f3aa94d9",
+          "inputs": {
+            "src/click/types.py": "ed64485296fb806e41919c64caa6251367de12858dbdbf1bac9d4d739abe5063",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "518883313ce9decbb541e988510a4cd7617aa0ca3269f2507a2582033918c907"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "outputs": {
+            "src/click/types.py": "ba0810cf9c458746251672157031218ba1720e20243b3ccec8b26bd94f687ba8",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d"
+          },
+          "replayed": {
+            "src/click/types.py": {
+              "base": "2814d1c4ddbc711d5567999bf62257f7c3104b0fe9f521b3963a9f108f33e53c",
+              "delta": "405e334b70414768658ebb02f096027473744f4ebe8cd60011f494894e3cd87a",
+              "rebuilt": "ed64485296fb806e41919c64caa6251367de12858dbdbf1bac9d4d739abe5063"
+            },
+            "src/click/__init__.py": {
+              "base": "e98c92d5a7b29276742d8c1e5a8ccd672d00f6767fd75c2660886fddc6d0ad8a",
+              "delta": "e1dd55ca7a5175328500408f2e56027645a6aacf0cdefd93887990afccc5c156",
+              "rebuilt": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d"
+            },
+            "client.md": {
+              "base": "d218bab0ff44bf9b0ad43dc1fb268eef8b8a8754658ad84a6d9812dad71c49ae",
+              "delta": "c982e911eff981430dfa1b18ac63254a6f0f0f36da953d1eab81f1dbbf10e184",
+              "rebuilt": "518883313ce9decbb541e988510a4cd7617aa0ca3269f2507a2582033918c907"
+            }
+          }
+        },
+        {
+          "thread_id": "7c477b6bf7fb",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:16:22Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "request_bytes": 3168,
+          "context_window": 258400,
+          "context_tokens": 36030,
+          "usage": {
+            "input_tokens": 35856,
+            "cached_input_tokens": 32217,
+            "uncached_input_tokens": 3639,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 174,
+            "reasoning_output_tokens": 80,
+            "total_tokens": 36030,
+            "cache_hit_pct": 89.85
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 32402,
+            "growth_tokens": 4026,
+            "projected_tokens": 35012,
+            "threshold_pct": 80,
+            "cache_hit_pct": 87.47,
+            "cache_measured_turns": 1,
+            "guard_tokens": 36594,
+            "request_bytes": 3168,
+            "estimated_request_tokens": 2610,
+            "rate_samples": 1,
+            "reserve_tokens": 1024,
+            "forecast_source": "request",
+            "first_uncached_tokens": 28186,
+            "resume_uncached_tokens": 4037,
+            "reclaimable_tokens": 4026,
+            "avoidable_tokens_per_turn": 11,
+            "payback_turns": 2563,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "88ea24b49bfbb2b75718bdbd1aab0d34418472540d121dbd77817afde752947b",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 1,
+            "sent_bytes": 0,
+            "reused_bytes": 4523,
+            "delta_files": 2,
+            "delta_bytes": 1982,
+            "delta_source_bytes": 39150,
+            "saved_bytes": 37237,
+            "message_sha256": "51d08911edde4fb02bd0e1ef2e4e9f979c2557833b01a4d94785a317b8ec31ee"
+          },
+          "checkpoint_verified": true,
+          "step": 3,
+          "question_sha256": "67117e9b6a4abdf682b5b4bcae93dff6935079f16e87758ee92b3ca1157e8752",
+          "inputs": {
+            "src/click/types.py": "ba0810cf9c458746251672157031218ba1720e20243b3ccec8b26bd94f687ba8",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "bf5b4d252a26a1461718748ceecf04661e1b043af33b457fd97d0032e3ce18eb"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "replayed": {
+            "src/click/types.py": {
+              "base": "ed64485296fb806e41919c64caa6251367de12858dbdbf1bac9d4d739abe5063",
+              "delta": "169016cd8a993099f360556c195c5224a45387374bf3c7edc000ed976ed2b0e3",
+              "rebuilt": "ba0810cf9c458746251672157031218ba1720e20243b3ccec8b26bd94f687ba8"
+            },
+            "client.md": {
+              "base": "518883313ce9decbb541e988510a4cd7617aa0ca3269f2507a2582033918c907",
+              "delta": "e29c08c28de79407fe6e1aa40f2529fd83c2b0bb5d07372d95d4eb30531eca24",
+              "rebuilt": "bf5b4d252a26a1461718748ceecf04661e1b043af33b457fd97d0032e3ce18eb"
+            }
+          }
+        },
+        {
+          "thread_id": "df1fde47c997",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "resume",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:16:36Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "request_bytes": 3808,
+          "context_window": 258400,
+          "context_tokens": 33321,
+          "usage": {
+            "input_tokens": 66074,
+            "cached_input_tokens": 64637,
+            "uncached_input_tokens": 1437,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 442,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 66516,
+            "cache_hit_pct": 97.83
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 31892,
+            "growth_tokens": 2043,
+            "projected_tokens": 33291,
+            "threshold_pct": 95,
+            "cache_hit_pct": 96.79,
+            "cache_measured_turns": 1,
+            "guard_tokens": 37736,
+            "request_bytes": 3808,
+            "estimated_request_tokens": 1399,
+            "rate_samples": 1,
+            "reserve_tokens": 4096,
+            "forecast_source": "request",
+            "first_uncached_tokens": 29774,
+            "resume_uncached_tokens": 2023,
+            "reclaimable_tokens": 2043,
+            "avoidable_tokens_per_turn": 0,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "88ea24b49bfbb2b75718bdbd1aab0d34418472540d121dbd77817afde752947b",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 1,
+            "sent_bytes": 0,
+            "reused_bytes": 4523,
+            "delta_files": 2,
+            "delta_bytes": 1982,
+            "delta_source_bytes": 39150,
+            "saved_bytes": 37237,
+            "message_sha256": "51d08911edde4fb02bd0e1ef2e4e9f979c2557833b01a4d94785a317b8ec31ee"
+          },
+          "write_files": [
+            "src/click/__init__.py",
+            "src/click/types.py"
+          ],
+          "changed": true,
+          "checkpoint_verified": true,
+          "changed_files": [
+            "src/click/types.py"
+          ],
+          "step": 3,
+          "question_sha256": "e02b627c9767f654457c8714cc7c9417d8e89a877a194554d6a170f41ca9c0d4",
+          "inputs": {
+            "src/click/types.py": "ba0810cf9c458746251672157031218ba1720e20243b3ccec8b26bd94f687ba8",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "bf5b4d252a26a1461718748ceecf04661e1b043af33b457fd97d0032e3ce18eb"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "outputs": {
+            "src/click/types.py": "5622fcacb074f57f949832eae5448206fe1d388aebe3a2f51af99fe1599ca244",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d"
+          },
+          "replayed": {
+            "src/click/types.py": {
+              "base": "ed64485296fb806e41919c64caa6251367de12858dbdbf1bac9d4d739abe5063",
+              "delta": "169016cd8a993099f360556c195c5224a45387374bf3c7edc000ed976ed2b0e3",
+              "rebuilt": "ba0810cf9c458746251672157031218ba1720e20243b3ccec8b26bd94f687ba8"
+            },
+            "client.md": {
+              "base": "518883313ce9decbb541e988510a4cd7617aa0ca3269f2507a2582033918c907",
+              "delta": "e29c08c28de79407fe6e1aa40f2529fd83c2b0bb5d07372d95d4eb30531eca24",
+              "rebuilt": "bf5b4d252a26a1461718748ceecf04661e1b043af33b457fd97d0032e3ce18eb"
+            }
+          }
+        },
+        {
+          "thread_id": "7c477b6bf7fb",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "REVIEWING",
+          "timestamp": "2026-12-22T14:17:13Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "request_bytes": 2625,
+          "context_window": 258400,
+          "context_tokens": 36872,
+          "usage": {
+            "input_tokens": 36726,
+            "cached_input_tokens": 35853,
+            "uncached_input_tokens": 873,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 146,
+            "reasoning_output_tokens": 65,
+            "total_tokens": 36872,
+            "cache_hit_pct": 97.62
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 36030,
+            "growth_tokens": 3827,
+            "projected_tokens": 39857,
+            "threshold_pct": 80,
+            "cache_hit_pct": 88.72,
+            "cache_measured_turns": 2,
+            "guard_tokens": 40881,
+            "request_bytes": 2625,
+            "estimated_request_tokens": 2163,
+            "rate_samples": 2,
+            "reserve_tokens": 1024,
+            "forecast_source": "history",
+            "first_uncached_tokens": 28186,
+            "resume_uncached_tokens": 3639,
+            "reclaimable_tokens": 7654,
+            "avoidable_tokens_per_turn": 0,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "88ea24b49bfbb2b75718bdbd1aab0d34418472540d121dbd77817afde752947b",
+            "sha256": "40116683a41af688ee347e6cd43ed78ef6981228e103aaee053f0b272dde4ed1",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 2,
+            "sent_bytes": 0,
+            "reused_bytes": 5567,
+            "delta_files": 1,
+            "delta_bytes": 1390,
+            "delta_source_bytes": 38365,
+            "saved_bytes": 37014,
+            "message_sha256": "ffdf74e3778143c421bf6ac6d6bff122fb33ead105c0151ffbd9a9adc730e45e"
+          },
+          "checkpoint_verified": true,
+          "step": 4,
+          "question_sha256": "3fb0de9ecb6cbea041954d65d2020cc471d2ad546b8b835ea83141d066e8b27f",
+          "inputs": {
+            "src/click/types.py": "5622fcacb074f57f949832eae5448206fe1d388aebe3a2f51af99fe1599ca244",
+            "src/click/__init__.py": "657545371b1b1b68781ce371fc71a8174aef0ec15b60ac297104d26cdc7b3b9d",
+            "client.md": "bf5b4d252a26a1461718748ceecf04661e1b043af33b457fd97d0032e3ce18eb"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "replayed": {
+            "src/click/types.py": {
+              "base": "ba0810cf9c458746251672157031218ba1720e20243b3ccec8b26bd94f687ba8",
+              "delta": "4ca137b71d8d7366a41eb472d70a9fc286e5a15dce6441318e4b4b28713ab83f",
+              "rebuilt": "5622fcacb074f57f949832eae5448206fe1d388aebe3a2f51af99fe1599ca244"
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "step": 1,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "55c7d5b0796b78ab381a1806a7170a51204d9700f137bd2e5ccaf030792d2ade",
+          "result": "2 passed, 5 deselected in 0.01s",
+          "red": "3 failed, 4 deselected in 0.04s"
+        },
+        {
+          "step": 2,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "e8d3669a4eaa12476369427229295f8ce93bc50657e931b6a83a75c907d3c049",
+          "result": "5 passed, 2 deselected in 0.01s"
+        },
+        {
+          "step": 3,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "5e2e75856dda0203c83e818c1e3eb660d592f08285c60702dc3353b50bc0c70f",
+          "result": "745 passed, 22 skipped, 1 xfailed, 1 warning in 0.64s"
+        }
+      ],
+      "completed": true,
+      "approved": true,
+      "overall": {
+        "turns": 7,
+        "input_tokens": 321328,
+        "output_tokens": 2120,
+        "total_tokens": 323448,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 331,
+        "cached_input_tokens": 251359,
+        "uncached_input_tokens": 69969,
+        "measured_turns": 7,
+        "cache_measured_turns": 7,
+        "cache_measured_input_tokens": 321328,
+        "cache_hit_pct": 78.23
+      },
+      "writes": {
+        "turns": 3,
+        "input_tokens": 188340,
+        "output_tokens": 1428,
+        "total_tokens": 189768,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 0,
+        "cached_input_tokens": 155106,
+        "uncached_input_tokens": 33234,
+        "measured_turns": 3,
+        "cache_measured_turns": 3,
+        "cache_measured_input_tokens": 188340,
+        "cache_hit_pct": 82.35
+      }
+    },
+    {
+      "project": "packaging",
+      "source": "packaging-25.0",
+      "archive_sha256": "d443872c98d677bf60f6a1f2f8c1cb748e8fe762d2bf9d3148b5599295b0fc4f",
+      "contract_sha256": "e67ccf97aae502dcde989027fc4198273f9fc45b8e376352344fda314688aed0",
+      "upstream": "26947 passed, 1 skipped, 6 warnings in 5.16s",
+      "original_failure": "2 failed, 1 passed, 4 deselected in 0.02s",
+      "arm": "candidate",
+      "pair": 1,
+      "control": "66dbdf0837d824fa2183c565c847f6cf3a7d8bc9",
+      "build_id": "fed33c4f42f14d4c098989a6715b329a23fbb2c149d836653fc39d355b695430",
+      "cli": "codex-cli 0.177.4",
+      "turns": [
+        {
+          "thread_id": "2dd02a99b77c",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "start",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:10:03Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "request_bytes": 23902,
+          "context_window": 258400,
+          "context_tokens": 22082,
+          "usage": {
+            "input_tokens": 21900,
+            "cached_input_tokens": 0,
+            "uncached_input_tokens": 21900,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 182,
+            "reasoning_output_tokens": 92,
+            "total_tokens": 22082,
+            "cache_hit_pct": 0.0
+          },
+          "auto_memory": {
+            "plan_sha256": "f78c9d27a90c7d05e218fa943ae4572b3499c1a5f071195b939fbfaa9217115f",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 22685,
+            "reused_bytes": 0,
+            "delta_files": 0,
+            "delta_bytes": 0,
+            "delta_source_bytes": 0,
+            "saved_bytes": 0,
+            "message_sha256": "d359cd5ea9f7d930f61a3a4c3dd75ab4b85d1f02115daa278b9b8caa27b57d32"
+          },
+          "step": 1,
+          "question_sha256": "f30c9406e8c0c973a9cd01dc6a5bdb919a72d55ddcebffd5fb181a28af123167",
+          "inputs": {
+            "src/packaging/version.py": "a257f2ba4fc33db7e5364278c0159eb57435edcef8c770c1e74d5d7a052fec36",
+            "src/packaging/utils.py": "d05dc787d385b9182b8538066549792b6d85bf560fdad665d73ff680eea42620",
+            "client.md": "5a2df0451900d85ab6eeb658e3eb4e400ec549eccec6f3f0bdfcb90cdb35835c"
+          },
+          "revision_ok": true,
+          "replayed": {}
+        },
+        {
+          "thread_id": "53a5293e0192",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "start",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:10:17Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "request_bytes": 24610,
+          "context_window": 258400,
+          "context_tokens": 23509,
+          "usage": {
+            "input_tokens": 46606,
+            "cached_input_tokens": 23143,
+            "uncached_input_tokens": 23463,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 339,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 46945,
+            "cache_hit_pct": 49.66
+          },
+          "auto_memory": {
+            "plan_sha256": "f78c9d27a90c7d05e218fa943ae4572b3499c1a5f071195b939fbfaa9217115f",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 22685,
+            "reused_bytes": 0,
+            "delta_files": 0,
+            "delta_bytes": 0,
+            "delta_source_bytes": 0,
+            "saved_bytes": 0,
+            "message_sha256": "d359cd5ea9f7d930f61a3a4c3dd75ab4b85d1f02115daa278b9b8caa27b57d32"
+          },
+          "write_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "changed": true,
+          "changed_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "step": 1,
+          "question_sha256": "b8ae4617e5c1061cbc68a40bb77ca881e582bb2e05cb55d9c6afe8e92b25daf6",
+          "inputs": {
+            "src/packaging/version.py": "a257f2ba4fc33db7e5364278c0159eb57435edcef8c770c1e74d5d7a052fec36",
+            "src/packaging/utils.py": "d05dc787d385b9182b8538066549792b6d85bf560fdad665d73ff680eea42620",
+            "client.md": "5a2df0451900d85ab6eeb658e3eb4e400ec549eccec6f3f0bdfcb90cdb35835c"
+          },
+          "revision_ok": true,
+          "outputs": {
+            "src/packaging/version.py": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+            "src/packaging/utils.py": "0d7333b4fceb2dcfe63d7520f734796610842ec98c39b441bb4de071c5de3b64"
+          },
+          "replayed": {}
+        },
+        {
+          "thread_id": "2dd02a99b77c",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:12:28Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "request_bytes": 4358,
+          "context_window": 258400,
+          "context_tokens": 25952,
+          "usage": {
+            "input_tokens": 25801,
+            "cached_input_tokens": 21897,
+            "uncached_input_tokens": 3904,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 151,
+            "reasoning_output_tokens": 69,
+            "total_tokens": 25952,
+            "cache_hit_pct": 84.87
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 22082,
+            "growth_tokens": null,
+            "projected_tokens": 23535,
+            "threshold_pct": 95,
+            "cache_hit_pct": null,
+            "cache_measured_turns": 0,
+            "guard_tokens": 25285,
+            "request_bytes": 4358,
+            "estimated_request_tokens": 1453,
+            "rate_samples": 0,
+            "reserve_tokens": 1024,
+            "forecast_source": "request",
+            "first_uncached_tokens": 21900,
+            "resume_uncached_tokens": null,
+            "reclaimable_tokens": 0,
+            "avoidable_tokens_per_turn": null,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "warmup"
+          },
+          "auto_memory": {
+            "plan_sha256": "f78c9d27a90c7d05e218fa943ae4572b3499c1a5f071195b939fbfaa9217115f",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 0,
+            "sent_bytes": 0,
+            "reused_bytes": 0,
+            "delta_files": 3,
+            "delta_bytes": 2020,
+            "delta_source_bytes": 23319,
+            "saved_bytes": 21417,
+            "message_sha256": "d40123d24bbb5b99a6d2e4e043160ccc0cb36b5bed0b69b75d557472d93d0a2a"
+          },
+          "checkpoint_verified": true,
+          "step": 2,
+          "question_sha256": "65819b0a42145bb421de8bd178bab5026097b38dcf7aca2c792776cc0f14a743",
+          "inputs": {
+            "src/packaging/version.py": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+            "src/packaging/utils.py": "0d7333b4fceb2dcfe63d7520f734796610842ec98c39b441bb4de071c5de3b64",
+            "client.md": "6e5499d5472f26fb667bff2294e407dc22fe38edac31fe0a8a3c9ed4121c2284"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "replayed": {
+            "src/packaging/version.py": {
+              "base": "a257f2ba4fc33db7e5364278c0159eb57435edcef8c770c1e74d5d7a052fec36",
+              "delta": "0198cad1cfd3ea83813919a76b75b14a71ed1a12b959952418a545d70a154f50",
+              "rebuilt": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee"
+            },
+            "src/packaging/utils.py": {
+              "base": "d05dc787d385b9182b8538066549792b6d85bf560fdad665d73ff680eea42620",
+              "delta": "54cec5a1af3b4215d5a8071f1d4a179873ee889b9d459088a2b31918c6f65b8e",
+              "rebuilt": "0d7333b4fceb2dcfe63d7520f734796610842ec98c39b441bb4de071c5de3b64"
+            },
+            "client.md": {
+              "base": "5a2df0451900d85ab6eeb658e3eb4e400ec549eccec6f3f0bdfcb90cdb35835c",
+              "delta": "431ebc9bd22315598bf18205e09520886a30c71d8cf3d26c2e3c72ad18046e99",
+              "rebuilt": "6e5499d5472f26fb667bff2294e407dc22fe38edac31fe0a8a3c9ed4121c2284"
+            }
+          }
+        },
+        {
+          "thread_id": "53a5293e0192",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "resume",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:12:41Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "request_bytes": 4968,
+          "context_window": 258400,
+          "context_tokens": 27591,
+          "usage": {
+            "input_tokens": 54888,
+            "cached_input_tokens": 50827,
+            "uncached_input_tokens": 4061,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 194,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 55082,
+            "cache_hit_pct": 92.6
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 23509,
+            "growth_tokens": null,
+            "projected_tokens": 25165,
+            "threshold_pct": 95,
+            "cache_hit_pct": null,
+            "cache_measured_turns": 0,
+            "guard_tokens": 30089,
+            "request_bytes": 4968,
+            "estimated_request_tokens": 1656,
+            "rate_samples": 0,
+            "reserve_tokens": 4096,
+            "forecast_source": "request",
+            "first_uncached_tokens": 23463,
+            "resume_uncached_tokens": null,
+            "reclaimable_tokens": 0,
+            "avoidable_tokens_per_turn": null,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "warmup"
+          },
+          "auto_memory": {
+            "plan_sha256": "f78c9d27a90c7d05e218fa943ae4572b3499c1a5f071195b939fbfaa9217115f",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 0,
+            "sent_bytes": 0,
+            "reused_bytes": 0,
+            "delta_files": 3,
+            "delta_bytes": 2020,
+            "delta_source_bytes": 23319,
+            "saved_bytes": 21417,
+            "message_sha256": "d40123d24bbb5b99a6d2e4e043160ccc0cb36b5bed0b69b75d557472d93d0a2a"
+          },
+          "write_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "changed": true,
+          "checkpoint_verified": true,
+          "changed_files": [
+            "src/packaging/utils.py"
+          ],
+          "step": 2,
+          "question_sha256": "27af52a0f098f0758c9027d1e8824688d6c11ac434faaf7d1002a5d3287790d9",
+          "inputs": {
+            "src/packaging/version.py": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+            "src/packaging/utils.py": "0d7333b4fceb2dcfe63d7520f734796610842ec98c39b441bb4de071c5de3b64",
+            "client.md": "6e5499d5472f26fb667bff2294e407dc22fe38edac31fe0a8a3c9ed4121c2284"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "outputs": {
+            "src/packaging/version.py": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+            "src/packaging/utils.py": "1e976fa01216cf74d5c1257b2d480c68394ee5b04eed550753baaf2782326fd1"
+          },
+          "replayed": {
+            "src/packaging/version.py": {
+              "base": "a257f2ba4fc33db7e5364278c0159eb57435edcef8c770c1e74d5d7a052fec36",
+              "delta": "0198cad1cfd3ea83813919a76b75b14a71ed1a12b959952418a545d70a154f50",
+              "rebuilt": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee"
+            },
+            "src/packaging/utils.py": {
+              "base": "d05dc787d385b9182b8538066549792b6d85bf560fdad665d73ff680eea42620",
+              "delta": "54cec5a1af3b4215d5a8071f1d4a179873ee889b9d459088a2b31918c6f65b8e",
+              "rebuilt": "0d7333b4fceb2dcfe63d7520f734796610842ec98c39b441bb4de071c5de3b64"
+            },
+            "client.md": {
+              "base": "5a2df0451900d85ab6eeb658e3eb4e400ec549eccec6f3f0bdfcb90cdb35835c",
+              "delta": "431ebc9bd22315598bf18205e09520886a30c71d8cf3d26c2e3c72ad18046e99",
+              "rebuilt": "6e5499d5472f26fb667bff2294e407dc22fe38edac31fe0a8a3c9ed4121c2284"
+            }
+          }
+        },
+        {
+          "thread_id": "2dd02a99b77c",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:13:31Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "request_bytes": 2444,
+          "context_window": 258400,
+          "context_tokens": 27280,
+          "usage": {
+            "input_tokens": 27112,
+            "cached_input_tokens": 25798,
+            "uncached_input_tokens": 1314,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 168,
+            "reasoning_output_tokens": 71,
+            "total_tokens": 27280,
+            "cache_hit_pct": 95.15
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 25952,
+            "growth_tokens": 3870,
+            "projected_tokens": 28123,
+            "threshold_pct": 80,
+            "cache_hit_pct": 84.87,
+            "cache_measured_turns": 1,
+            "guard_tokens": 29420,
+            "request_bytes": 2444,
+            "estimated_request_tokens": 2171,
+            "rate_samples": 1,
+            "reserve_tokens": 1024,
+            "forecast_source": "request",
+            "first_uncached_tokens": 21900,
+            "resume_uncached_tokens": 3904,
+            "reclaimable_tokens": 3870,
+            "avoidable_tokens_per_turn": 34,
+            "payback_turns": 645,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "f78c9d27a90c7d05e218fa943ae4572b3499c1a5f071195b939fbfaa9217115f",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 1,
+            "sent_bytes": 0,
+            "reused_bytes": 17051,
+            "delta_files": 2,
+            "delta_bytes": 1255,
+            "delta_source_bytes": 6276,
+            "saved_bytes": 5094,
+            "message_sha256": "5251f5b479ce9cc0b554fc1afe32cc20c01a469d7329094ef6516e3ca4438ccc"
+          },
+          "checkpoint_verified": true,
+          "step": 3,
+          "question_sha256": "67117e9b6a4abdf682b5b4bcae93dff6935079f16e87758ee92b3ca1157e8752",
+          "inputs": {
+            "src/packaging/version.py": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+            "src/packaging/utils.py": "1e976fa01216cf74d5c1257b2d480c68394ee5b04eed550753baaf2782326fd1",
+            "client.md": "bf0f31ed6f294e978d1b29fb290e4dd5b715edebae334b8d1ee9841398eaf0a2"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "replayed": {
+            "src/packaging/utils.py": {
+              "base": "0d7333b4fceb2dcfe63d7520f734796610842ec98c39b441bb4de071c5de3b64",
+              "delta": "ed629dc6495943050cfa4964aface776e6b445e83fc878ec7f92896850adc223",
+              "rebuilt": "1e976fa01216cf74d5c1257b2d480c68394ee5b04eed550753baaf2782326fd1"
+            },
+            "client.md": {
+              "base": "6e5499d5472f26fb667bff2294e407dc22fe38edac31fe0a8a3c9ed4121c2284",
+              "delta": "eabf8ce16fd44973720aa2cc438b84879be8575aa59e0b4c0b5ec32165ad9864",
+              "rebuilt": "bf0f31ed6f294e978d1b29fb290e4dd5b715edebae334b8d1ee9841398eaf0a2"
+            }
+          }
+        },
+        {
+          "thread_id": "53a5293e0192",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "resume",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:13:48Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "request_bytes": 3068,
+          "context_window": 258400,
+          "context_tokens": 29342,
+          "usage": {
+            "input_tokens": 58155,
+            "cached_input_tokens": 56407,
+            "uncached_input_tokens": 1748,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 420,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 58575,
+            "cache_hit_pct": 96.99
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 27591,
+            "growth_tokens": 4082,
+            "projected_tokens": 30112,
+            "threshold_pct": 95,
+            "cache_hit_pct": 92.6,
+            "cache_measured_turns": 1,
+            "guard_tokens": 34755,
+            "request_bytes": 3068,
+            "estimated_request_tokens": 2521,
+            "rate_samples": 1,
+            "reserve_tokens": 4096,
+            "forecast_source": "request",
+            "first_uncached_tokens": 23463,
+            "resume_uncached_tokens": 4061,
+            "reclaimable_tokens": 4082,
+            "avoidable_tokens_per_turn": 0,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "f78c9d27a90c7d05e218fa943ae4572b3499c1a5f071195b939fbfaa9217115f",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 1,
+            "sent_bytes": 0,
+            "reused_bytes": 17051,
+            "delta_files": 2,
+            "delta_bytes": 1255,
+            "delta_source_bytes": 6276,
+            "saved_bytes": 5094,
+            "message_sha256": "5251f5b479ce9cc0b554fc1afe32cc20c01a469d7329094ef6516e3ca4438ccc"
+          },
+          "write_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "changed": true,
+          "checkpoint_verified": true,
+          "changed_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "step": 3,
+          "question_sha256": "95c16ea5f0dad14a49553912e1c325a2805ceee771f2db95d58e949fbcc95ad3",
+          "inputs": {
+            "src/packaging/version.py": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+            "src/packaging/utils.py": "1e976fa01216cf74d5c1257b2d480c68394ee5b04eed550753baaf2782326fd1",
+            "client.md": "bf0f31ed6f294e978d1b29fb290e4dd5b715edebae334b8d1ee9841398eaf0a2"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "outputs": {
+            "src/packaging/version.py": "4b5e8cc6a67ac4aab1674eb9439c1d06f28f111df77f47f06ddb1f7d7d408909",
+            "src/packaging/utils.py": "b77514b5df56b515186b2278e55f6f498b307543e4a11ecd6a369e23e36b9be0"
+          },
+          "replayed": {
+            "src/packaging/utils.py": {
+              "base": "0d7333b4fceb2dcfe63d7520f734796610842ec98c39b441bb4de071c5de3b64",
+              "delta": "ed629dc6495943050cfa4964aface776e6b445e83fc878ec7f92896850adc223",
+              "rebuilt": "1e976fa01216cf74d5c1257b2d480c68394ee5b04eed550753baaf2782326fd1"
+            },
+            "client.md": {
+              "base": "6e5499d5472f26fb667bff2294e407dc22fe38edac31fe0a8a3c9ed4121c2284",
+              "delta": "eabf8ce16fd44973720aa2cc438b84879be8575aa59e0b4c0b5ec32165ad9864",
+              "rebuilt": "bf0f31ed6f294e978d1b29fb290e4dd5b715edebae334b8d1ee9841398eaf0a2"
+            }
+          }
+        },
+        {
+          "thread_id": "2dd02a99b77c",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "REVIEWING",
+          "timestamp": "2026-12-22T14:14:31Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "request_bytes": 2899,
+          "context_window": 258400,
+          "context_tokens": 30740,
+          "usage": {
+            "input_tokens": 30597,
+            "cached_input_tokens": 27109,
+            "uncached_input_tokens": 3488,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 143,
+            "reasoning_output_tokens": 64,
+            "total_tokens": 30740,
+            "cache_hit_pct": 88.6
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 27280,
+            "growth_tokens": 2599,
+            "projected_tokens": 29879,
+            "threshold_pct": 95,
+            "cache_hit_pct": 90.14,
+            "cache_measured_turns": 2,
+            "guard_tokens": 31203,
+            "request_bytes": 2899,
+            "estimated_request_tokens": 1576,
+            "rate_samples": 2,
+            "reserve_tokens": 1024,
+            "forecast_source": "history",
+            "first_uncached_tokens": 21900,
+            "resume_uncached_tokens": 1314,
+            "reclaimable_tokens": 5198,
+            "avoidable_tokens_per_turn": 0,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "f78c9d27a90c7d05e218fa943ae4572b3499c1a5f071195b939fbfaa9217115f",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 1,
+            "sent_bytes": 0,
+            "reused_bytes": 959,
+            "delta_files": 2,
+            "delta_bytes": 1720,
+            "delta_source_bytes": 22560,
+            "saved_bytes": 20928,
+            "message_sha256": "07f6bf07dd405c67d172d95490aeaed57baabc0e3da1931e6aa317797a7db2c3"
+          },
+          "checkpoint_verified": true,
+          "step": 4,
+          "question_sha256": "3fb0de9ecb6cbea041954d65d2020cc471d2ad546b8b835ea83141d066e8b27f",
+          "inputs": {
+            "src/packaging/version.py": "4b5e8cc6a67ac4aab1674eb9439c1d06f28f111df77f47f06ddb1f7d7d408909",
+            "src/packaging/utils.py": "b77514b5df56b515186b2278e55f6f498b307543e4a11ecd6a369e23e36b9be0",
+            "client.md": "bf0f31ed6f294e978d1b29fb290e4dd5b715edebae334b8d1ee9841398eaf0a2"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "replayed": {
+            "src/packaging/version.py": {
+              "base": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+              "delta": "b541747b188c94faeb0c63fcb5a3f083a4002102de980d2221b8a301afe314f7",
+              "rebuilt": "4b5e8cc6a67ac4aab1674eb9439c1d06f28f111df77f47f06ddb1f7d7d408909"
+            },
+            "src/packaging/utils.py": {
+              "base": "1e976fa01216cf74d5c1257b2d480c68394ee5b04eed550753baaf2782326fd1",
+              "delta": "6404df153744b3e6754e114d6005eb34fe10c2f8ca89c2bee5e09a0eb3a7b7b1",
+              "rebuilt": "b77514b5df56b515186b2278e55f6f498b307543e4a11ecd6a369e23e36b9be0"
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "step": 1,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "f040269512fbb5a0bc70001e11e3fe0bf2441a7506ba421a442e10e3324f7aa7",
+          "result": "2 passed, 5 deselected in 0.01s",
+          "red": "2 failed, 1 passed, 4 deselected in 0.02s"
+        },
+        {
+          "step": 2,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "e4faaf08d158c620efaa06af54e0abcb80e68e9295f2264ca3f2bde03ada7061",
+          "result": "5 passed, 2 deselected in 0.01s"
+        },
+        {
+          "step": 3,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "e5b32272172d5f4b9c03aca3d7e90dccfc01e88eb4004a150d08eab375f67e0e",
+          "result": "26954 passed, 1 skipped, 6 warnings in 5.45s"
+        }
+      ],
+      "completed": true,
+      "approved": true,
+      "overall": {
+        "turns": 7,
+        "input_tokens": 265059,
+        "output_tokens": 1597,
+        "total_tokens": 266656,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 296,
+        "cached_input_tokens": 205181,
+        "uncached_input_tokens": 59878,
+        "measured_turns": 7,
+        "cache_measured_turns": 7,
+        "cache_measured_input_tokens": 265059,
+        "cache_hit_pct": 77.41
+      },
+      "writes": {
+        "turns": 3,
+        "input_tokens": 159649,
+        "output_tokens": 953,
+        "total_tokens": 160602,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 0,
+        "cached_input_tokens": 130377,
+        "uncached_input_tokens": 29272,
+        "measured_turns": 3,
+        "cache_measured_turns": 3,
+        "cache_measured_input_tokens": 159649,
+        "cache_hit_pct": 81.66
+      }
+    },
+    {
+      "project": "packaging",
+      "source": "packaging-25.0",
+      "archive_sha256": "d443872c98d677bf60f6a1f2f8c1cb748e8fe762d2bf9d3148b5599295b0fc4f",
+      "contract_sha256": "e67ccf97aae502dcde989027fc4198273f9fc45b8e376352344fda314688aed0",
+      "upstream": "26947 passed, 1 skipped, 6 warnings in 5.16s",
+      "original_failure": "2 failed, 1 passed, 4 deselected in 0.02s",
+      "arm": "candidate",
+      "pair": 2,
+      "control": "66dbdf0837d824fa2183c565c847f6cf3a7d8bc9",
+      "build_id": "fed33c4f42f14d4c098989a6715b329a23fbb2c149d836653fc39d355b695430",
+      "cli": "codex-cli 0.177.4",
+      "turns": [
+        {
+          "thread_id": "6decb92f8f75",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "start",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:14:51Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "request_bytes": 23902,
+          "context_window": 258400,
+          "context_tokens": 24190,
+          "usage": {
+            "input_tokens": 24016,
+            "cached_input_tokens": 0,
+            "uncached_input_tokens": 24016,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 174,
+            "reasoning_output_tokens": 99,
+            "total_tokens": 24190,
+            "cache_hit_pct": 0.0
+          },
+          "auto_memory": {
+            "plan_sha256": "6bb864ab4f2331b3489ebe7d1ae1fcc5cfb8f97361b1fd37290ef41e45d8f1b5",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 22685,
+            "reused_bytes": 0,
+            "delta_files": 0,
+            "delta_bytes": 0,
+            "delta_source_bytes": 0,
+            "saved_bytes": 0,
+            "message_sha256": "0860a41bb84f6dafd9feef640a0ced80247942116d32dbb13ab7c3b9ae53d48d"
+          },
+          "step": 1,
+          "question_sha256": "f30c9406e8c0c973a9cd01dc6a5bdb919a72d55ddcebffd5fb181a28af123167",
+          "inputs": {
+            "src/packaging/version.py": "a257f2ba4fc33db7e5364278c0159eb57435edcef8c770c1e74d5d7a052fec36",
+            "src/packaging/utils.py": "d05dc787d385b9182b8538066549792b6d85bf560fdad665d73ff680eea42620",
+            "client.md": "00ce0c216e16781d4d46b35de20dfebfca06ea0e9692f1c67db9d4e910112859"
+          },
+          "revision_ok": true,
+          "replayed": {}
+        },
+        {
+          "thread_id": "f2b0389e17b8",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "start",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:15:05Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "request_bytes": 24560,
+          "context_window": 258400,
+          "context_tokens": 23556,
+          "usage": {
+            "input_tokens": 46688,
+            "cached_input_tokens": 23190,
+            "uncached_input_tokens": 23498,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 339,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 47027,
+            "cache_hit_pct": 49.67
+          },
+          "auto_memory": {
+            "plan_sha256": "6bb864ab4f2331b3489ebe7d1ae1fcc5cfb8f97361b1fd37290ef41e45d8f1b5",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 3,
+            "reused_files": 0,
+            "sent_bytes": 22685,
+            "reused_bytes": 0,
+            "delta_files": 0,
+            "delta_bytes": 0,
+            "delta_source_bytes": 0,
+            "saved_bytes": 0,
+            "message_sha256": "0860a41bb84f6dafd9feef640a0ced80247942116d32dbb13ab7c3b9ae53d48d"
+          },
+          "write_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "changed": true,
+          "changed_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "step": 1,
+          "question_sha256": "cf32aee5f0167efca9817ae191cbed7d6ef84289d52cae56786040d1eff42e04",
+          "inputs": {
+            "src/packaging/version.py": "a257f2ba4fc33db7e5364278c0159eb57435edcef8c770c1e74d5d7a052fec36",
+            "src/packaging/utils.py": "d05dc787d385b9182b8538066549792b6d85bf560fdad665d73ff680eea42620",
+            "client.md": "00ce0c216e16781d4d46b35de20dfebfca06ea0e9692f1c67db9d4e910112859"
+          },
+          "revision_ok": true,
+          "outputs": {
+            "src/packaging/version.py": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+            "src/packaging/utils.py": "0d7333b4fceb2dcfe63d7520f734796610842ec98c39b441bb4de071c5de3b64"
+          },
+          "replayed": {}
+        },
+        {
+          "thread_id": "6decb92f8f75",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:15:25Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "request_bytes": 4358,
+          "context_window": 258400,
+          "context_tokens": 25435,
+          "usage": {
+            "input_tokens": 25268,
+            "cached_input_tokens": 24013,
+            "uncached_input_tokens": 1255,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 167,
+            "reasoning_output_tokens": 72,
+            "total_tokens": 25435,
+            "cache_hit_pct": 95.03
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 24190,
+            "growth_tokens": null,
+            "projected_tokens": 25643,
+            "threshold_pct": 95,
+            "cache_hit_pct": null,
+            "cache_measured_turns": 0,
+            "guard_tokens": 27393,
+            "request_bytes": 4358,
+            "estimated_request_tokens": 1453,
+            "rate_samples": 0,
+            "reserve_tokens": 1024,
+            "forecast_source": "request",
+            "first_uncached_tokens": 24016,
+            "resume_uncached_tokens": null,
+            "reclaimable_tokens": 0,
+            "avoidable_tokens_per_turn": null,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "warmup"
+          },
+          "auto_memory": {
+            "plan_sha256": "6bb864ab4f2331b3489ebe7d1ae1fcc5cfb8f97361b1fd37290ef41e45d8f1b5",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 0,
+            "sent_bytes": 0,
+            "reused_bytes": 0,
+            "delta_files": 3,
+            "delta_bytes": 2020,
+            "delta_source_bytes": 23319,
+            "saved_bytes": 21417,
+            "message_sha256": "8b9f85af9ccf6834ffe9a819133521cba37d6e6574f7b1af882c52142ad107d9"
+          },
+          "checkpoint_verified": true,
+          "step": 2,
+          "question_sha256": "cf6c1e0ab6019b60c27b9bb9e93c155f621db1231c20048c320a353570409798",
+          "inputs": {
+            "src/packaging/version.py": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+            "src/packaging/utils.py": "0d7333b4fceb2dcfe63d7520f734796610842ec98c39b441bb4de071c5de3b64",
+            "client.md": "30a20409a2057857f75518e88a0f64a422a84f6692963bc4cbf96d03a517803d"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "replayed": {
+            "src/packaging/version.py": {
+              "base": "a257f2ba4fc33db7e5364278c0159eb57435edcef8c770c1e74d5d7a052fec36",
+              "delta": "0198cad1cfd3ea83813919a76b75b14a71ed1a12b959952418a545d70a154f50",
+              "rebuilt": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee"
+            },
+            "src/packaging/utils.py": {
+              "base": "d05dc787d385b9182b8538066549792b6d85bf560fdad665d73ff680eea42620",
+              "delta": "54cec5a1af3b4215d5a8071f1d4a179873ee889b9d459088a2b31918c6f65b8e",
+              "rebuilt": "0d7333b4fceb2dcfe63d7520f734796610842ec98c39b441bb4de071c5de3b64"
+            },
+            "client.md": {
+              "base": "00ce0c216e16781d4d46b35de20dfebfca06ea0e9692f1c67db9d4e910112859",
+              "delta": "ba11178e899881027fa2b760dccae5edcd4d645e81ee37b813cfdee070a14832",
+              "rebuilt": "30a20409a2057857f75518e88a0f64a422a84f6692963bc4cbf96d03a517803d"
+            }
+          }
+        },
+        {
+          "thread_id": "f2b0389e17b8",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "resume",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:15:35Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "request_bytes": 5040,
+          "context_window": 258400,
+          "context_tokens": 27636,
+          "usage": {
+            "input_tokens": 54979,
+            "cached_input_tokens": 50908,
+            "uncached_input_tokens": 4071,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 193,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 55172,
+            "cache_hit_pct": 92.6
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 23556,
+            "growth_tokens": null,
+            "projected_tokens": 25236,
+            "threshold_pct": 95,
+            "cache_hit_pct": null,
+            "cache_measured_turns": 0,
+            "guard_tokens": 30172,
+            "request_bytes": 5040,
+            "estimated_request_tokens": 1680,
+            "rate_samples": 0,
+            "reserve_tokens": 4096,
+            "forecast_source": "request",
+            "first_uncached_tokens": 23498,
+            "resume_uncached_tokens": null,
+            "reclaimable_tokens": 0,
+            "avoidable_tokens_per_turn": null,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "warmup"
+          },
+          "auto_memory": {
+            "plan_sha256": "6bb864ab4f2331b3489ebe7d1ae1fcc5cfb8f97361b1fd37290ef41e45d8f1b5",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 0,
+            "sent_bytes": 0,
+            "reused_bytes": 0,
+            "delta_files": 3,
+            "delta_bytes": 2020,
+            "delta_source_bytes": 23319,
+            "saved_bytes": 21417,
+            "message_sha256": "8b9f85af9ccf6834ffe9a819133521cba37d6e6574f7b1af882c52142ad107d9"
+          },
+          "write_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "changed": true,
+          "checkpoint_verified": true,
+          "changed_files": [
+            "src/packaging/utils.py"
+          ],
+          "step": 2,
+          "question_sha256": "0cd3fd41adbe3c9dc10aafac442d60dc77ebe1efc5ff64aaff08003dc7ea64dc",
+          "inputs": {
+            "src/packaging/version.py": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+            "src/packaging/utils.py": "0d7333b4fceb2dcfe63d7520f734796610842ec98c39b441bb4de071c5de3b64",
+            "client.md": "30a20409a2057857f75518e88a0f64a422a84f6692963bc4cbf96d03a517803d"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "outputs": {
+            "src/packaging/version.py": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+            "src/packaging/utils.py": "1e976fa01216cf74d5c1257b2d480c68394ee5b04eed550753baaf2782326fd1"
+          },
+          "replayed": {
+            "src/packaging/version.py": {
+              "base": "a257f2ba4fc33db7e5364278c0159eb57435edcef8c770c1e74d5d7a052fec36",
+              "delta": "0198cad1cfd3ea83813919a76b75b14a71ed1a12b959952418a545d70a154f50",
+              "rebuilt": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee"
+            },
+            "src/packaging/utils.py": {
+              "base": "d05dc787d385b9182b8538066549792b6d85bf560fdad665d73ff680eea42620",
+              "delta": "54cec5a1af3b4215d5a8071f1d4a179873ee889b9d459088a2b31918c6f65b8e",
+              "rebuilt": "0d7333b4fceb2dcfe63d7520f734796610842ec98c39b441bb4de071c5de3b64"
+            },
+            "client.md": {
+              "base": "00ce0c216e16781d4d46b35de20dfebfca06ea0e9692f1c67db9d4e910112859",
+              "delta": "ba11178e899881027fa2b760dccae5edcd4d645e81ee37b813cfdee070a14832",
+              "rebuilt": "30a20409a2057857f75518e88a0f64a422a84f6692963bc4cbf96d03a517803d"
+            }
+          }
+        },
+        {
+          "thread_id": "6decb92f8f75",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "PLANNING",
+          "timestamp": "2026-12-22T14:16:22Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "request_bytes": 2444,
+          "context_window": 258400,
+          "context_tokens": 26246,
+          "usage": {
+            "input_tokens": 26068,
+            "cached_input_tokens": 25265,
+            "uncached_input_tokens": 803,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 178,
+            "reasoning_output_tokens": 78,
+            "total_tokens": 26246,
+            "cache_hit_pct": 96.92
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 25435,
+            "growth_tokens": 1245,
+            "projected_tokens": 26134,
+            "threshold_pct": 95,
+            "cache_hit_pct": 95.03,
+            "cache_measured_turns": 1,
+            "guard_tokens": 27332,
+            "request_bytes": 2444,
+            "estimated_request_tokens": 699,
+            "rate_samples": 1,
+            "reserve_tokens": 1024,
+            "forecast_source": "request",
+            "first_uncached_tokens": 24016,
+            "resume_uncached_tokens": 1255,
+            "reclaimable_tokens": 1245,
+            "avoidable_tokens_per_turn": 10,
+            "payback_turns": 2402,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "6bb864ab4f2331b3489ebe7d1ae1fcc5cfb8f97361b1fd37290ef41e45d8f1b5",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 1,
+            "sent_bytes": 0,
+            "reused_bytes": 17051,
+            "delta_files": 2,
+            "delta_bytes": 1255,
+            "delta_source_bytes": 6276,
+            "saved_bytes": 5094,
+            "message_sha256": "56198be04db03cc2de45fc7173b4239d6f62b8ea1a8372caad4dd93aea57692c"
+          },
+          "checkpoint_verified": true,
+          "step": 3,
+          "question_sha256": "67117e9b6a4abdf682b5b4bcae93dff6935079f16e87758ee92b3ca1157e8752",
+          "inputs": {
+            "src/packaging/version.py": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+            "src/packaging/utils.py": "1e976fa01216cf74d5c1257b2d480c68394ee5b04eed550753baaf2782326fd1",
+            "client.md": "c32b48ecdfb94fdd8a2eeae437d4b8c0b89eac6f62e559181923c5f29dae52d2"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "replayed": {
+            "src/packaging/utils.py": {
+              "base": "0d7333b4fceb2dcfe63d7520f734796610842ec98c39b441bb4de071c5de3b64",
+              "delta": "ed629dc6495943050cfa4964aface776e6b445e83fc878ec7f92896850adc223",
+              "rebuilt": "1e976fa01216cf74d5c1257b2d480c68394ee5b04eed550753baaf2782326fd1"
+            },
+            "client.md": {
+              "base": "30a20409a2057857f75518e88a0f64a422a84f6692963bc4cbf96d03a517803d",
+              "delta": "950bf54d335fb404cbffb6120f1a1dc85abb23e7339c6775cc96323e945ecba8",
+              "rebuilt": "c32b48ecdfb94fdd8a2eeae437d4b8c0b89eac6f62e559181923c5f29dae52d2"
+            }
+          }
+        },
+        {
+          "thread_id": "f2b0389e17b8",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "medium",
+          "role": "executor",
+          "mode": "resume",
+          "phase": "EXECUTING",
+          "timestamp": "2026-12-22T14:16:38Z",
+          "access": "write",
+          "patch_events": 1,
+          "usage_updates": 2,
+          "request_bytes": 3103,
+          "context_window": 258400,
+          "context_tokens": 28871,
+          "usage": {
+            "input_tokens": 57197,
+            "cached_input_tokens": 55971,
+            "uncached_input_tokens": 1226,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 430,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 57627,
+            "cache_hit_pct": 97.86
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 27636,
+            "growth_tokens": 4080,
+            "projected_tokens": 30148,
+            "threshold_pct": 95,
+            "cache_hit_pct": 92.6,
+            "cache_measured_turns": 1,
+            "guard_tokens": 34835,
+            "request_bytes": 3103,
+            "estimated_request_tokens": 2512,
+            "rate_samples": 1,
+            "reserve_tokens": 4096,
+            "forecast_source": "request",
+            "first_uncached_tokens": 23498,
+            "resume_uncached_tokens": 4071,
+            "reclaimable_tokens": 4080,
+            "avoidable_tokens_per_turn": 0,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "6bb864ab4f2331b3489ebe7d1ae1fcc5cfb8f97361b1fd37290ef41e45d8f1b5",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 1,
+            "sent_bytes": 0,
+            "reused_bytes": 17051,
+            "delta_files": 2,
+            "delta_bytes": 1255,
+            "delta_source_bytes": 6276,
+            "saved_bytes": 5094,
+            "message_sha256": "56198be04db03cc2de45fc7173b4239d6f62b8ea1a8372caad4dd93aea57692c"
+          },
+          "write_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "changed": true,
+          "checkpoint_verified": true,
+          "changed_files": [
+            "src/packaging/utils.py",
+            "src/packaging/version.py"
+          ],
+          "step": 3,
+          "question_sha256": "5fef06e02701bb0ed6ddb5b91f44d48db3afc883db6a5397f5d4fe38e2d006b4",
+          "inputs": {
+            "src/packaging/version.py": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+            "src/packaging/utils.py": "1e976fa01216cf74d5c1257b2d480c68394ee5b04eed550753baaf2782326fd1",
+            "client.md": "c32b48ecdfb94fdd8a2eeae437d4b8c0b89eac6f62e559181923c5f29dae52d2"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "outputs": {
+            "src/packaging/version.py": "38da8df663d3b4fb2ee1dfbe0c06d9606a4c7e6172a12b76629a8c10fd0541df",
+            "src/packaging/utils.py": "1ce2e14d277f8b7c0034a24d30c0be4d6df82aa998e2dc36d840a05924b157ff"
+          },
+          "replayed": {
+            "src/packaging/utils.py": {
+              "base": "0d7333b4fceb2dcfe63d7520f734796610842ec98c39b441bb4de071c5de3b64",
+              "delta": "ed629dc6495943050cfa4964aface776e6b445e83fc878ec7f92896850adc223",
+              "rebuilt": "1e976fa01216cf74d5c1257b2d480c68394ee5b04eed550753baaf2782326fd1"
+            },
+            "client.md": {
+              "base": "30a20409a2057857f75518e88a0f64a422a84f6692963bc4cbf96d03a517803d",
+              "delta": "950bf54d335fb404cbffb6120f1a1dc85abb23e7339c6775cc96323e945ecba8",
+              "rebuilt": "c32b48ecdfb94fdd8a2eeae437d4b8c0b89eac6f62e559181923c5f29dae52d2"
+            }
+          }
+        },
+        {
+          "thread_id": "6decb92f8f75",
+          "model": "gpt-6.3-astra",
+          "provider": "openai",
+          "effort": "high",
+          "role": "planner",
+          "mode": "resume",
+          "phase": "REVIEWING",
+          "timestamp": "2026-12-22T14:17:13Z",
+          "access": "read",
+          "patch_events": 0,
+          "usage_updates": 1,
+          "request_bytes": 2909,
+          "context_window": 258400,
+          "context_tokens": 29776,
+          "usage": {
+            "input_tokens": 29631,
+            "cached_input_tokens": 26065,
+            "uncached_input_tokens": 3566,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 145,
+            "reasoning_output_tokens": 63,
+            "total_tokens": 29776,
+            "cache_hit_pct": 87.97
+          },
+          "policy": {
+            "budget": 258400,
+            "context_window": 258400,
+            "context_tokens": 26246,
+            "growth_tokens": 1028,
+            "projected_tokens": 27274,
+            "threshold_pct": 95,
+            "cache_hit_pct": 95.99,
+            "cache_measured_turns": 2,
+            "guard_tokens": 28477,
+            "request_bytes": 2909,
+            "estimated_request_tokens": 832,
+            "rate_samples": 2,
+            "reserve_tokens": 1024,
+            "forecast_source": "history",
+            "first_uncached_tokens": 24016,
+            "resume_uncached_tokens": 803,
+            "reclaimable_tokens": 2056,
+            "avoidable_tokens_per_turn": 0,
+            "payback_turns": null,
+            "compact": false,
+            "reason": "keep"
+          },
+          "auto_memory": {
+            "plan_sha256": "6bb864ab4f2331b3489ebe7d1ae1fcc5cfb8f97361b1fd37290ef41e45d8f1b5",
+            "sha256": "ce4e2175197683492516c7070753a622177bbbd4ec1369238d1c565bcd0f052e",
+            "counts": {
+              "requirements": 2,
+              "decisions": 1,
+              "pending": 1,
+              "anchors": 2
+            }
+          },
+          "sync": {
+            "sent_files": 0,
+            "reused_files": 1,
+            "sent_bytes": 0,
+            "reused_bytes": 959,
+            "delta_files": 2,
+            "delta_bytes": 1730,
+            "delta_source_bytes": 22570,
+            "saved_bytes": 20928,
+            "message_sha256": "6668b59407fb415b136fd7fc91e5d42e202727f2a7ad0e5402a4062914b6973f"
+          },
+          "checkpoint_verified": true,
+          "step": 4,
+          "question_sha256": "3fb0de9ecb6cbea041954d65d2020cc471d2ad546b8b835ea83141d066e8b27f",
+          "inputs": {
+            "src/packaging/version.py": "38da8df663d3b4fb2ee1dfbe0c06d9606a4c7e6172a12b76629a8c10fd0541df",
+            "src/packaging/utils.py": "1ce2e14d277f8b7c0034a24d30c0be4d6df82aa998e2dc36d840a05924b157ff",
+            "client.md": "c32b48ecdfb94fdd8a2eeae437d4b8c0b89eac6f62e559181923c5f29dae52d2"
+          },
+          "revision_ok": true,
+          "recall": [
+            true,
+            true
+          ],
+          "replayed": {
+            "src/packaging/version.py": {
+              "base": "949802427304bfa543942b36ba530212b193f09446c3b5123c17a2c9e75633ee",
+              "delta": "0455c3d6f5bfaeea583c38b9d2871529ec1f648267127402531384ba15d9a660",
+              "rebuilt": "38da8df663d3b4fb2ee1dfbe0c06d9606a4c7e6172a12b76629a8c10fd0541df"
+            },
+            "src/packaging/utils.py": {
+              "base": "1e976fa01216cf74d5c1257b2d480c68394ee5b04eed550753baaf2782326fd1",
+              "delta": "474dc9dde8828ae0ffb1f8e9f12a0751b3f5ffdfa81b91ec95ae41d785f63986",
+              "rebuilt": "1ce2e14d277f8b7c0034a24d30c0be4d6df82aa998e2dc36d840a05924b157ff"
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "step": 1,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "f040269512fbb5a0bc70001e11e3fe0bf2441a7506ba421a442e10e3324f7aa7",
+          "result": "2 passed, 5 deselected in 0.01s",
+          "red": "2 failed, 1 passed, 4 deselected in 0.02s"
+        },
+        {
+          "step": 2,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "e4faaf08d158c620efaa06af54e0abcb80e68e9295f2264ca3f2bde03ada7061",
+          "result": "5 passed, 2 deselected in 0.02s"
+        },
+        {
+          "step": 3,
+          "ok": true,
+          "locked": true,
+          "diff_sha256": "498acb4af32bd5513438fc6adc0c6c5d9330fd778599c136cdb2c04a87f4f290",
+          "result": "26954 passed, 1 skipped, 6 warnings in 4.84s"
+        }
+      ],
+      "completed": true,
+      "approved": true,
+      "overall": {
+        "turns": 7,
+        "input_tokens": 263847,
+        "output_tokens": 1626,
+        "total_tokens": 265473,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 312,
+        "cached_input_tokens": 205412,
+        "uncached_input_tokens": 58435,
+        "measured_turns": 7,
+        "cache_measured_turns": 7,
+        "cache_measured_input_tokens": 263847,
+        "cache_hit_pct": 77.85
+      },
+      "writes": {
+        "turns": 3,
+        "input_tokens": 158864,
+        "output_tokens": 962,
+        "total_tokens": 159826,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 0,
+        "cached_input_tokens": 130069,
+        "uncached_input_tokens": 28795,
+        "measured_turns": 3,
+        "cache_measured_turns": 3,
+        "cache_measured_input_tokens": 158864,
+        "cache_hit_pct": 81.87
+      }
+    }
+  ]
+}

@@ -1,0 +1,163 @@
+{
+  "source": "click-8.2.1",
+  "source_sha256": "27c491cc05d968d271d5a1db13e3b5a184636d9d930f148c50b038f0d0646202",
+  "roles": [
+    {
+      "role": "planner",
+      "mode": "start",
+      "model": "gpt-6.3-astra",
+      "thread_hash": "4a6abd5a250f",
+      "files": [],
+      "answer_sha256": "839ee1e928919344ef158c7bdb4827d173f9a6663164efedb643f78a86ebb1f6"
+    },
+    {
+      "role": "executor",
+      "mode": "start",
+      "model": "gpt-6.3-astra",
+      "thread_hash": "77f71bdc0770",
+      "files": [
+        "src/click/__init__.py",
+        "src/click/types.py"
+      ],
+      "answer_sha256": "b503c3d8b9abd90002d258b055efe5bdcdbe25d5603ef72a2d83216057a22aa0"
+    },
+    {
+      "role": "planner",
+      "mode": "resume",
+      "model": "gpt-6.3-astra",
+      "thread_hash": "4a6abd5a250f",
+      "files": [],
+      "answer_sha256": "fe28b4ee77cc07c8402654568c860c62133e777db3b825434b6ca4edd52ea0ea"
+    },
+    {
+      "role": "executor",
+      "mode": "resume",
+      "model": "gpt-6.3-astra",
+      "thread_hash": "77f71bdc0770",
+      "files": [
+        "src/click/types.py"
+      ],
+      "answer_sha256": "2176920ab3a149cc8f79aa0c041c11d7b86989c7f8072873ae745e719688995f"
+    },
+    {
+      "role": "planner",
+      "mode": "resume",
+      "model": "gpt-6.3-astra",
+      "thread_hash": "4a6abd5a250f",
+      "files": [],
+      "answer_sha256": "6ffb3ef1b0bcbc7b69d9108a08dfe199e75fc9b896a7bd1d3087a00422a77134"
+    },
+    {
+      "role": "executor",
+      "mode": "resume",
+      "model": "gpt-6.3-astra",
+      "thread_hash": "77f71bdc0770",
+      "files": [
+        "src/click/types.py"
+      ],
+      "answer_sha256": "f4b7a6f646868f61833bfb9a55d0247551c999334004751ffed3ee26d3c19b46"
+    },
+    {
+      "role": "planner",
+      "mode": "resume",
+      "model": "gpt-6.3-astra",
+      "thread_hash": "4a6abd5a250f",
+      "files": [],
+      "answer_sha256": "2c5233bd4a566397162c4a49841bf61e2bbb86425a087081b81a9fe91ebe3f22"
+    }
+  ],
+  "contract_sha256": "a6b81a64fe315280234e61f3e160e78bce6bce407f1e68e3d6756542117e3c4e",
+  "steps": [
+    {
+      "step": 1,
+      "red": "2 failed, 5 deselected in 0.02s",
+      "result": "2 passed, 5 deselected in 0.01s",
+      "diff_sha256": "6289247f482c8d5049e9c4f1053c7ba559c69f0c1ce7bcbe92994d71366fd465",
+      "handoff_matched": true,
+      "premature_close_blocked": true,
+      "tests_locked": true,
+      "plan_sha256": "cb6d9a3364e847cfa275df85b67a5b6e8e328e6d7c83396f4a68f4e68d1c2704",
+      "execution_id": "a349791a7fcc4faaa18ab1307b2d2721",
+      "evidence_id": "e7c3e249fa8e4cb0b8fb8fa2261385d6",
+      "adhoc": true
+    },
+    {
+      "step": 2,
+      "red": "3 failed, 4 deselected in 0.02s",
+      "result": "5 passed, 2 deselected in 0.01s",
+      "diff_sha256": "c82c3117347892e3878dd1088152d6cd0a97d964f9108a07a80031ddd167c7af",
+      "handoff_matched": true,
+      "premature_close_blocked": true,
+      "tests_locked": true,
+      "plan_sha256": "1d9a824e2bcc581acd6437ea183e79ddf796f4db5345599b94557413a357c83f",
+      "execution_id": "c9cecaae74024eba84e39c2fa56f7a2f",
+      "evidence_id": "1c33e9ef78424c4f81a56c3582524160",
+      "adhoc": true
+    },
+    {
+      "step": 3,
+      "red": "2 failed, 5 deselected in 0.01s",
+      "result": "745 passed, 22 skipped, 1 xfailed, 1 warning in 0.65s",
+      "diff_sha256": "e0c055a3f40ee8d54a90e89d7cdd902e9cecbc9d36bff17b31c1ba768e7d0cb2",
+      "handoff_matched": true,
+      "premature_close_blocked": true,
+      "tests_locked": true,
+      "plan_sha256": "f9f37beaba09f967e01ac7b6ea8fe0bfd3b71a8aff9251a507a57dfbf44a0189",
+      "execution_id": "7e1562399a384133ae4afdc6608d8953",
+      "evidence_id": "7b35b7cdde854fe7a1e030e25550c67f",
+      "adhoc": false
+    }
+  ],
+  "reviewer": {
+    "approved": true,
+    "identifiers_matched": true,
+    "review_sha256": "77d173b7f8b2a78b27f06db3046e4164727f336e3fa5b09855d96fc0510b020f",
+    "models": [
+      "glm-5.3-flash[1m]"
+    ]
+  },
+  "final_diff_sha256": "fa96f3d54f3f9df1492f82ae25a5d9b4094841dc6cedff6844724f70d5277dc9",
+  "codex_approved": true,
+  "phase": "COMPLETED",
+  "refused": [
+    "test_comment",
+    "assertion_removed",
+    "plan_drift",
+    "stale_source"
+  ],
+  "history_matches": true,
+  "clients": {
+    "codex": "codex-cli 0.177.4",
+    "claude": "2.1.357 (Claude Code)"
+  },
+  "core_sha256": {
+    "__init__.py": "8d812bcce8171e40c7d284d58b0f81a34c0a7a59b9088069e56f3dac705e505b",
+    "board.py": "a43156bfc1db327b74c79e95543830ab519a51d2fc610e7bb4521107553f9055",
+    "codex_rpc.py": "d9438f50ea7bb28e1eab45bf4298323bf0f67a1e0f96e7428f0932230ee18ea1",
+    "config.py": "61995747e7b2da5c4a0460f82c22bbccdc8401cf0655fa04b78db30ced72d6e2",
+    "config_ui.py": "789d129fcef724385d17159eb1ede47f8411c29dc0387800e56ffe5344d0b1a3",
+    "evidence.py": "d7d544cf8b21be4a842079dab0bb619529773fc265bdb977bb70cbe4a108b727",
+    "guard.py": "d6a79a5031cfe9cf21bac36890acfb9c21007c378245daf97abdeba618961ca4",
+    "ledger.py": "6cda32f76b128381098e8c2cd39236dc062f9a6968fc0e4d049eb5e322c4abc7",
+    "manifests.py": "64d5590e2bbf7193c369e30f283c55d62eace1a9a9f626d084db9d5a194fb8e8",
+    "mcp_bridge.py": "ca03c127c68e2593d3351a47b845fd586e9547e2d48dcc93a05b27fd9a082c49",
+    "orchctl.py": "5444c5fef6d5d329cec60cc2abed851694562a457e5206b022971895bcfbc910",
+    "plan.py": "624a738704c8c8b8f581282079e6534fe7f15c829cad5556bc75a7368ff44263",
+    "role_context.py": "afb9bda427776e1d6171dbfebd3405585e221cc91d596e2d2c72e3df73c08984",
+    "role_delta.py": "b0444e082928da7608d03b7a4635340c265b499d950028738fda267a2c90ddda",
+    "role_edit.py": "15a99f165576aaf2905fb07897c0d5575951463752571eed6494aa2243acbdb9",
+    "role_focus.py": "6c5106910485e9286a1501d21b08e2744efff71bfcb7713bbff1ed0c9dcf4afb",
+    "role_imports.py": "f24767534ccb1be90277d7e5fc26372d5a6d43faf7e7351e7ebf0dfee56bcb33",
+    "role_memory.py": "032cea235917ac68d7ef91c52a60fcd429b4b82e48ef2921d690d7253df1021b",
+    "role_notes.py": "e9be749f6374b34b739ba9bece3ab162be402ed39bea54680766af3b0c0446f7",
+    "role_policy.py": "56d7c0cff6c70225d25b94363e59bd187b019d4ba4c4b757dd30670e4c56b475",
+    "roles.py": "5ec37e31a1078e3d5780264a8388ec592e09fa11da220e6f23b8d775fc7f1f72",
+    "router.py": "eec54fd70e9dce2fd80466d3edcbec1babf9508788419df56bd47a92227a8346",
+    "shellparse.py": "4d0b35ab78ad17374a17b0585a9586f39d978f6dab76ba3ed9456ec25832c0dc",
+    "teamwork.py": "dd20faa9fc528d14f8d75426391fcab2f94045adf7d165f0eff3a4a962b57506",
+    "usage.py": "89910b2770ce2551aefffde41d391c5665aa2391a19f2114b2d8ef2c44067c7c",
+    "worktree.py": "17d138e67948973790b87982db8d2e4cf248165a601c967423b3a2352b10cab7"
+  },
+  "scratch_removed": true,
+  "archive_verified": true
+}

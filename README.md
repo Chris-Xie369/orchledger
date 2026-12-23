@@ -117,6 +117,33 @@ Existing project settings in `.orch/config.json` remain readable when the shared
 
 Add `verification_inputs` to the plan for local configuration or fixtures used by verification. Workspace-relative files, directories, and glob patterns must match, and directories are collected recursively. The fingerprint also includes files in the plan's write scope, including Git-ignored files. Run `python3 "$ORCHCTL" version` to identify the version, build fingerprint, and actual installation path.
 
+## Upgrading to 0.4.0 (release preparation)
+
+Keep the project’s `.orch/` directory. Stop the old writer, install the new bundle separately and check `version`, `status --brief` and `audit-tests` before continuing. Check the run, plan and execution identifiers on both hosts. Re-run required checks after inputs change. A host switch shares the ledger. Model sessions stay with their provider.
+
+Only the live **test drivers** archive their own Codex role threads. They verify the run, workspace, role and last turn. One-shot trials clean up their own temporary checkouts. Directories you supply to multi-step trials remain available. Ordinary `close` leaves conversations alone. See [release checks and recovery](docs/release-0.4.0.zh-CN.md) and [the test driver](tests/live_handoff.py).
+
+## Reuse Codex role sessions
+
+In an active `orch-loop`, run these commands from the project root. Each `role` call uses model quota. Changing phase alone makes no model request.
+
+```bash
+python3 "$ORCHCTL" role --context-file src/target.py --prompt "Suggest the next step for the current phase."
+python3 "$ORCHCTL" usage --details
+```
+
+The controller selects the planner for planning, replanning and review, and the executor for execution. Each role resumes its own run-local thread. The default is read-only. During execution, repeat `--write-file` to authorize edits to up to eight existing files in the frozen scope. Inspect the diff and verify before closing. Changing permissions or the set of targets requires an explicit new thread.
+
+Opt in per call with `--smart-compact` to compare total tokens and uncached input for the next few calls with and without rotation. Recent reloads of the same role inform the estimate. A rotation for savings needs at least 5% projected savings on both measures. Near the host window limit, preserving space takes priority and the controller can rotate early when the replacement is smaller. Use `--context-budget N` for a soft limit or `--compact-after N` alone for a fixed schedule. See the [72-cycle comparison across two projects](docs/role-marathon-0.4.0.zh-CN.md).
+
+For changing decisions and pending checks, preview `notes --file handoff.txt` locally. After review, pass `--notes-file handoff.txt --approve-notes <reviewed-sha256>` for each role on first use and after appending records. The controller flags missing or stale marked lines before dispatch. Unmarked conversation can still be lost. See [handoff notes](adapters/codex/README.md#reviewing-changes-before-handoff).
+
+With `--on-demand`, name Python definitions in the prompt to load them and their dependencies. Use `--sync-file` for required files with full-text fallback. Approve optional files with `--candidate-file`. They can be included by path, symbol or a chain of static imports from selected code. See the [36-cycle comparison of three compaction strategies](docs/role-strategies-0.4.0.zh-CN.md) and the [earlier 20-cycle trial](docs/role-endurance-0.4.0.zh-CN.md).
+
+For small edits across repeated calls, add `--delta-sync` with one or more `--sync-file path` options. A role can receive verified updates against its own last confirmed reference. Full text is sent when the base is unavailable or the update would save too little. Smart compaction estimates space from the pending message after file reuse. See the [cross-project coding, bug fix and long review trials](docs/role-delta-0.4.0.zh-CN.md).
+
+Repeat `--auto-memory` per role to derive requirements, decisions, pending checks and anchor codes from an approved registered plan. Details mentioned only in conversation can disappear when the thread changes. Pin extra facts with `--memory-file facts.json` for each role. Repeat `--sync-file path` for current references. An unchanged file from the previous confirmed turn of this thread needs only a short reference. Use only material approved for the provider. Check `usage --details` for decisions, file reuse, receipts and token counters. See [Codex setup and recovery](adapters/codex/README.md#role-consultations) and [paired long-task trials](docs/role-growth-0.4.0.zh-CN.md).
+
 ## Upgrading to 0.3.0
 
 - Re-run required verification for active runs using the older fingerprint. For Swarm already in review, return to `EXECUTING`, check the integration diff and enter `REVIEWING` again. Reopen stale final Teamwork reviews and repeat the gates and handoff. Completed receipts remain readable.

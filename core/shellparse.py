@@ -11,6 +11,8 @@ ORCHCTL_EXEMPT_SUBCOMMANDS = frozenset(
         "init",
         "config",
         "status",
+        "usage",
+        "role",
         "version",
         "scope",
         "delegate",
