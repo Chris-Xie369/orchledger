@@ -6,7 +6,7 @@ All notable changes to OrchLedger are documented in this file.
 
 ## [Unreleased]
 
-### 0.4.0 release preparation
+## [0.4.0] - 2026-12-23
 
 - Archive verified Codex role threads after live tests and remove disposable checkouts. Preserve user-supplied work directories and ordinary conversations.
 - Retry removal of staging and test directories when Windows releases file handles late. Check directory ownership again on each attempt and never replay a write or an archive.

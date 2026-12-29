@@ -4,6 +4,8 @@
 
 跨宿主 Agent 交付账本。使用 Python 3.9+ 标准库记录计划、验证证据和审核结果，支持 Antigravity、Claude Code、Codex CLI、OpenCode 与 Hermes。完整包另含五个编排技能。
 
+[下载 v0.4.0 和校验文件 SHA256SUMS](https://github.com/Chris-Xie369/orchledger/releases/tag/v0.4.0) · [更新日志](CHANGELOG.zh-CN.md)
+
 ## 三层架构
 
 1. **可移植技能层（`skills/`）**：5 个可组合技能，严格遵循 `agentskills.io` 的 6 个可移植 YAML Frontmatter 字段（正文均控制在 500 行以内）。
@@ -117,7 +119,7 @@ python3 "$ORCHCTL" close --status COMPLETED --reason "已验证通过"
 
 验证命令还依赖本地配置或测试数据时，在计划中加上 `verification_inputs`。列表中的工作树相对文件、目录和通配符必须能匹配，目录会递归收集。计划可写文件也参与指纹检查，包括被 Git 忽略的文件。运行 `python3 "$ORCHCTL" version` 可查看版本、构建指纹和实际安装路径。
 
-## 升级到 0.4.0（发布准备中）
+## 升级到 0.4.0
 
 保留项目的 `.orch/` 目录。停止旧的写入者，单独安装新包，用 `version`、`status --brief` 和 `audit-tests` 核对安装和任务。换宿主时核对任务、计划和执行编号，验证输入改变后重跑必测项。宿主之间共享账本，各自保留模型会话。
 

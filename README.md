@@ -4,6 +4,8 @@ English | [简体中文](README.zh-CN.md)
 
 A cross-host agent delivery ledger for plans, verification evidence, and review decisions. It uses the Python 3.9+ standard library and supports Antigravity, Claude Code, Codex CLI, OpenCode, and Hermes. The full bundle includes five orchestration skills.
 
+[Download v0.4.0 and SHA256SUMS](https://github.com/Chris-Xie369/orchledger/releases/tag/v0.4.0) · [Changelog](CHANGELOG.md)
+
 ## Architecture
 
 1. **Portable Skill Layer (`skills/`)**: Five composable skills strictly conforming to the 6 portable `agentskills.io` YAML frontmatter fields (`<= 500` lines each).
@@ -117,7 +119,7 @@ Existing project settings in `.orch/config.json` remain readable when the shared
 
 Add `verification_inputs` to the plan for local configuration or fixtures used by verification. Workspace-relative files, directories, and glob patterns must match, and directories are collected recursively. The fingerprint also includes files in the plan's write scope, including Git-ignored files. Run `python3 "$ORCHCTL" version` to identify the version, build fingerprint, and actual installation path.
 
-## Upgrading to 0.4.0 (release preparation)
+## Upgrading to 0.4.0
 
 Keep the project’s `.orch/` directory. Stop the old writer, install the new bundle separately and check `version`, `status --brief` and `audit-tests` before continuing. Check the run, plan and execution identifiers on both hosts. Re-run required checks after inputs change. A host switch shares the ledger. Model sessions stay with their provider.
 
