@@ -1,4 +1,6 @@
-# OrchLedger for OpenCode V2
+# Optional local integration for OpenCode V2
+
+For the five standalone skills, see the [installation guide](https://github.com/Chris-Xie369/orchledger/blob/main/docs/guide.md#other-clients). Use one edition per client.
 
 Install with `python3 scripts/install.py install --host opencode --all --dest "/path/to/OrchLedger bundle"`.
 For V2, point `OPENCODE_CONFIG` at the generated `opencode-v2.json` and restart

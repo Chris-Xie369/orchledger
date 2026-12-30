@@ -43,7 +43,9 @@ Create isolated worktrees per worker and register workers plus `@verifier` and
 python3 "$ORCHCTL" scope --plan-path ".orch/runs/<run-id>/artifacts/plan.json"
 python3 "$ORCHCTL" phase --to EXECUTING --reason "Wave 1 locks partitioned"
 python3 "$ORCHCTL" worktree --action create --worker worker-a
+python3 "$ORCHCTL" worktree --action create --worker worker-b
 python3 "$ORCHCTL" board --action register --name worker-a --group leaves --state waiting
+python3 "$ORCHCTL" board --action register --name worker-b --group leaves --state waiting
 python3 "$ORCHCTL" board --action register --name verifier --group qa --state waiting
 python3 "$ORCHCTL" board --action register --name monitor --group ops --state waiting
 ```
@@ -54,10 +56,12 @@ checks scoped tool calls during execution. The worker updates its state (`waitin
 
 ```bash
 python3 "$ORCHCTL" board --action set-state --name worker-a --state working
+python3 "$ORCHCTL" board --action set-state --name worker-b --state working
 python3 "$ORCHCTL" board --action post --sender worker-a --body "@verifier src/a.py implemented; ready for review"
+python3 "$ORCHCTL" board --action post --sender worker-b --body "@verifier src/b.py implemented; ready for review"
 ```
 
-### Stage 3: Independent `@verifier` & `@monitor` Checks (`REVIEWING`)
+### Stage 3: Independent `@verifier` & `@monitor` Checks (`EXECUTING`)
 
 - `@monitor` periodically checks for silent stalled workers:
   ```bash
@@ -81,9 +85,11 @@ The report includes the integration branch and commit to hand off.
 
 ```bash
 python3 "$ORCHCTL" worktree --action merge --worker worker-a
+python3 "$ORCHCTL" worktree --action merge --worker worker-b
 python3 "$ORCHCTL" phase --to REVIEWING --reason "All worker branches merged"
 python3 "$ORCHCTL" verify -- pytest tests/ -v
 python3 "$ORCHCTL" worktree --action remove --worker worker-a
+python3 "$ORCHCTL" worktree --action remove --worker worker-b
 python3 "$ORCHCTL" close --status COMPLETED --reason "Swarm wave verified"
 ```
 

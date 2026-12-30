@@ -63,7 +63,8 @@ def test_inserts_deletes_replacements_and_mixed_endings(tmp_path, first, middle,
 @pytest.mark.parametrize("fault", ["missing", "lines", "base", "checksum", "type", "depth", "extra", "other"])
 def test_missing_corrupt_or_misplaced_index_falls_back_to_whole_file(tmp_path, fault):
     old = source()
-    message, manifest, _, indexes = initial = send(tmp_path, old)
+    initial = send(tmp_path, old)
+    indexes = initial[3]
     index = indexes["ref"]
     if fault == "missing":
         indexes.clear()

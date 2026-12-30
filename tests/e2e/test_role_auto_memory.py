@@ -5,7 +5,7 @@ import json
 import pytest
 
 from core import codex_rpc
-from test_role_cli import READ, WRITE, client, scoped
+from test_role_cli import READ, WRITE
 
 
 def plan_file(run, changes):

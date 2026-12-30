@@ -1,4 +1,6 @@
-# OrchLedger OpenCode adapter
+# Optional local integration for OpenCode V1
+
+For the five standalone skills, see the [installation guide](https://github.com/Chris-Xie369/orchledger/blob/main/docs/guide.md#other-clients). Use one edition per client.
 
 **Choose the config for your client.** The installed bundle contains
 `opencode.json` for V1 and `opencode-v2.json` for V2. A V2 client using the

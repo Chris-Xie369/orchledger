@@ -46,3 +46,33 @@ def test_current_installation_guides():
                    for app in ("hermes", "opencode", "muse", "droid", "gemini", "copilot", "qwen", "pi", "grok", "agy"))
         commands.append((blocks, inline))
     assert commands[0] == commands[1]
+
+
+def test_maintained_document_links():
+    """Check local paths and simple heading anchors without contacting any sites."""
+    paths = [ROOT / "README.md", ROOT / "README.zh-CN.md"]
+    for folder in ("docs", "skills", "adapters", "plugins", "rules"):
+        paths.extend((ROOT / folder).rglob("*.md"))
+    for path in paths:
+        content = path.read_text(encoding="utf-8")
+        for link in re.findall(r"\]\(([^)\s]+)\)", content):
+            if link.startswith(("https://", "http://", "mailto:")):
+                continue
+            name, _, anchor = link.partition("#")
+            target = (path.parent / name).resolve() if name else path
+            assert target.is_relative_to(ROOT) and target.exists(), (path, link)
+            if anchor:
+                headings = re.findall(r"^#+ (.+)$", target.read_text(encoding="utf-8"), re.M)
+                assert anchor in [re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-")
+                                  for h in headings], (path, link)
+
+
+def test_swarm_walkthrough_covers_each_assigned_worker():
+    import json
+
+    example = (ROOT / "skills/swarm/references/controller.md").read_text(encoding="utf-8")
+    workers = set(json.loads(re.search(r"--assignments-json '([^']+)'", example).group(1)))
+    assert len(workers) == 2
+    for action in ("create", "merge", "remove"):
+        assert set(re.findall(rf"worktree --action {action} --worker (\S+)", example)) == workers
+    assert workers <= set(re.findall(r"board --action register --name (\S+)", example))

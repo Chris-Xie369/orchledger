@@ -2,7 +2,7 @@
 
 # OrchLedger 安装与技术手册
 
-[返回首页](../README.zh-CN.md)
+[返回首页](../README.zh-CN.md) · [文档索引](README.md)
 
 [升级与回退](migration-0.7.0.md) · [SHA256SUMS](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/SHA256SUMS)
 

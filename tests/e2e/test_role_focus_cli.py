@@ -5,7 +5,6 @@ import json
 import pytest
 
 from core import codex_rpc, role_delta
-from test_role_cli import client, scoped
 from test_role_delta_cli import message
 
 

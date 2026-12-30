@@ -2,7 +2,7 @@ English | [简体中文](guide.zh-CN.md)
 
 # OrchLedger setup and technical guide
 
-[Back to overview](../README.md)
+[Back to overview](../README.md) · [Documentation index](README.md)
 
 [Migration and rollback](migration-0.7.0.md) · [SHA256SUMS](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/SHA256SUMS)
 

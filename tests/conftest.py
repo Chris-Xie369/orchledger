@@ -3,6 +3,8 @@ import json
 import shlex
 import sys
 
+pytest_plugins = ("role_fixtures",)
+
 
 def stage_plan(run, argv=None):
     state = run.load()

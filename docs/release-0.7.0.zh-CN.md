@@ -2,7 +2,7 @@
 
 2026-12-30 · [改造方案](plan-0.7.0.zh-CN.md) · [升级说明](migration-0.7.0.md) · [上架规范](platforms-0.7.0.zh-CN.md) · [发布和校验值](https://github.com/Chris-Xie369/orchledger/releases/tag/v0.7.0)
 
-[各平台提审进度和发行验证](https://github.com/Chris-Xie369/orchledger/issues/11)
+[收尾审查](closeout-0.7.0.zh-CN.md) · [发行文件与校验值](evidence/release-070/artifacts.json) · [各平台提审进度和发行验证](https://github.com/Chris-Xie369/orchledger/issues/11)
 
 ## 正式版复核
 
@@ -59,7 +59,7 @@ Muse Code 1.5.5 检查本地技能包时有效能力恰为五个技能、运行�
 ### 本地增强与迁移
 
 - 删除前，旧版 21 项桌面测试和 7 条安装、检查、重装、卸载路径均通过。使用 0.6 的既有载荷，保留用户配置。旧版发布保留在原标签。已先发布[迁移通知](https://github.com/Chris-Xie369/orchledger/issues/9)。
-- 0.4、0.5、0.6 升级分别保留进行中任务、设置及本地修改。内容变化时拒绝旧凭据，重验后关闭原任务。
+- 0.4、0.5、0.6 升级分别保留进行中任务、设置及本地修改。内容变化时拒绝旧凭据，恢复原内容后凭原记录关闭任务。保留改动后重新验证的场景见下方跨端交接测试。
 - 用本机受控响应驱动两个真实客户端。Codex 创建 `trial-ae608d60fa0f43888d3ee75a1faefe00`。Claude Code 在规划时拒写，授权后执行并验证。原 Codex 会话重新收到同一编号与 `REVIEWING`，拒绝过期凭据。Claude 重验，Codex 结项。
 - 官方 Python MCP SDK 2.3.0 通过两版协议实调八项工具。OpenCode 两代和 Hermes 的可选钩子单独测试。
 - [Click 8.2.1](evidence/release-070/click.json) 745 通过、22 跳过、1 预期失败。[Packaging 25.0](evidence/release-070/packaging.json) 26,954 通过、1 跳过。打包时比对两份记录及源码、两个增强包内的 26 个核心模块。
@@ -78,7 +78,7 @@ Muse Code 1.5.5 检查本地技能包时有效能力恰为五个技能、运行�
 
 ### 复测命令
 
-需要对应的开发和测试工具。运行步骤及固定客户端版本见 [CI](../.github/workflows/ci.yml)。打包使用干净的 Git 提交及全新输出目录。
+复现发布时的结果请在 `v0.7.0` 标签运行。主分支的控制器复测记录保存在 `docs/evidence/current`。需要对应的开发和测试工具。运行步骤及固定客户端版本见 [CI](../.github/workflows/ci.yml)。打包使用干净的 Git 提交及全新输出目录。
 
 ```sh
 python3 scripts/gen_manifests.py --check

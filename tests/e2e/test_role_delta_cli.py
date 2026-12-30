@@ -5,7 +5,7 @@ import json
 import pytest
 
 from core import role_context, role_delta
-from test_role_cli import READ, WRITE, client, scoped
+from test_role_cli import READ, WRITE
 
 
 OPTS = ("--delta-sync", "--sync-file", "guide.txt")
