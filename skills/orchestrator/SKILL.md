@@ -34,21 +34,25 @@ backed by `core/orchctl.py` and `.orch/runs/<run-id>/state.json`:
 
 ## Locating `orchctl.py` Across Hosts & External Repos
 
-For a custom installation, set `ORCHCTL` to the installed controller’s absolute path. Otherwise, resolve `ORCHCTL` first instead of assuming `./core/orchctl.py` exists in the current directory:
+Use the absolute path to the installed controller. For a plugin, locate the trusted root two directories above this skill's directory (the parent of `skills/`). Pass that root as `ORCHLEDGER_ROOT` if the host does not expose a plugin root. For standalone skills, set `ORCHCTL` to the separate installation. Never guess the controller from an unrelated project checkout.
 
 ```bash
 for p in \
   "${ORCHCTL:-}" \
-  "${CLAUDE_PLUGIN_ROOT:-}/core/orchctl.py" \
+  "${ORCHLEDGER_ROOT:+$ORCHLEDGER_ROOT/core/orchctl.py}" \
+  "${PLUGIN_ROOT:+$PLUGIN_ROOT/core/orchctl.py}" \
+  "${CLAUDE_PLUGIN_ROOT:+$CLAUDE_PLUGIN_ROOT/core/orchctl.py}" \
+  "$HOME/.orchledger/bundle/core/orchctl.py" \
   "$HOME/.claude/plugins/orchledger/core/orchctl.py" \
   "$HOME/.gemini/config/plugins/orchledger/core/orchctl.py" \
   "$HOME/.codex/orchledger/core/orchctl.py" \
   "$HOME/.config/opencode/orchledger/core/orchctl.py" \
-  "$HOME/.hermes/plugins/orchledger/core/orchctl.py" \
-  "./core/orchctl.py"; do
+  "$HOME/.hermes/plugins/orchledger/core/orchctl.py"; do
   if [ -n "$p" ] && [ -f "$p" ]; then ORCHCTL="$p"; break; fi
 done
 ```
+
+If no controller is found, stop and explain the installation step. Check `python3 "$ORCHCTL" version` before initializing a project. Where several installations exist, confirm the path matches the enabled hooks.
 
 ## Model & Effort Configuration (Cross-Host)
 

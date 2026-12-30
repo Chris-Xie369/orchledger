@@ -18,7 +18,7 @@ def build_info(root: Path = Path(__file__).resolve().parent.parent) -> Dict[str,
         "plugin.json", "mcp.json", "manifest.json", "adapters/*/hooks.json",
         "adapters/claude-code/hooks/hooks.json", ".agents/plugins/marketplace.json",
         ".claude-plugin/marketplace.json", "hooks.json", "hooks/hooks.json", ".claude-plugin/plugin.json",
-        "plugins/*.js", "plugins/orch-guard-v2/*.js", "opencode.json", "opencode-v2.json", "config.json", "config.toml",
+        "plugins/*.js", "plugins/orch-guard-v2/*.js", "opencode.json", "opencode-v2.json", "config.json", "config.toml", "config.fragment.yaml",
     )
     files = sorted({file for pattern in patterns for file in root.glob(pattern) if file.is_file()})
     digest = hashlib.sha256()

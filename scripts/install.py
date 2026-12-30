@@ -153,7 +153,7 @@ def install_bundle(
     elif host in ("codex", "opencode", "hermes"):
         _copy_tree(REPO_ROOT / "adapters" / host, dest, dry_run, copied)
         _copy_tree(REPO_ROOT / "rules", dest / "rules", dry_run, copied)
-        if host in ("codex", "hermes"):
+        if host == "codex":
             write_config("hooks.json", hooks_for(host, quote(target / "core/guard.py"), python))
         if host == "opencode":
             config = read_config("adapters/opencode/opencode.json")
@@ -177,6 +177,21 @@ def install_bundle(
             config["ctl_command"] = "{} {}".format(python, quote(target / "core/orchctl.py"))
             config["mcp_bridge"]["command"] = [python, str(target / "core/mcp_bridge.py")]
             write_config("config.json", config)
+            # Each YAML value is JSON-compatible and keeps quoted paths intact.
+            fragment = dest / "config.fragment.yaml"
+            copied.append(str(fragment))
+            if not dry_run:
+                script = config["guard_command"]
+                sections = ["hooks:"]
+                for event in ("pre_tool_call", "post_tool_call"):
+                    command = json.dumps(f"{script} --event {event}", ensure_ascii=False)
+                    sections.extend([f"  {event}:", f"    - command: {command}", "      timeout: 15"])
+                    if event == "pre_tool_call":
+                        sections.append("      fail_closed: true")
+                sections.extend(["mcp_servers:", "  orchledger:", f"    command: {python}",
+                                 "    args: " + json.dumps([str(target / "core/mcp_bridge.py")], ensure_ascii=False),
+                                 "skills:", "  external_dirs:", "    - " + json.dumps(str(target / "skills"), ensure_ascii=False)])
+                fragment.write_text("\n".join(sections) + "\n", encoding="utf-8")
     elif host == "all":
         _copy_tree(REPO_ROOT / "adapters", dest / "adapters", dry_run, copied)
 

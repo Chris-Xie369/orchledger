@@ -24,6 +24,8 @@ SUPPORTED_EVENTS = (
     "Stop",
     "UserPromptSubmit",
     "PreInvocation",
+    "pre_tool_call",
+    "post_tool_call",
 )
 
 WRITE_TOOL_NAMES = frozenset(
@@ -40,6 +42,7 @@ WRITE_TOOL_NAMES = frozenset(
         "notebookedit",
         "apply_patch",
         "patch_file",
+        "patch",
         "file_write",
         "file_edit",
     }
@@ -109,7 +112,7 @@ def normalize_event_name(event: str) -> str:
     """Map host-specific event aliases to canonical logical event names."""
     if event == "PreInvocation":
         return "UserPromptSubmit"
-    return event
+    return {"pre_tool_call": "PreToolUse", "post_tool_call": "PostToolUse"}.get(event, event)
 
 
 def _extract_tool_name(raw: Dict[str, Any]) -> str:
@@ -200,6 +203,14 @@ def parse_host_payload(
     if canonical_event not in ("PreToolUse", "PostToolUse", "Stop", "UserPromptSubmit"):
         raise ValueError("Unsupported hook event: {0}".format(event))
 
+    if event in ("pre_tool_call", "post_tool_call"):
+        if (host != "hermes" or raw_payload.get("hook_event_name") != event
+                or not raw_payload.get("cwd") or not raw_payload.get("tool_name")
+                or not isinstance(raw_payload.get("tool_input"), dict)):
+            raise ValueError("Invalid Hermes shell hook payload.")
+        extra = raw_payload.get("extra") or {}
+        raw_payload = dict(raw_payload, tool_use_id=extra.get("tool_call_id"),
+                           tool_response=extra.get("result"), error=extra.get("error"))
     cwd = cwd_override or raw_payload.get("cwd")
     if not cwd:
         ws_paths = raw_payload.get("workspacePaths")
@@ -994,6 +1005,10 @@ def format_host_response(host: str, event: str, decision: GuardDecision) -> Dict
         return {"action": decision.action, "reason": decision.reason}
 
     if host == "hermes":
+        if event in ("pre_tool_call", "post_tool_call"):
+            if event == "pre_tool_call" and not decision.allowed:
+                return {"action": "block", "message": decision.reason}
+            return {}
         return {
             "event": canonical,
             "action": decision.action,

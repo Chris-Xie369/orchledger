@@ -73,7 +73,6 @@ def rendered_files() -> Dict[Path, str]:
         ROOT / "adapters/claude-desktop/manifest.json": dump_json(desktop),
         ROOT / "adapters/antigravity/hooks.json": dump_json(hooks_for("antigravity")),
         ROOT / "adapters/codex/hooks.json": dump_json(hooks_for("codex", '"${PLUGIN_ROOT}/core/guard.py"')),
-        ROOT / "adapters/hermes/hooks.json": dump_json(hooks_for("hermes")),
         ROOT / "adapters/claude-code/hooks/hooks.json":
             dump_json(hooks_for("claude-code", '"${CLAUDE_PLUGIN_ROOT}/core/guard.py"')),
     }

@@ -8,7 +8,21 @@ This directory provides Codex CLI profile templates, hook mappings, and workspac
 - `hooks.json`: Maps `PreToolUse`, `PostToolUse`, `UserPromptSubmit`, and `Stop` to `core/guard.py --host codex`.
 - `AGENTS.md`: Workspace instruction bridge referencing `skills/orchestrator/SKILL.md` and `core/orchctl.py`.
 
-## Activate the generated hooks
+## Install the native plugin
+
+Install once per local Codex host. The portable Agent Plugins manifest at the repository root provides the MCP server, skills and an OpenAI extension pointing at the plugin hooks.
+
+```sh
+codex plugin marketplace add Chris-Xie369/orchledger
+codex plugin add orchledger@orchledger-marketplace
+codex plugin list
+```
+
+Open a fresh session. Review the four commands in `/hooks` or **Settings → Hooks** in the desktop app. Confirm the paths refer to the installed cache and review again after updates. Inspect `/mcp` and the five namespaced skills. Do not enable a second set of manual hooks or another copy of the same server. The native plugin uses `python3` on PATH.
+
+Update the source with `codex plugin marketplace upgrade orchledger-marketplace`, then check the installed version and re-install the plugin if needed. Remove with `codex plugin remove orchledger@orchledger-marketplace`, then `codex plugin marketplace remove orchledger-marketplace`. See [OpenAI packaging](https://developers.openai.com/plugins/build/plugins) and [hook review](https://learn.chatgpt.com/docs/hooks).
+
+## Manual alternative
 
 Run `python3 scripts/install.py install --host codex --all --dest "/path/to/OrchLedger bundle"`.
 This stages a bundle. Codex will not automatically discover an arbitrary
@@ -22,7 +36,7 @@ To verify activation, initialize an isolated planning run in a disposable
 project. The guard should reject a proposed write with a planning-phase reason.
 An operating-system denial alone does not confirm hook activation.
 
-CI runs `python scripts/smoke_codex.py` on clean runners with Codex CLI 0.177.4.
+CI exercises the manual installation with Codex CLI 0.177.4 and the native marketplace with 0.180.0 via `python scripts/smoke_codex.py --marketplace`.
 It uses a temporary home and a scripted loopback endpoint. It compares the
 four generated commands with their expected paths and arguments, records
 their hashes in the temporary home and verifies their active status. Run it

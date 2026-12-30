@@ -355,7 +355,6 @@ def check_all_adapters(errors: List[str], notes: List[str]) -> None:
         REPO_ROOT / "adapters" / "claude-code" / "hooks" / "hooks.json",
         REPO_ROOT / "adapters" / "codex" / "hooks.json",
         REPO_ROOT / "adapters" / "opencode" / "opencode.json",
-        REPO_ROOT / "adapters" / "hermes" / "hooks.json",
         REPO_ROOT / "adapters" / "hermes" / "config.json",
     )
     for target in json_targets:
