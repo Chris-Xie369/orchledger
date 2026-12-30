@@ -12,28 +12,72 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core import __version__
+from core import __version__, mcp_bridge
 from core.manifests import dump_json, hooks_for
 
 
 def rendered_files() -> Dict[Path, str]:
+    identity = {
+        "name": "orchledger", "version": __version__,
+        "description": "Plan work, check locked tests and verify delivery across local coding agents.",
+        "author": {"name": "OrchLedger contributors"}, "license": "MIT",
+        "repository": "https://github.com/Chris-Xie369/orchledger",
+    }
+    marketplace = {"name": "orchledger-marketplace"}
+    display = {"displayName": "OrchLedger"}
+    schema = "https://agent-plugins.org/schemas/1.0.0/"
+    portable = {
+        "$schema": schema + "plugin.schema.json", **identity,
+        "extensions": {"com.openai": {
+            "hooks": "./adapters/codex/hooks.json",
+            "interface": {**display, "shortDescription": "Plan, review and verify local development tasks",
+                          "developerName": "OrchLedger contributors", "category": "Developer Tools"},
+        }},
+    }
+    codex_market = {
+        **marketplace, "interface": display,
+        "plugins": [{"name": identity["name"], "source": {"source": "local", "path": "./"},
+                     "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+                     "category": "Developer Tools"}],
+    }
+    claude_market = {
+        **marketplace, "owner": {"name": "Chris-Xie369"},
+        "metadata": {"description": "Project marketplace for OrchLedger."},
+        "plugins": [{"name": identity["name"], "source": "./", "description": identity["description"],
+                     "version": __version__}],
+    }
+    server = {"command": "python3", "args": ["${PLUGIN_ROOT}/core/mcp_bridge.py"]}
+    claude = {
+        **identity,
+        "agents": [f"./adapters/claude-code/agents/orch-{role}.md" for role in ("planner", "executor")],
+        "hooks": "./adapters/claude-code/hooks/hooks.json",
+        "mcpServers": {"orchledger": {**server, "args": ["${CLAUDE_PLUGIN_ROOT}/core/mcp_bridge.py"]}},
+    }
+    desktop = {
+        "manifest_version": "0.3", **identity, "display_name": "OrchLedger",
+        "repository": {"type": "git", "url": identity["repository"]},
+        "server": {"type": "python", "entry_point": "core/mcp_bridge.py", "mcp_config": {
+            "command": "python3", "args": ["${__dirname}/core/mcp_bridge.py"],
+            "platform_overrides": {"win32": {"command": "python"}},
+        }},
+        "compatibility": {"runtimes": {"python": ">=3.9"}},
+        "tools": [{"name": t["name"], "description": t["description"]} for t in mcp_bridge.TOOL_DEFINITIONS],
+    }
     outputs = {
-        ROOT / "hooks.json": dump_json(hooks_for("antigravity")),
-        ROOT / "adapters/codex/hooks.json": dump_json(hooks_for("codex")),
-        ROOT / "adapters/hermes/hooks.json": dump_json(hooks_for("hermes")),
+        ROOT / "plugin.json": dump_json(portable),
+        ROOT / "mcp.json": dump_json({"$schema": schema + "mcp.schema.json",
+                                     "mcpServers": {"orchledger": {"type": "stdio", **server}}}),
+        ROOT / ".agents/plugins/marketplace.json": dump_json(codex_market),
+        ROOT / ".claude-plugin/marketplace.json": dump_json(claude_market),
+        ROOT / ".claude-plugin/plugin.json": dump_json(claude),
+        ROOT / "adapters/claude-desktop/manifest.json": dump_json(desktop),
+        ROOT / "adapters/antigravity/hooks.json": dump_json(hooks_for("antigravity")),
+        ROOT / "adapters/codex/hooks.json": dump_json(hooks_for("codex", '"${PLUGIN_ROOT}/core/guard.py"')),
         ROOT / "adapters/claude-code/hooks/hooks.json":
-            dump_json(hooks_for("claude-code", '"${CLAUDE_PLUGIN_ROOT}/../../core/guard.py"')),
-        ROOT / "adapters/claude-code/hooks/hooks.marketplace.json":
             dump_json(hooks_for("claude-code", '"${CLAUDE_PLUGIN_ROOT}/core/guard.py"')),
     }
-    marketplace_path = ROOT / ".claude-plugin/marketplace.json"
-    marketplace = json.loads(marketplace_path.read_text(encoding="utf-8"))
-    plugin = next(entry for entry in marketplace["plugins"] if entry["name"] == "orch-suite")
-    plugin["hooks"] = hooks_for("claude-code", '"${CLAUDE_PLUGIN_ROOT}/core/guard.py"')["hooks"]
-    plugin["version"] = __version__
-    outputs[marketplace_path] = dump_json(marketplace)
     for rel in (
-        "plugin.json", "adapters/hermes/config.json", "adapters/claude-code/.claude-plugin/plugin.json",
+        "adapters/antigravity/plugin.json", "adapters/hermes/config.json",
         "pyproject.toml", *[str(path.relative_to(ROOT)) for path in sorted(ROOT.glob("skills/*/SKILL.md"))],
     ):
         path = ROOT / rel
@@ -60,6 +104,7 @@ def main() -> int:
         if args.check:
             stale.append(str(path.relative_to(ROOT)))
         else:
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(desired, encoding="utf-8")
     if stale:
         print("Manifest files need regeneration: " + ", ".join(stale), file=sys.stderr)

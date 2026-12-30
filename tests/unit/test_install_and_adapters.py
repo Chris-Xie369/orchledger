@@ -217,7 +217,7 @@ try {
 }
 """
     command = [node, "--input-type=module", "-e", script, config["plugin"][0], str(project)]
-    env = dict(os.environ, ORCH_SUITE_PYTHON=sys.executable)
+    env = dict(os.environ, ORCHLEDGER_PYTHON=sys.executable)
     result = subprocess.run(command, cwd=project, env=env, check=True, capture_output=True, text=True)
     assert result.stdout.strip() == "deferred"
     ledger.init_run(str(project), "orch-loop")

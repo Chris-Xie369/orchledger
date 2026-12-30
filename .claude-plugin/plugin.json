@@ -1,0 +1,23 @@
+{
+  "name": "orchledger",
+  "version": "0.5.0",
+  "description": "Plan work, check locked tests and verify delivery across local coding agents.",
+  "author": {
+    "name": "OrchLedger contributors"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/Chris-Xie369/orchledger",
+  "agents": [
+    "./adapters/claude-code/agents/orch-planner.md",
+    "./adapters/claude-code/agents/orch-executor.md"
+  ],
+  "hooks": "./adapters/claude-code/hooks/hooks.json",
+  "mcpServers": {
+    "orchledger": {
+      "command": "python3",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/core/mcp_bridge.py"
+      ]
+    }
+  }
+}

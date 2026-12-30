@@ -1,0 +1,76 @@
+{
+  "source": "click-8.2.1",
+  "source_sha256": "27c491cc05d968d271d5a1db13e3b5a184636d9d930f148c50b038f0d0646202",
+  "phase": "COMPLETED",
+  "steps": [
+    {
+      "step": 1,
+      "red": "2 failed, 5 deselected in 0.01s",
+      "result": "2 passed, 5 deselected in 0.01s",
+      "premature_close_blocked": true,
+      "execution_id": "1ce5eb1aa90249e891b01fdc4b4a5ea3",
+      "plan_sha256": "79028ee62957b1c866ff3c93162a75c973b7ee5cb14d40d2ee03f258412bae7a",
+      "evidence_id": "bbb9635639bb4997a5d77546df78ad77",
+      "adhoc": true
+    },
+    {
+      "step": 2,
+      "red": "3 failed, 4 deselected in 0.02s",
+      "result": "5 passed, 2 deselected in 0.01s",
+      "premature_close_blocked": true,
+      "execution_id": "aca51e29885a4dbfb7a891d7c4b68ca2",
+      "plan_sha256": "abdd76ffaefeb7f67efb17a2d0158add6e4d3f8b74a2bb10faf6b518760e5004",
+      "evidence_id": "dada1f384edf41f2a9323a24bbc30b0d",
+      "adhoc": true
+    },
+    {
+      "step": 3,
+      "red": "2 failed, 5 deselected in 0.01s",
+      "result": "745 passed, 22 skipped, 1 xfailed, 1 warning in 0.66s",
+      "premature_close_blocked": true,
+      "execution_id": "6b102118894b461a8850d395cc94d229",
+      "plan_sha256": "6c99008f9f29f4075a5cb31cb2216ef6cb7740f0f2f405474a454426c614affd",
+      "evidence_id": "4a8d66e36134444ab32287c2de428743",
+      "adhoc": false
+    }
+  ],
+  "test_method": "fixed local edits and installed controllers",
+  "model_calls": 0,
+  "refused": [
+    "test_comment",
+    "assertion_removed",
+    "plan_drift",
+    "stale_source"
+  ],
+  "history_matches": true,
+  "contract_sha256": "a6b81a64fe315280234e61f3e160e78bce6bce407f1e68e3d6756542117e3c4e",
+  "driver_sha256": "89997632879945bbd86650511e386ea541a546197c83f79cf5e94d2d63b91b17",
+  "core_sha256": {
+    "__init__.py": "84fee6012c0f849f07b465faa5d3cf19f45d5e56c19076db1ad446695cfe5d87",
+    "board.py": "0d9a7a74195e44d7f4a018041bf786758457693c935620821b4f5f1f012d9fc9",
+    "codex_rpc.py": "d9438f50ea7bb28e1eab45bf4298323bf0f67a1e0f96e7428f0932230ee18ea1",
+    "config.py": "3795794a50cc7ed4f422680da618ef2f5d6bfc8f34a76c4c9ce5a3414acdd3a3",
+    "config_ui.py": "8802a5a8a52f3df3964e26cbcbfbdf445b46d1373a635e1048564e1ae85264e2",
+    "evidence.py": "d7d544cf8b21be4a842079dab0bb619529773fc265bdb977bb70cbe4a108b727",
+    "guard.py": "2e60a4a639abd22999c05347f9579809bb74a78e2a824f3041ef249d5b0ce63e",
+    "ledger.py": "6cda32f76b128381098e8c2cd39236dc062f9a6968fc0e4d049eb5e322c4abc7",
+    "manifests.py": "905d70512aa208510a053cd355eb616eed7d1835e69384a9dc275857a602275a",
+    "mcp_bridge.py": "fc262c4be12e4c27596d2432a54b706385b97b1ca897ee8e568a9c36d0dab091",
+    "orchctl.py": "5444c5fef6d5d329cec60cc2abed851694562a457e5206b022971895bcfbc910",
+    "plan.py": "624a738704c8c8b8f581282079e6534fe7f15c829cad5556bc75a7368ff44263",
+    "role_context.py": "afb9bda427776e1d6171dbfebd3405585e221cc91d596e2d2c72e3df73c08984",
+    "role_delta.py": "b0444e082928da7608d03b7a4635340c265b499d950028738fda267a2c90ddda",
+    "role_edit.py": "15a99f165576aaf2905fb07897c0d5575951463752571eed6494aa2243acbdb9",
+    "role_focus.py": "6c5106910485e9286a1501d21b08e2744efff71bfcb7713bbff1ed0c9dcf4afb",
+    "role_imports.py": "f24767534ccb1be90277d7e5fc26372d5a6d43faf7e7351e7ebf0dfee56bcb33",
+    "role_memory.py": "032cea235917ac68d7ef91c52a60fcd429b4b82e48ef2921d690d7253df1021b",
+    "role_notes.py": "e9be749f6374b34b739ba9bece3ab162be402ed39bea54680766af3b0c0446f7",
+    "role_policy.py": "56d7c0cff6c70225d25b94363e59bd187b019d4ba4c4b757dd30670e4c56b475",
+    "roles.py": "5ec37e31a1078e3d5780264a8388ec592e09fa11da220e6f23b8d775fc7f1f72",
+    "router.py": "eec54fd70e9dce2fd80466d3edcbec1babf9508788419df56bd47a92227a8346",
+    "shellparse.py": "4d0b35ab78ad17374a17b0585a9586f39d978f6dab76ba3ed9456ec25832c0dc",
+    "teamwork.py": "dd20faa9fc528d14f8d75426391fcab2f94045adf7d165f0eff3a4a962b57506",
+    "usage.py": "89910b2770ce2551aefffde41d391c5665aa2391a19f2114b2d8ef2c44067c7c",
+    "worktree.py": "17d138e67948973790b87982db8d2e4cf248165a601c967423b3a2352b10cab7"
+  }
+}

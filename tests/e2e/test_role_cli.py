@@ -156,7 +156,7 @@ for line in sys.stdin:
 def client(tmp_path, monkeypatch, capsys):
     project = tmp_path / "sample project"
     project.mkdir()
-    monkeypatch.setenv("ORCH_SUITE_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("ORCHLEDGER_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex-home"))
     log = tmp_path / "requests.jsonl"
     which, popen = shutil.which, subprocess.Popen

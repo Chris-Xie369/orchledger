@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/../../core/guard.py\" --host claude-code --event PreToolUse",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/core/guard.py\" --host claude-code --event PreToolUse",
             "timeout": 15
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/../../core/guard.py\" --host claude-code --event PostToolUse",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/core/guard.py\" --host claude-code --event PostToolUse",
             "timeout": 15
           }
         ]
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/../../core/guard.py\" --host claude-code --event UserPromptSubmit",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/core/guard.py\" --host claude-code --event UserPromptSubmit",
             "timeout": 15
           }
         ]
@@ -40,7 +40,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/../../core/guard.py\" --host claude-code --event Stop",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/core/guard.py\" --host claude-code --event Stop",
             "timeout": 15
           }
         ]

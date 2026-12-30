@@ -9,7 +9,7 @@ description: >-
 license: MIT
 compatibility: Cross-platform (Agent Skills 1.0, Claude Code, Codex CLI, OpenCode, Hermes-Agent, Antigravity)
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
   mode: orch-loop
   schema_version: "1.0.0"
 allowed-tools: Bash Read Grep Glob Edit Write AskUserQuestion
@@ -34,29 +34,33 @@ backed by `core/orchctl.py` and `.orch/runs/<run-id>/state.json`:
 
 ## Locating `orchctl.py` Across Hosts & External Repos
 
-For a custom installation, set `ORCHCTL` to the installed controller’s absolute path. Otherwise, resolve `ORCHCTL` first instead of assuming `./core/orchctl.py` exists in the current directory:
+Use the absolute path to the installed controller. For a plugin, locate the trusted root two directories above this skill's directory (the parent of `skills/`). Pass that root as `ORCHLEDGER_ROOT` if the host does not expose a plugin root. For standalone skills, set `ORCHCTL` to the separate installation. Never guess the controller from an unrelated project checkout.
 
 ```bash
 for p in \
   "${ORCHCTL:-}" \
-  "${CLAUDE_PLUGIN_ROOT:-}/core/orchctl.py" \
-  "$HOME/.claude/plugins/orch-suite/core/orchctl.py" \
-  "$HOME/.gemini/config/plugins/orch-suite/core/orchctl.py" \
-  "$HOME/.codex/orch-suite/core/orchctl.py" \
-  "$HOME/.config/opencode/orch-suite/core/orchctl.py" \
-  "$HOME/.hermes/plugins/orch-suite/core/orchctl.py" \
-  "./core/orchctl.py"; do
+  "${ORCHLEDGER_ROOT:+$ORCHLEDGER_ROOT/core/orchctl.py}" \
+  "${PLUGIN_ROOT:+$PLUGIN_ROOT/core/orchctl.py}" \
+  "${CLAUDE_PLUGIN_ROOT:+$CLAUDE_PLUGIN_ROOT/core/orchctl.py}" \
+  "$HOME/.orchledger/bundle/core/orchctl.py" \
+  "$HOME/.claude/plugins/orchledger/core/orchctl.py" \
+  "$HOME/.gemini/config/plugins/orchledger/core/orchctl.py" \
+  "$HOME/.codex/orchledger/core/orchctl.py" \
+  "$HOME/.config/opencode/orchledger/core/orchctl.py" \
+  "$HOME/.hermes/plugins/orchledger/core/orchctl.py"; do
   if [ -n "$p" ] && [ -f "$p" ]; then ORCHCTL="$p"; break; fi
 done
 ```
 
+If no controller is found, stop and explain the installation step. Check `python3 "$ORCHCTL" version` before initializing a project. Where several installations exist, confirm the path matches the enabled hooks.
+
 ## Model & Effort Configuration (Cross-Host)
 
-Built-in vendor-neutral defaults are `planner: inherit (effort=high)` and `executor: inherit (effort=medium)`. Precedence is strictly: **single-run override > project config (`.orch-suite.json`) > global config (`~/.orch-suite/config.json`) > defaults**. Open model identifiers (any host-configured model ID or `inherit`) and efforts (`low`, `medium`, `high`, `xhigh`, `max`, `inherit`) are supported.
+Built-in vendor-neutral defaults are `planner: inherit (effort=high)` and `executor: inherit (effort=medium)`. Precedence is strictly: **single-run override > project config (`.orchledger.json`) > global config (`~/.orchledger/config.json`) > defaults**. Open model identifiers (any host-configured model ID or `inherit`) and efforts (`low`, `medium`, `high`, `xhigh`, `max`, `inherit`) are supported.
 
 ### 1. Chat-Based Config Inspection & Persistence (No Manual File Edits)
 Never tell the user to manually edit config files. Execute via `orchctl.py config`:
-- `/orch-suite:orchestrator config [global|project]` (without `set` or `reset`):
+- `/orchledger:orchestrator config [global|project]` (without `set` or `reset`):
   1. Run `python3 "$ORCHCTL" config show` first to discover the active host (`host`), current config (`planner`, `executor`, `sources.project_exists`), and live `discovered_models` (including each model's `supports_effort` and `supported_efforts`).
   2. Determine target scope automatically: use `global` or `project` if explicitly requested; otherwise use `project` when `sources.project_exists` is `true`, else `global`.
   3. Launch **ONE single-screen interactive menu** via the host's native interactive selector tool (or numbered text fallback if the host has no interactive selector) with **NO second round**, built **strictly from `discovered_models` and their `supported_efforts`** (never invent or hardcode vendor model names):
@@ -66,8 +70,8 @@ Never tell the user to manually edit config files. Execute via `orchctl.py confi
      - **Q4 (`Executor强度`)**: `Keep current (<cur>)` + options from `supported_efforts` for the active host/models (if `supports_effort` is `false` or only `["inherit"]`, show `inherit` / explain effort is host-managed).
   4. Immediately run `python3 "$ORCHCTL" config set --scope <scope> ...` once after Submit and print the updated effective config table.
   - *Tip*: For instant zero-LLM terminal setup, users can run `orch-config` or `python3 "$ORCHCTL" config ui`.
-- `/orch-suite:orchestrator config set ...` or natural-language requests (e.g. "remember my global planner as <model>:high and executor as <model>:medium") → parse flags (`--scope global|project`, default `global`, optional `--mode orch-loop`, `--planner <model[:effort]>`, `--executor <model[:effort]>`, `--planner-effort`, `--executor-effort`) and run `python3 "$ORCHCTL" config set ...`.
-- `/orch-suite:orchestrator config reset [--global|--project|--all]` → run `python3 "$ORCHCTL" config reset --scope <scope>`.
+- `/orchledger:orchestrator config set ...` or natural-language requests (e.g. "remember my global planner as <model>:high and executor as <model>:medium") → parse flags (`--scope global|project`, default `global`, optional `--mode orch-loop`, `--planner <model[:effort]>`, `--executor <model[:effort]>`, `--planner-effort`, `--executor-effort`) and run `python3 "$ORCHCTL" config set ...`.
+- `/orchledger:orchestrator config reset [--global|--project|--all]` → run `python3 "$ORCHCTL" config reset --scope <scope>`.
 
 ### 2. Single-Run Overrides & Ledger Recording
 Before planning, parse optional leading args before `<task>`:

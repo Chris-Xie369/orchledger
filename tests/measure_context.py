@@ -56,7 +56,7 @@ def main():
     print(f"tiktoken {tiktoken.__version__}, {encoding.name}, CLI stdout only")
     print("paths mode init scope EXECUTING REVIEWING verify close total_tokens total_bytes")
     with tempfile.TemporaryDirectory(prefix="orch-context-") as tmp:
-        os.environ["ORCH_SUITE_CONFIG_HOME"] = str(Path(tmp) / "home")
+        os.environ["ORCHLEDGER_CONFIG_HOME"] = str(Path(tmp) / "home")
         for count in (1, 100):
             allowed, argv = sample_inputs(count)
             for brief in (False, True):

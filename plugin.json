@@ -1,16 +1,22 @@
 {
-  "name": "orch-suite",
-  "displayName": "OrchLedger",
-  "version": "0.4.0",
-  "description": "Cross-host agent delivery ledger with plan, verification, and review records. Full bundles also include five orchestration skills.",
-  "license": "MIT",
-  "logo": "assets/logo.svg",
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "orchledger",
+  "version": "0.5.0",
+  "description": "Plan work, check locked tests and verify delivery across local coding agents.",
   "author": {
     "name": "OrchLedger contributors"
   },
-  "suggestedPrompts": [
-    "Use route to classify my task and pick the right orchestration skill",
-    "Run orchestrator to plan and implement a feature with deterministic replan triggers",
-    "Run boost to root-cause a race condition or stress-test a high-risk refactor"
-  ]
+  "license": "MIT",
+  "repository": "https://github.com/Chris-Xie369/orchledger",
+  "extensions": {
+    "com.openai": {
+      "hooks": "./adapters/codex/hooks.json",
+      "interface": {
+        "displayName": "OrchLedger",
+        "shortDescription": "Plan, review and verify local development tasks",
+        "developerName": "OrchLedger contributors",
+        "category": "Developer Tools"
+      }
+    }
+  }
 }

@@ -62,7 +62,7 @@ def step(original, n):
 
 
 def command(project, *args, stdin=None, code=0):
-    env = dict(os.environ, ORCH_SUITE_CONFIG_HOME=str(project.parent / "settings"))
+    env = dict(os.environ, ORCHLEDGER_CONFIG_HOME=str(project.parent / "settings"))
     result = subprocess.run(args, cwd=project, env=env, input=stdin, capture_output=True,
                             text=True, encoding="utf-8", timeout=300)
     if result.returncode != code:

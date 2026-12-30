@@ -49,7 +49,7 @@
 
 全量测试在 macOS 的 Python 3.9.6 和 3.14.9 上各通过 **151 项**。清单生成校验、项目规范校验、类型检查、doctor 及 Antigravity 插件严格校验均通过。
 
-展示名已同步到中英文 README、变更日志、路线图、验收文档、宿主适配说明、发布清单和运行提示。GitHub 与 GitLab 的初步查询未发现同名仓库，PyPI 与 npm 查询均未找到 `orchledger` 和 `orch-ledger`。公开网页检索未发现明显同名品牌。现有安装命令仍用插件 ID `orch-suite` 和控制器命令 `orchctl`。
+展示名已同步到中英文 README、变更日志、路线图、验收文档、宿主适配说明、发布清单和运行提示。GitHub 与 GitLab 的初步查询未发现同名仓库，PyPI 与 npm 查询均未找到 `orchledger` 和 `orch-ledger`。公开网页检索未发现明显同名品牌。此处记录早期兼容方案。自 [0.5.0](plan-0.5.0.zh-CN.md) 起，安装统一使用插件 ID `orchledger`，控制器仍用 `orchctl`。
 
 ### Antigravity 原生验收
 

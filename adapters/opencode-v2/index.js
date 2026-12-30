@@ -11,7 +11,7 @@ function call(event) {
 }
 
 export default {
-  id: "orch-suite.guard-v2",
+  id: "orchledger.guard-v2",
   async setup(ctx) {
     const hooks = await guard.server({ directory: ctx.location.directory });
     await ctx.tool.hook("execute.before", async (event) => {

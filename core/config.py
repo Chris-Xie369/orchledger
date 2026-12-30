@@ -46,24 +46,33 @@ class ConfigError(ValueError):
     """Raised when configuration input or config JSON is invalid."""
 
 
+def _config_home() -> str:
+    return (os.environ.get("ORCHLEDGER_CONFIG_HOME", "").strip()
+            or os.environ.get("ORCH_SUITE_CONFIG_HOME", "").strip())
+
+
+def _config_paths(scope: str, workspace: str, home: Optional[Path]) -> List[Path]:
+    """The first location is writable. Remaining paths are read-only fallbacks."""
+    if scope == "global":
+        override = _config_home() if home is None else ""
+        if override:
+            return [Path(override).expanduser().resolve() / "config.json"]
+        root = (home or Path.home()).expanduser().resolve()
+        return [root / name / "config.json" for name in (".orchledger", ".orch-suite")]
+    root = Path(workspace).resolve()
+    return [root / ".orchledger.json", root / ".orch-suite.json", root / ".orch" / "config.json"]
+
+
+def _current(paths: List[Path]) -> Path:
+    return next((p for p in paths if p.is_file()), paths[0])
+
+
 def global_config_path(home: Optional[Path] = None) -> Path:
-    """Return global user config path, respecting ORCH_SUITE_CONFIG_HOME override."""
-    if home is None:
-        env_home = os.environ.get("ORCH_SUITE_CONFIG_HOME", "").strip()
-        if env_home:
-            return Path(env_home).expanduser().resolve() / "config.json"
-        base_home = Path.home()
-    else:
-        base_home = home
-    return base_home.expanduser().resolve() / ".orch-suite" / "config.json"
+    return _current(_config_paths("global", "", home))
 
 
 def project_config_path(workspace: str) -> Path:
-    """Prefer shareable project config and keep reading existing local config."""
-    root = Path(workspace).resolve()
-    shared = root / ".orch-suite.json"
-    legacy = root / ".orch" / "config.json"
-    return legacy if legacy.is_file() and not shared.is_file() else shared
+    return _current(_config_paths("project", workspace, None))
 
 
 def validate_model_name(model: str) -> str:
@@ -288,7 +297,7 @@ def discover_host_models(
             )
         )
 
-    if env is None and os.environ.get("ORCH_SUITE_CONFIG_HOME", "").strip():
+    if env is None and _config_home():
         return []
 
     by_id: Dict[str, Dict[str, Any]] = {}
@@ -318,7 +327,8 @@ def discover_host_models(
             if by_id[mid]["label"] == mid and label.strip() and label.strip() != mid:
                 by_id[mid]["label"] = label.strip()
 
-    explicit_list = environ.get("ORCH_SUITE_MODELS", "").strip()
+    explicit_list = (environ.get("ORCHLEDGER_MODELS", "").strip()
+                     or environ.get("ORCH_SUITE_MODELS", "").strip())
     if explicit_list:
         host_efforts = (
             ["inherit"]
@@ -424,8 +434,9 @@ def update_config(
     if scope not in ("global", "project"):
         raise ConfigError("Update scope must be 'global' or 'project', got '{0}'.".format(scope))
 
-    path = global_config_path(home=home) if scope == "global" else project_config_path(workspace)
-    data = _read_config_file(path)
+    paths = _config_paths(scope, workspace, home)
+    path = paths[0]
+    data = _read_config_file(_current(paths))
     if not data:
         data = {"schema_version": CONFIG_SCHEMA_VERSION}
     else:
@@ -480,32 +491,28 @@ def reset_config(
     if scope not in ("global", "project", "all"):
         raise ConfigError("Reset scope must be 'global', 'project', or 'all', got '{0}'.".format(scope))
 
-    targets: List[Path] = []
-    if scope in ("global", "all"):
-        targets.append(global_config_path(home=home))
-    if scope in ("project", "all"):
-        root = Path(workspace).resolve()
-        targets.extend([root / ".orch-suite.json", root / ".orch" / "config.json"])
-
     removed: List[str] = []
-    for path in targets:
-        if not path.is_file():
+    for layer in ("global", "project") if scope == "all" else (scope,):
+        paths = _config_paths(layer, workspace, home)
+        path, source = paths[0], _current(paths)
+        if not source.is_file():
             continue
+        data = {}
         if mode:
-            data = _read_config_file(path)
+            data = _read_config_file(source)
             modes = data.get("modes")
-            if isinstance(modes, dict) and mode in modes:
-                del modes[mode]
-                if not modes:
-                    data.pop("modes", None)
-                if "roles" not in data and "modes" not in data:
-                    path.unlink()
-                else:
-                    _atomic_write_json(path, data)
-                removed.append("{0}#{1}".format(path, mode))
+            if not isinstance(modes, dict) or mode not in modes:
+                continue
+            del modes[mode]
+            if not modes:
+                data.pop("modes")
+        # Keep an explicit empty layer so a reset cannot resurrect older settings.
+        if any(p.is_file() for p in paths[1:]) or set(data) - {"schema_version"}:
+            data["schema_version"] = CONFIG_SCHEMA_VERSION
+            _atomic_write_json(path, data)
         else:
             path.unlink()
-            removed.append(str(path))
+        removed.append(str(path) + ("#" + mode if mode else ""))
 
     effective_mode = mode or "orch-loop"
     return {

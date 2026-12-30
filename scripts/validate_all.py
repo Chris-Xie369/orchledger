@@ -15,7 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from core import config, ledger  # noqa: E402
+from core import __version__, config, ledger  # noqa: E402
 
 FORBIDDEN_NAME_PREFIXES = ("antigravity", "gemini", "claude", "cursor")
 PORTABLE_SKILL_FIELDS = frozenset(
@@ -75,6 +75,7 @@ STDLIB_ALLOWLIST: Set[str] = set(getattr(sys, "stdlib_module_names", ())) | {
     "sys",
     "tempfile",
     "textwrap",
+    "queue",
     "threading",
     "time",
     "traceback",
@@ -121,9 +122,23 @@ def parse_frontmatter(md_path: Path) -> Tuple[Dict[str, Any], List[str]]:
 
 
 def check_manifests(errors: List[str], notes: List[str]) -> None:
-    root_manifest_path = REPO_ROOT / "plugin.json"
+    root_manifest_path = REPO_ROOT / "adapters/antigravity/plugin.json"
+    for path in ("plugin.json", "mcp.json", ".agents/plugins/marketplace.json",
+                 ".claude-plugin/marketplace.json", "adapters/claude-desktop/manifest.json"):
+        try:
+            record = json.loads((REPO_ROOT / path).read_text(encoding="utf-8"))
+            if path.endswith("marketplace.json"):
+                if record.get("name") != "orchledger-marketplace" or [e["name"] for e in record["plugins"]] != ["orchledger"]:
+                    errors.append(f"Unexpected marketplace identity in {path}")
+            elif path == "mcp.json":
+                if set(record["mcpServers"]) != {"orchledger"} or record["mcpServers"]["orchledger"]["type"] != "stdio":
+                    errors.append("Expected the local orchledger STDIO server.")
+            elif record.get("name") != "orchledger" or record.get("version") != __version__:
+                errors.append(f"Unexpected name or version in {path}")
+        except (ValueError, OSError, KeyError, AttributeError, TypeError) as exc:
+            errors.append(f"Invalid or missing {path}: {exc}")
     if not root_manifest_path.exists():
-        errors.append("Missing root plugin.json.")
+        errors.append("Missing native Antigravity plugin.json.")
         return
 
     if (REPO_ROOT / ".antigravity-plugin" / "plugin.json").exists():
@@ -137,6 +152,9 @@ def check_manifests(errors: List[str], notes: List[str]) -> None:
         errors.append("Invalid JSON in plugin.json: {0}".format(exc))
         return
 
+    if (manifest.get("name"), manifest.get("displayName"), manifest.get("version")) != (
+            "orchledger", "OrchLedger", __version__):
+        errors.append("Unexpected Antigravity identity.")
     unknown_keys = set(manifest.keys()) - ROOT_PLUGIN_ALLOWED_FIELDS
     if unknown_keys:
         errors.append(
@@ -163,13 +181,15 @@ def check_manifests(errors: List[str], notes: List[str]) -> None:
     if not logo_rel or not (REPO_ROOT / str(logo_rel)).is_file():
         errors.append("plugin.json logo path missing or does not exist: {0}".format(logo_rel))
 
-    cc_manifest_path = REPO_ROOT / "adapters" / "claude-code" / ".claude-plugin" / "plugin.json"
+    cc_manifest_path = REPO_ROOT / ".claude-plugin" / "plugin.json"
     if not cc_manifest_path.exists():
-        errors.append("Missing adapters/claude-code/.claude-plugin/plugin.json.")
+        errors.append("Missing .claude-plugin/plugin.json.")
     else:
         try:
             cc_manifest = json.loads(cc_manifest_path.read_text(encoding="utf-8"))
             cc_name = str(cc_manifest.get("name") or "")
+            if cc_name != "orchledger" or cc_manifest.get("version") != __version__:
+                errors.append("Unexpected Claude Code identity.")
             if any(cc_name.lower().startswith(p) for p in FORBIDDEN_NAME_PREFIXES):
                 errors.append(
                     "Claude Code plugin name '{0}' uses forbidden prefix.".format(cc_name)
@@ -348,7 +368,6 @@ def check_all_adapters(errors: List[str], notes: List[str]) -> None:
         REPO_ROOT / "adapters" / "claude-code" / "hooks" / "hooks.json",
         REPO_ROOT / "adapters" / "codex" / "hooks.json",
         REPO_ROOT / "adapters" / "opencode" / "opencode.json",
-        REPO_ROOT / "adapters" / "hermes" / "hooks.json",
         REPO_ROOT / "adapters" / "hermes" / "config.json",
     )
     for target in json_targets:
@@ -367,9 +386,9 @@ def check_all_adapters(errors: List[str], notes: List[str]) -> None:
 
 
 def check_antigravity_hooks_live(errors: List[str], notes: List[str]) -> None:
-    hooks_path = REPO_ROOT / "hooks.json"
+    hooks_path = REPO_ROOT / "adapters/antigravity/hooks.json"
     if not hooks_path.is_file():
-        errors.append("Missing root hooks.json.")
+        errors.append("Missing native Antigravity hooks.json.")
         return
     try:
         hooks_cfg = json.loads(hooks_path.read_text(encoding="utf-8"))

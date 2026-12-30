@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Dict
 
 __display_name__ = "OrchLedger"
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 
 def build_info(root: Path = Path(__file__).resolve().parent.parent) -> Dict[str, str]:
@@ -15,8 +15,11 @@ def build_info(root: Path = Path(__file__).resolve().parent.parent) -> Dict[str,
     root = root.resolve()
     patterns = (
         "core/*.py", "schemas/*.json", "skills/**/*.md", "rules/*.md",
-        "plugin.json", "hooks.json", "hooks/hooks.json", ".claude-plugin/plugin.json",
-        "plugins/*.js", "plugins/orch-guard-v2/*.js", "opencode.json", "opencode-v2.json", "config.json", "config.toml",
+        "plugin.json", "mcp.json", "manifest.json", "agents/*.md", "AGENTS.md",
+        "adapters/**/*.json", "adapters/**/*.js", "adapters/*/config.toml",
+        "adapters/*/agents/*.md", "adapters/*/AGENTS.md", ".agents/plugins/marketplace.json",
+        ".claude-plugin/marketplace.json", "hooks.json", "hooks/hooks.json", ".claude-plugin/plugin.json",
+        "plugins/*.js", "plugins/orch-guard-v2/*.js", "opencode.json", "opencode-v2.json", "config.json", "config.toml", "config.fragment.yaml",
     )
     files = sorted({file for pattern in patterns for file in root.glob(pattern) if file.is_file()})
     digest = hashlib.sha256()

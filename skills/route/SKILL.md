@@ -8,7 +8,7 @@ description: >-
 license: MIT
 compatibility: Cross-platform (Agent Skills 1.0, Claude Code, Codex CLI, Hermes-Agent, Antigravity)
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
   mode: orch-route
   schema_version: "1.0.0"
 allowed-tools: Bash Read Grep Glob
@@ -20,9 +20,11 @@ allowed-tools: Bash Read Grep Glob
 simple questions by scoring the user request through `core/orchctl.py route`
 and checking `.orch/active_run.json` before launching any mode.
 
-Resolve `ORCHCTL` to the absolute path of the installed `core/orchctl.py`
-using the [orchestrator setup](../orchestrator/SKILL.md). Substitute that path
-in tool calls that start a fresh shell.
+Run from the user's project root. Use an explicitly configured `ORCHCTL` or
+resolve `core/orchctl.py` against the trusted plugin root (the parent of the
+installed `skills/` folder). Set `ORCHCTL` to that absolute path in each new
+shell. For a standalone skill, install the controller separately. Stop if
+`python3 "$ORCHCTL" version` cannot confirm the expected installation.
 
 ## Routing Workflow
 

@@ -28,7 +28,7 @@ def experiment(folder: Path, destination: Path) -> None:
     project = folder / "project"
     bundle = folder / "installed"
     subprocess.run(["git", "clone", "--quiet", "--no-checkout", "--no-hardlinks", ROOT, project], check=True)
-    env = dict(os.environ, ORCH_SUITE_CONFIG_HOME=str(folder / "orch-config"))
+    env = dict(os.environ, ORCHLEDGER_CONFIG_HOME=str(folder / "orch-config"))
 
     def run(*cmd, stdin=None, expected=0):
         result = subprocess.run(cmd, cwd=project, env=env, input=stdin, capture_output=True,

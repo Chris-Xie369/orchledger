@@ -2,66 +2,87 @@ English | [简体中文](README.zh-CN.md)
 
 # OrchLedger
 
-A cross-host agent delivery ledger for plans, verification evidence, and review decisions. It uses the Python 3.9+ standard library and supports Antigravity, Claude Code, Codex CLI, OpenCode, and Hermes. The full bundle includes five orchestration skills.
+Pick up the same coding task in a different assistant. Plan in Claude Code, make the change in Codex and review the results back in Claude Code. Both assistants can see the agreed files, current phase and test results in the same project. When the plan or code changes, you need fresh verification to close the task.
 
-[Download v0.4.0 and SHA256SUMS](https://github.com/Chris-Xie369/orchledger/releases/tag/v0.4.0) · [Changelog](CHANGELOG.md)
+[Download v0.5.0](https://github.com/Chris-Xie369/orchledger/releases/tag/v0.5.0) · [SHA256SUMS](https://github.com/Chris-Xie369/orchledger/releases/download/v0.5.0/SHA256SUMS) · [Changelog](CHANGELOG.md) · [Platform references](docs/platforms-0.5.0.zh-CN.md) · [Release checks](docs/release-0.5.0.zh-CN.md)
 
-## Architecture
+## Choose an installation
 
-1. **Portable Skill Layer (`skills/`)**: Five composable skills strictly conforming to the 6 portable `agentskills.io` YAML frontmatter fields (`<= 500` lines each).
-2. **Deterministic Core (`core/`)**: Pure Python 3.9+ standard-library modules (zero third-party runtime dependencies) governing run mutex locks, ledger counters, hard circuit breakers, AST/diff test anti-tampering, SQLite WAL message boards, Git Worktree wave isolation, four-gate milestone auditing, and four-host hook wire protocols.
-3. **Platform Adapters (`adapters/` & root `plugin.json`/`hooks.json`)**: Thin native mappings for Antigravity, Claude Code, Codex CLI, OpenCode, and Hermes-Agent.
+**For coding in Claude Code or local Codex in ChatGPT, install the plugin. To check progress from a Claude Desktop chat, use the extension.** Enable only one copy of the same hooks and tools per client.
 
-## Skills
+| Client | Install | What you get |
+| --- | --- | --- |
+| Claude Desktop Code tab or Claude Code CLI | Claude Code plugin | 5 skills, 2 agents, 4 hooks and 8 local tools |
+| Local Codex in ChatGPT desktop or Codex CLI | Codex plugin | 5 skills, 4 hooks to review and 8 local tools |
+| Claude Desktop chat | [Download .mcpb](https://github.com/Chris-Xie369/orchledger/releases/download/v0.5.0/OrchLedger-0.5.0-claude-desktop.mcpb) | 8 local tools without coding hooks |
+| Antigravity | [Ledger](https://github.com/Chris-Xie369/orchledger/releases/download/v0.5.0/OrchLedger-0.5.0-antigravity-ledger.zip) or [full](https://github.com/Chris-Xie369/orchledger/releases/download/v0.5.0/OrchLedger-0.5.0-antigravity-full.zip) | Ledger and native hooks, plus 5 skills in the full bundle |
+| OpenCode V1 / V2 or Hermes Agent | Installer in the [source archive](https://github.com/Chris-Xie369/orchledger/releases/download/v0.5.0/OrchLedger-0.5.0-source.zip) | Client configuration, instructions, tools and pre/post tool checks |
+| A client that only loads Agent Skills | [Skills archive](https://github.com/Chris-Xie369/orchledger/releases/download/v0.5.0/OrchLedger-0.5.0-skills.zip) | 5 instruction sets. The full workflow needs a local controller |
 
-| Skill | Role | Core Guarantees |
-| :--- | :--- | :--- |
-| [`route`](skills/route/SKILL.md) | Bilingual intent router | Routes prompts to `direct`, `orch-loop`, `orch-boost`, `orch-swarm`, or `orch-teamwork` (`core/router.py`). |
-| [`orchestrator`](skills/orchestrator/SKILL.md) | Dual-role planning & execution loop | Read-only `PLANNING`, scoped `EXECUTING`, 5 automatic replan triggers, `max_escalations = 3` circuit breaker. |
-| [`boost`](skills/boost/SKILL.md) | Vertical adversarial pipeline | `DeepInvestigator` / `DeepCoder` tracks, baseline locks, red-team rounds capped at `max_challenge_rounds = 3`. |
-| [`swarm`](skills/swarm/SKILL.md) | Horizontal shared-board parallelism | Non-coding commander, static import Wave 0/1 split, `.parallel-lock.json`, Git Worktrees, SQLite WAL board, `@verifier` (`max_verifier_rejections = 2`) & `@monitor`. |
-| [`teamwork`](skills/teamwork/SKILL.md) | Long-horizon milestone delivery | Immutable `scope_lock.json`, four independent audit gates, `development`/`demo`/`benchmark` integrity tiers, compact handoffs. |
+A **plugin** packages features for a client. **Skills** tell an assistant how to work. **Hooks** check actions at specific points, such as before a tool runs. **MCP** is the protocol clients use to call local tools. A shared Python controller, `orchctl.py`, keeps the task record in the project's `.orch/` directory. Each client keeps its own chat history.
 
-## Quickstart
+## Install and check
 
-### Install
+The local runtime uses the Python 3.9+ standard library. Git marketplaces and worktrees also need Git. Run the commands below in a terminal. Both marketplace plugins expect `python3` on the client's PATH. On Windows with only `python`, see the manual options below. Review the source, hook commands and tool permissions before enabling them.
 
-Use Antigravity's built-in Orchestrator, `/boost`, `/swarm`, and `/teamwork` for native orchestration. To record cross-host delivery evidence, install the ledger bundle with its CLI, plan schema, and hooks. The hooks enforce delivery checks once a workspace run is active.
+### Claude Desktop Code tab or Claude Code CLI
 
-```bash
-python3 scripts/install.py install --host antigravity
-python3 scripts/install.py install --host antigravity --bundle full
+```sh
+claude plugin install orchledger --marketplace "Chris-Xie369/orchledger#v0.5.0"
+claude plugin list
 ```
 
-The first command installs the ledger. The second explicitly selects the full skill bundle. Exit Antigravity before switching an existing installation. The installer moves the prior bundle to the reported `backup` path. To roll back, exit Antigravity, move the current bundle outside the plugin directory, and move `backup` back to the reported `dest`. Restart the client to load that bundle. Run records live under each project's `.orch/`.
+Local Code sessions that share Claude settings on the same machine use the same user installation. Open a local project. Next to the prompt, select **+ → Add plugins** or **Plugins → Manage plugins** to check the plugin. In a terminal session, check `/plugin`, `/hooks` and `/mcp`. Try `/orchledger:route Does this change need a plan?` in a test project. [Official installation guide](https://code.claude.com/docs/en/plugins/install) · [Manual setup and removal](adapters/claude-code/README.md)
 
-Claude Code users can install from the project marketplace or use the installer. For other hosts, select the matching `--host`.
+### Claude Desktop chat
 
-```text
-/plugin install orch-suite --marketplace Chris-Xie369/orchledger
+1. Download the `.mcpb` file above. Leave it packed. It runs `python3` on macOS and `python` on Windows.
+2. Open **Settings → Desktop app → Extensions → Manage**. In older versions open **Settings → Extensions**.
+3. Select **Advanced settings → Extension Developer → Install Extension…**. Select the file and review the permissions. Organization policy can restrict unsigned custom extensions.
+4. Start a new chat, check **+ → Connectors** and ask Claude to call `orch_version`, then `orch_status` with the absolute project path. If there is no active task, expect `active: false`.
+
+See [Claude's desktop extension instructions](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop).
+
+### Local Codex in ChatGPT desktop or Codex CLI
+
+```sh
+codex plugin marketplace add Chris-Xie369/orchledger --ref v0.5.0
+codex plugin add orchledger@orchledger-marketplace
+codex plugin list
 ```
 
-```bash
-python3 scripts/install.py install --host claude-code --all --dest /path/to/claude-plugin
-python3 scripts/install.py install --host codex --all --dest /path/to/codex-orch
-python3 scripts/install.py install --host opencode --all --dest /path/to/opencode-orch
-python3 scripts/install.py install --host hermes --all --dest /path/to/hermes-orch
-```
+1. Use the same local host and Codex configuration as the desktop app. Reopen the local project and check **Plugins** or `/plugins` in the CLI. On desktop versions with repo marketplaces, you can also open the extracted plugin directory described below and install from the local source in **Plugins**.
+2. Review all four commands and their paths under **Settings → Hooks** or `/hooks` before trusting them. Review again after updates.
+3. Start a fresh session. Check `/mcp` and the five skills under `orchledger`. Ask for `orch_version` and expect `0.5.0`. This confirms the tool connection. To test hooks separately, initialize a planning run in a disposable project and check that a proposed write produces an OrchLedger read-only message.
 
-After installation, [activate and review the Codex hooks](adapters/codex/README.md). Set OpenCode’s `OPENCODE_CONFIG` to the installed [V1](adapters/opencode/README.md) `opencode.json` or [V2](adapters/opencode-v2/README.md) `opencode-v2.json`. V2 may start without the guard if given the V1 configuration.
+Distribution uses the GitHub project marketplace. There is no public directory listing. ChatGPT web and cloud sessions cannot reach this computer's STDIO service directly. This release provides no public MCP endpoint. [OpenAI plugin packaging](https://developers.openai.com/plugins/build/plugins) · [Codex configuration and removal](adapters/codex/README.md)
 
-### Health Check (`doctor`)
+### Other local MCP clients
 
-```bash
-python3 scripts/install.py doctor
-```
+Choose the STDIO transport. Set the command to `python3` and pass the absolute path of `core/mcp_bridge.py` from the extracted source as a single argument. Use `python` on Windows if needed. Confirm `orch_version` before querying a project. This path exposes tools only.
 
-### Complete a task from an external project
+### Local packages, other clients and standalone use
+
+- **Local plugin**. Extract [plugin.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.5.0/OrchLedger-0.5.0-plugin.zip) into a permanent directory, including dot directories. From its root follow `INSTALL.md` to add the `./` marketplace for your client, then install `orchledger@orchledger-marketplace`. Choose one source per marketplace name.
+- **Antigravity**. Extract the ledger or full package into a dedicated `orchledger` folder. Run `agy plugin validate --strict ./orchledger`, `agy plugin install ./orchledger` and `agy plugin list`. Choose the ledger package if you use built-in orchestration. The repository root contains the portable manifest. The dedicated archives include native Antigravity hooks.
+- **OpenCode**. From the source root run `python3 scripts/install.py install --host opencode`. Set `OPENCODE_CONFIG` to the installed [V1](adapters/opencode/README.md) `opencode.json` or [V2](adapters/opencode-v2/README.md) `opencode-v2.json` and restart. V2 can start with the V1 file and skip the guard.
+- **Hermes**. From the source root run `python3 scripts/install.py install --host hermes`. Follow the [Hermes guide](adapters/hermes/README.md) to merge entries from `config.fragment.yaml` into the active profile. Preserve existing settings, restart and review consent. Only `pre_tool_call` can block an action.
+- **Skills only**. Copy all five directories to your client's skills directory. Separately run `python3 scripts/install.py install --host all` from the source root and set `ORCHCTL` to `$HOME/.orchledger/bundle/core/orchctl.py`. This prepares local files. Each client still needs its own setup.
+- **Windows or manual installation**. In the source root use `python scripts/install.py install --host claude-code` or `python scripts/install.py install --host codex` to generate files for your OS. Follow the client guide above to load them. Back up your settings before merging individual entries.
+
+## Using OrchLedger
+
+Choose [route](skills/route/SKILL.md) to classify a task, [orchestrator](skills/orchestrator/SKILL.md) to plan and deliver, [boost](skills/boost/SKILL.md) to investigate complex problems, [swarm](skills/swarm/SKILL.md) to split parallel work or [teamwork](skills/teamwork/SKILL.md) to review milestones.
+
+MCP exposes `orch_version`, `orch_usage`, `orch_route`, `orch_status`, `orch_audit_tests`, `orch_worktree_analyze`, `orch_board_read` and `orch_board_post`. Supply the absolute project root as `workspace` for project queries. Posting writes to the selected SQLite board. Reading can create SQLite sidecar files. Limit access to trusted clients and directories. Use the controller to register plans, run tests, call models and close tasks.
+
+## Complete a task from an external project
 
 From your project root, point `ORCHCTL` to the absolute path of the installed controller. This example assumes your project uses pytest and already has `tests/unit/test_target.py` and `src/target.py`. Adapt the two paths to your project and confirm the plan before switching to execution.
 
 ```bash
-ORCHCTL="/path/to/plugin-dir/core/orchctl.py"
+ORCHCTL="/path/to/installed/orchledger/core/orchctl.py"
+python3 "$ORCHCTL" version
 python3 "$ORCHCTL" init --mode orch-loop --lock-test tests/unit/test_target.py --allow-write src/target.py
 ```
 
@@ -73,7 +94,7 @@ Save the following as `plan.json` in your project root for this terminal walkthr
   "plan_id": "fix-target",
   "run_id": "<run-id>",
   "goal": "Fix target behavior",
-  "created_at": "2026-12-05T00:00:00Z",
+  "created_at": "2026-12-30T00:00:00Z",
   "scope": {
     "allowed_files": ["src/target.py"],
     "forbidden_files": [],
@@ -109,62 +130,20 @@ Close only after verification and the locked-test audit succeed.
 python3 "$ORCHCTL" close --status COMPLETED --reason "Verified"
 ```
 
-Use `python3 "$ORCHCTL" config show` or `python3 "$ORCHCTL" config ui` to inspect or change model settings.
+Replan before changing scope. Repeat required checks when the plan, source or verification inputs change. Use `verify --adhoc -- <command>` for diagnostics. Include any local configuration, fixtures, directories or globs needed for verification under `verification_inputs`. All entries must match. Fingerprints include files in the plan's write scope even if Git ignores them.
 
-In chat, `/orch-suite:orchestrator` also supports `config` inspection/updates (`config`, `config set ...`, `config reset`) using your active host's live discovered models and per-run overrides (e.g. `/orch-suite:orchestrator <planner-model>:high <executor-model>:low <task>`). Defaults are vendor-neutral (`planner: inherit/high`, `executor: inherit/medium`) with 3-tier precedence (`override > .orch-suite.json > ~/.orch-suite/config.json > defaults`).
+## Upgrade, roll back or remove
 
-During execution, change the scope through a replan. If the plan or code changes after verification, run the required checks again. For an older in-progress run without a frozen plan, replan and register its plan before verifying. Use `verify --adhoc -- <command>` for diagnostic evidence.
+1. Stop the previous writer. Preserve the project's `.orch/` directory. For an older marketplace installation, disable and uninstall through the original client, keep your data and remove unused old marketplaces. The commands above pin v0.5.0. To switch tags, remove the plugin and corresponding market, then install using the target tag. Remove the chat extension in **Extensions**. For a native Antigravity installation use `agy plugin uninstall orchledger`.
+2. For an older script installation, preview with `python3 scripts/install.py install --host antigravity --migrate --dry-run`. Substitute your actual host. Add `--bundle full` for the full edition. Review both paths before dropping `--dry-run`. Migration requires an adjacent old standalone directory and an absent new destination. Handle custom locations, old `--host all` installs and conflicting directories separately to preserve global settings.
+3. Rerun the same install command to update a script-managed directory. Use `python3 scripts/install.py uninstall --host antigravity` to remove it, retaining any custom `--dest`. Remove manually added settings. The installer moves previous files to the reported `backup`. To roll back, stop the client, move the new installation aside, restore the backup to the original path and restore corresponding settings.
+4. In the original project check `version`, `status --brief` and `audit-tests`. Match the run, plan and execution IDs before resuming. Replan older runs that have no frozen plan. See the [0.4.0](docs/release-0.4.0.zh-CN.md) and [0.3.0](docs/release-0.3.0.zh-CN.md) recovery notes.
 
-Existing project settings in `.orch/config.json` remain readable when the shared config is absent.
+Inspect settings with `python3 "$ORCHCTL" config show` or edit with `config ui`. In descending priority, settings come from run arguments, project `.orchledger.json`, global `~/.orchledger/config.json` and defaults. The planner defaults to `inherit/high`, the executor to `inherit/medium`. If a new file is missing, the controller reads the previous file for that level. Edits and resets use the new path and preserve the older file. See [migration details](docs/plan-0.5.0.zh-CN.md).
 
-Add `verification_inputs` to the plan for local configuration or fixtures used by verification. Workspace-relative files, directories, and glob patterns must match, and directories are collected recursively. The fingerprint also includes files in the plan's write scope, including Git-ignored files. Run `python3 "$ORCHCTL" version` to identify the version, build fingerprint, and actual installation path.
+## Longer tasks and limits
 
-## Upgrading to 0.4.0
-
-Keep the project’s `.orch/` directory. Stop the old writer, install the new bundle separately and check `version`, `status --brief` and `audit-tests` before continuing. Check the run, plan and execution identifiers on both hosts. Re-run required checks after inputs change. A host switch shares the ledger. Model sessions stay with their provider.
-
-Only the live **test drivers** archive their own Codex role threads. They verify the run, workspace, role and last turn. One-shot trials clean up their own temporary checkouts. Directories you supply to multi-step trials remain available. Ordinary `close` leaves conversations alone. See [release checks and recovery](docs/release-0.4.0.zh-CN.md) and [the test driver](tests/live_handoff.py).
-
-## Reuse Codex role sessions
-
-In an active `orch-loop`, run these commands from the project root. Each `role` call uses model quota. Changing phase alone makes no model request.
-
-```bash
-python3 "$ORCHCTL" role --context-file src/target.py --prompt "Suggest the next step for the current phase."
-python3 "$ORCHCTL" usage --details
-```
-
-The controller selects the planner for planning, replanning and review, and the executor for execution. Each role resumes its own run-local thread. The default is read-only. During execution, repeat `--write-file` to authorize edits to up to eight existing files in the frozen scope. Inspect the diff and verify before closing. Changing permissions or the set of targets requires an explicit new thread.
-
-Opt in per call with `--smart-compact` to compare total tokens and uncached input for the next few calls with and without rotation. Recent reloads of the same role inform the estimate. A rotation for savings needs at least 5% projected savings on both measures. Near the host window limit, preserving space takes priority and the controller can rotate early when the replacement is smaller. Use `--context-budget N` for a soft limit or `--compact-after N` alone for a fixed schedule. See the [72-cycle comparison across two projects](docs/role-marathon-0.4.0.zh-CN.md).
-
-For changing decisions and pending checks, preview `notes --file handoff.txt` locally. After review, pass `--notes-file handoff.txt --approve-notes <reviewed-sha256>` for each role on first use and after appending records. The controller flags missing or stale marked lines before dispatch. Unmarked conversation can still be lost. See [handoff notes](adapters/codex/README.md#reviewing-changes-before-handoff).
-
-With `--on-demand`, name Python definitions in the prompt to load them and their dependencies. Use `--sync-file` for required files with full-text fallback. Approve optional files with `--candidate-file`. They can be included by path, symbol or a chain of static imports from selected code. See the [36-cycle comparison of three compaction strategies](docs/role-strategies-0.4.0.zh-CN.md) and the [earlier 20-cycle trial](docs/role-endurance-0.4.0.zh-CN.md).
-
-For small edits across repeated calls, add `--delta-sync` with one or more `--sync-file path` options. A role can receive verified updates against its own last confirmed reference. Full text is sent when the base is unavailable or the update would save too little. Smart compaction estimates space from the pending message after file reuse. See the [cross-project coding, bug fix and long review trials](docs/role-delta-0.4.0.zh-CN.md).
-
-Repeat `--auto-memory` per role to derive requirements, decisions, pending checks and anchor codes from an approved registered plan. Details mentioned only in conversation can disappear when the thread changes. Pin extra facts with `--memory-file facts.json` for each role. Repeat `--sync-file path` for current references. An unchanged file from the previous confirmed turn of this thread needs only a short reference. Use only material approved for the provider. Check `usage --details` for decisions, file reuse, receipts and token counters. See [Codex setup and recovery](adapters/codex/README.md#role-consultations) and [paired long-task trials](docs/role-growth-0.4.0.zh-CN.md).
-
-## Upgrading to 0.3.0
-
-- Re-run required verification for active runs using the older fingerprint. For Swarm already in review, return to `EXECUTING`, check the integration diff and enter `REVIEWING` again. Reopen stale final Teamwork reviews and repeat the gates and handoff. Completed receipts remain readable.
-- Restore the original locked-test snapshots if they are damaged or missing. The ledger now blocks delivery until it can verify them.
-- Use `status --brief` or `verify --brief -- <command>` to reduce context. Place the flag after the subcommand. Successful replies include key fields. Stored evidence, failure diagnostics and default output stay intact.
-
-## Threat Model & Guarantees
-
-OrchLedger is a **deterministic drift-prevention guardrail** for honest-but-fallible agents (including shortcutting around failing tests); it is **not a security sandbox** — OS/filesystem isolation belongs to the host runtime.
-
-- **Enforced in core**: mode mutex locks, `.orch/` core-owned state integrity (`state.json`, `events.jsonl`, `evidence.jsonl`, `baselines/`), locked-test anti-tampering, `close COMPLETED` / `unhalt` state-machine preconditions, and segmented `orchctl` exemption checks.
-- **Best-effort pre-tool**: shell mutation heuristics before execution. When no run is active or a `PreToolUse` check passes, the guard **defers** to the host's built-in permission flow instead of auto-approving (`{}` on Claude Code and Codex, `"allow"` on Antigravity `PreToolUse`). Antigravity uses `"auto_approve"` for automatic approval and expects `{}` from `PostToolUse`.
-- **Prompted**: negative constraints and context reminders injected on prompt submission.
-
-## Verification & Compliance
-
-```bash
-pytest tests/unit/ tests/hooks/ tests/triggers/ tests/e2e/ tests/adversarial/ -v
-python3 scripts/validate_all.py
-python3 scripts/install.py doctor
-agy plugin validate --strict .
-```
+- Call `role` only when you want an additional model request. It uses Codex quota and defaults to read-only. Planning and review use one conversation, execution uses another. Changing phase alone makes no model request. `close` leaves ordinary conversations in place. Send only approved plans and files. [Session reuse, scoped writes, compaction and usage](docs/roles.md)
+- Hooks cover actions the client reports. Shell command recognition has limits. The host remains responsible for permissions and isolation. Without an active run, normal client permissions apply. At closure the controller checks the frozen plan, locked tests and verification evidence.
+- If tools are missing, check the client's Python path, local host and duplicate installations, then open a fresh session. If there is no progress to display, check the absolute project path. If tools work but writes go through, check hook approval and the current phase.
+- Run `python3 scripts/install.py doctor` in the source directory to check the environment and simulated events. Also check activation in the real client. See the [development plan](docs/plan-0.5.0.zh-CN.md) and [repeatable release checks](docs/release-0.5.0.zh-CN.md).

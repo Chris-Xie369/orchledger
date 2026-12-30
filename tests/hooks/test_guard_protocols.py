@@ -364,3 +364,21 @@ def test_successful_write_does_not_echo_routine_context(tmp_path: Path, host: st
     output, decision = guard.process_hook_stdin(host, "PostToolUse", raw)
     assert decision.allowed and output == {}
     assert run.load()["counters"]["execution_steps"] == 1
+
+
+def test_hermes_config_yaml_shell_protocol(tmp_path):
+    payload = {"hook_event_name": "pre_tool_call", "tool_name": "terminal", "cwd": str(tmp_path),
+               "tool_input": {"command": "echo text > file.txt"}, "extra": {"tool_call_id": "one"}}
+
+    def check():
+        return guard.process_hook_stdin("hermes", "pre_tool_call", json.dumps(payload))[0]
+
+    assert check() == {}
+    ledger.init_run(str(tmp_path), "orch-loop")
+    denied = check()
+    assert denied["action"] == "block" and "read-only phase" in denied["message"]
+    payload["tool_input"]["command"] = "pwd"
+    assert check() == {}
+    payload["hook_event_name"] = "post_tool_call"
+    assert check()["action"] == "block"
+    assert guard.process_hook_stdin("hermes", "post_tool_call", json.dumps(payload))[0] == {}

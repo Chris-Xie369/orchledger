@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ${{ matrix.os }}
@@ -27,10 +30,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -61,3 +64,25 @@ jobs:
         run: |
           npm install --global @openai/codex@0.177.4
           python scripts/smoke_codex.py
+
+      - name: Install and exercise the native marketplace plugin on a temporary Codex home
+        if: matrix.python-version == '3.12'
+        timeout-minutes: 6
+        run: |
+          npm install --global @openai/codex@0.180.0
+          python scripts/smoke_codex.py --marketplace
+
+      - name: Check Claude Code, MCPB and the publication archives
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        timeout-minutes: 6
+        run: |
+          npm install --global @anthropic-ai/claude-code@2.1.358 @anthropic-ai/mcpb@2.1.2
+          claude plugin validate .
+          python tests/smoke_claude.py
+          mcpb validate adapters/claude-desktop/manifest.json
+          git fetch --depth=1 origin b647aa731e57607d82827f5e600dab15bc63babf
+          python tests/smoke_upgrade.py
+          python scripts/build_release.py "$RUNNER_TEMP/products"
+          python tests/smoke_packages.py "$RUNNER_TEMP/products"
+          python -m pip install mcp==2.3.0
+          python tests/smoke_mcp_sdk.py "$RUNNER_TEMP/products/"*.mcpb
