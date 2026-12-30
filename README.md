@@ -14,7 +14,7 @@ English · [简体中文](README.zh-CN.md)
 
 ## Install
 
-**Claude Code**　Where available, open **Plugins → Add → Add marketplace**, paste the URL below and install `orchledger`. You can also enter `/plugin install orchledger --marketplace Chris-Xie369/orchledger` in Claude Code.
+**Claude desktop**　Open **Code → Plugins → Add → Add marketplace**. Paste the URL below and click **Sync**. Find `orchledger` and click **Add**.
 
 ```text
 https://github.com/Chris-Xie369/orchledger.git
@@ -22,11 +22,11 @@ https://github.com/Chris-Xie369/orchledger.git
 
 **ChatGPT / Codex**　If **OrchLedger** appears in your plugin sources, select it and install. If your ChatGPT web account offers **Plugins → Add ZIP file**, import the [skills plugin ZIP](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-plugin.zip). Imported copies do not receive automatic updates.
 
-The five skills need no extra runtime. Public directory listings are pending. [Add a marketplace, use other clients or uninstall](docs/guide.md) · [Read before upgrading](docs/migration-0.7.0.md)
+The five skills need no extra runtime. [Public listing status](https://github.com/Chris-Xie369/orchledger/issues/11) · [Add a marketplace, use other clients or uninstall](docs/guide.md) · [Read before upgrading](docs/migration-0.7.0.md)
 
 ## Use
 
-Start a new project session and try one of these requests.
+Start a new project session and try one of these requests. In Claude Code, type `/orchledger:` to choose a skill.
 
 - **Start**　“Use OrchLedger to plan login. List the files and tests before editing.”
 - **Resume**　“Read the handoff. Where did we stop and what still needs testing?”

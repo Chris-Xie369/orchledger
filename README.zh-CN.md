@@ -14,19 +14,19 @@
 
 ## 安装
 
-**Claude Code**　有图形入口时，打开 **Plugins → Add → Add marketplace**，粘贴下面的地址，选择 `orchledger` 安装。也可以在 Claude Code 对话框输入 `/plugin install orchledger --marketplace Chris-Xie369/orchledger`。
+**Claude 桌面版**　切到 **Code → Plugins → Add → Add marketplace**，粘贴下面的地址，点 **Sync**。找到 `orchledger`，点 **Add**。
 
 ```text
 https://github.com/Chris-Xie369/orchledger.git
 ```
 
-**ChatGPT / Codex**　在插件目录的来源中看到 **OrchLedger** 时，选中它并安装。若网页版提供 **Plugins → Add ZIP file**，可导入[技能插件 ZIP](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-plugin.zip)。导入的副本不会自动更新。
+**ChatGPT / Codex**　已加载项目市场时，在插件目录选择 **OrchLedger** 来源，点安装。若网页版提供 **Plugins → Add ZIP file**，可导入[技能插件 ZIP](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-plugin.zip)。导入的副本不会自动更新。
 
-五个技能无需额外运行环境。公共目录尚未上架。[首次添加市场、其他客户端和卸载](docs/guide.zh-CN.md) · [旧版用户升级前请读](docs/migration-0.7.0.md)
+五个技能无需额外运行环境。[公共目录进度](https://github.com/Chris-Xie369/orchledger/issues/11) · [首次添加市场、其他客户端和卸载](docs/guide.zh-CN.md) · [旧版用户升级前请读](docs/migration-0.7.0.md)
 
 ## 使用
 
-新开一个项目会话，试试这三句话。
+新开项目会话，试试下面三句话。在 Claude Code 里也可输入 `/orchledger:` 选择技能。
 
 - **开始**　“用 OrchLedger 规划登录功能，列出要改的文件和测试，先别改代码。”
 - **接手**　“读取交接单，告诉我做到哪了，还有哪些没测。”

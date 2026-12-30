@@ -12,6 +12,8 @@ Where [ChatGPT web](https://help.openai.com/en/articles/20001256-plugins-in-chat
 
 ### Claude Code
 
+See the [desktop steps](../README.md#install) or enter `/plugin install orchledger --marketplace Chris-Xie369/orchledger` in Claude Code. To pin a release, use the terminal commands below.
+
 ```sh
 claude plugin marketplace add Chris-Xie369/orchledger#v0.7.0
 claude plugin install orchledger@orchledger-marketplace
@@ -39,10 +41,12 @@ Remove　`codex plugin remove orchledger@orchledger-marketplace` → `codex plug
 | Pi | `pi install git:github.com/Chris-Xie369/orchledger@v0.7.0` | `pi remove git:github.com/Chris-Xie369/orchledger@v0.7.0` |
 | Grok Build | `grok plugin install Chris-Xie369/orchledger@v0.7.0 --trust` | `grok plugin uninstall orchledger` |
 | Kimi Code | `/plugins install ./` | `/plugins remove orchledger` |
+| Muse Code | `muse plugins install ./plugins/orchledger` | `muse plugins remove orchledger` |
+| Factory Droid | `droid plugin marketplace add https://github.com/Chris-Xie369/orchledger` → `droid plugin install orchledger@orchledger` | `droid plugin uninstall orchledger@orchledger` → `droid plugin marketplace remove orchledger` |
 | Qwen Code | `qwen extensions install ./plugins/orchledger` | `qwen extensions uninstall orchledger` |
 | Antigravity | `agy plugin install ./orchledger` | `agy plugin uninstall orchledger` |
 
-For Antigravity extract [antigravity.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-antigravity.zip) into `orchledger`. Only use Grok’s `--trust` after reviewing the source. Run the Kimi and Qwen commands from the extracted [source.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-source.zip). OpenCode V1 can load the extracted `index.js` in its plugin list. Unpinned Git sources follow the default branch. Remove the old plugin and market before changing tags. Restart after updating.
+For Antigravity extract [antigravity.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-antigravity.zip) into `orchledger`. Only use Grok’s `--trust` after reviewing the source. Run the Kimi, Muse and Qwen commands from the extracted [source.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-source.zip). OpenCode V1 can load the extracted `index.js` in its plugin list. Unpinned Git sources follow the default branch. Remove the old plugin and market before changing tags. Restart after updating.
 
 ## Local integration
 

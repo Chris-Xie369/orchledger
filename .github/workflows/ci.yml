@@ -23,7 +23,8 @@ jobs:
             python-version: "3.12"
           - os: ubuntu-latest
             python-version: "3.13"
-          - os: macos-latest
+          # Complement the Apple Silicon desktop trials with an x86_64 hosted run.
+          - os: macos-26-intel
             python-version: "3.12"
           - os: windows-latest
             python-version: "3.12"

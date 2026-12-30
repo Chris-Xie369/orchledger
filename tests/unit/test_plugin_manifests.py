@@ -29,6 +29,9 @@ def test_marketplace_and_manifests_share_identity():
             assert market["name"] == "orchledger-marketplace"
             entry, = market["plugins"]
             assert entry["name"] == portable["name"]
+            if path.startswith(".claude-plugin"):
+                # The desktop catalog displays this before the plugin is added.
+                assert entry["description"] == read(base / ".claude-plugin/plugin.json")["description"]
             assert entry["source"] in (rel, {"source": "local", "path": rel})
     assert set(portable["extensions"]["com.openai"]) == {"interface"}
     assert not set(claude).intersection({"agents", "hooks", "mcpServers"})

@@ -10,7 +10,8 @@
     {
       "name": "orchledger",
       "source": "./",
-      "version": "0.7.0"
+      "version": "0.7.0",
+      "description": "Local controller, workflow skills, hooks and MCP tools."
     }
   ]
 }

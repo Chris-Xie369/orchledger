@@ -37,5 +37,12 @@ def test_current_installation_guides():
         for retired in ("Windows-x64.exe", "macOS-arm64.zip", ".mcpb", "Linux-x64.zip", "PyInstaller"):
             assert retired not in guide + overview
         assert len(overview.splitlines()) <= 55
-        commands.append(blocks)
+        # Most native client commands appear inline in the installation table.
+        inline = [
+            command for row in guide.splitlines() if row.startswith("|")
+            for command in re.findall(r"`([^`\n]+)`", row)
+        ]
+        assert all(any(cmd.startswith(app + " ") for cmd in inline)
+                   for app in ("hermes", "opencode", "muse", "droid", "gemini", "copilot", "qwen", "pi", "grok", "agy"))
+        commands.append((blocks, inline))
     assert commands[0] == commands[1]

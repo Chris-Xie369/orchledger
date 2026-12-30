@@ -10,7 +10,8 @@
     {
       "name": "orchledger",
       "source": "./plugins/orchledger",
-      "version": "0.7.0"
+      "version": "0.7.0",
+      "description": "Plan coding tasks, resume from a handoff and check delivery against test results."
     }
   ]
 }

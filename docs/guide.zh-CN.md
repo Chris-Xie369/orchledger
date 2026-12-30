@@ -12,6 +12,8 @@
 
 ### Claude Code
 
+桌面端见[首页](../README.zh-CN.md#安装)。也可以在 Claude Code 对话框输入 `/plugin install orchledger --marketplace Chris-Xie369/orchledger`。固定版本时在终端执行下列命令。
+
 ```sh
 claude plugin marketplace add Chris-Xie369/orchledger#v0.7.0
 claude plugin install orchledger@orchledger-marketplace
@@ -39,10 +41,12 @@ codex plugin add orchledger@orchledger-marketplace
 | Pi | `pi install git:github.com/Chris-Xie369/orchledger@v0.7.0` | `pi remove git:github.com/Chris-Xie369/orchledger@v0.7.0` |
 | Grok Build | `grok plugin install Chris-Xie369/orchledger@v0.7.0 --trust` | `grok plugin uninstall orchledger` |
 | Kimi Code | `/plugins install ./` | `/plugins remove orchledger` |
+| Muse Code | `muse plugins install ./plugins/orchledger` | `muse plugins remove orchledger` |
+| Factory Droid | `droid plugin marketplace add https://github.com/Chris-Xie369/orchledger` → `droid plugin install orchledger@orchledger` | `droid plugin uninstall orchledger@orchledger` → `droid plugin marketplace remove orchledger` |
 | Qwen Code | `qwen extensions install ./plugins/orchledger` | `qwen extensions uninstall orchledger` |
 | Antigravity | `agy plugin install ./orchledger` | `agy plugin uninstall orchledger` |
 
-Antigravity 先将 [antigravity.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-antigravity.zip) 解压到 `orchledger`。先审阅源码，确认可信后再用 Grok 的 `--trust`。Kimi 和 Qwen 命令在解压后的 [source.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-source.zip) 根目录运行。OpenCode V1 可在插件列表加载解压后的 `index.js`。未固定版本的仓库安装跟随默认分支。更换标签前先移除旧插件和市场，更新后重启客户端。
+Antigravity 先将 [antigravity.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-antigravity.zip) 解压到 `orchledger`。先审阅源码，确认可信后再用 Grok 的 `--trust`。Kimi、Muse 和 Qwen 命令在解压后的 [source.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-source.zip) 根目录运行。OpenCode V1 可在插件列表加载解压后的 `index.js`。未固定版本的仓库安装跟随默认分支。更换标签前先移除旧插件和市场，更新后重启客户端。
 
 ## 本地增强版
 

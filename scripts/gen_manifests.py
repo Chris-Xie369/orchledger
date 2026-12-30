@@ -28,7 +28,7 @@ PROMPTS = [
 ]
 
 
-def markets(source):
+def markets(source, description):
     key = {"name": "orchledger"}
     market = {"name": "orchledger-marketplace"}
     return {
@@ -41,7 +41,7 @@ def markets(source):
         ".claude-plugin/marketplace.json": {
             **market, "owner": {"name": "Chris-Xie369"},
             "metadata": {"description": "Project marketplace for OrchLedger."},
-            "plugins": [{**key, "source": source, "version": __version__}],
+            "plugins": [{**key, "source": source, "version": __version__, "description": description}],
         },
     }
 
@@ -130,8 +130,9 @@ def rendered_files() -> Dict[Path, str]:
         if count != 1:
             raise ValueError("Missing version declaration in " + rel)
         outputs[path] = payload
-    for base, source in ((ROOT, "./" + PLUGIN), (ROOT / LOCAL, "./")):
-        outputs.update({base / path: dump_json(data) for path, data in markets(source).items()})
+    for base, source, metadata in ((ROOT, "./" + PLUGIN, identity), (ROOT / LOCAL, "./", local)):
+        catalog = markets(source, metadata["description"])
+        outputs.update({base / path: dump_json(data) for path, data in catalog.items()})
 
     # Git marketplaces install this directory verbatim. Keep the controller,
     # development files and user state out of the installed copy.
