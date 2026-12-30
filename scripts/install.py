@@ -130,7 +130,7 @@ def install_bundle(
         return json.loads((REPO_ROOT / relative).read_text(encoding="utf-8"))
 
     if host in ("antigravity", "all"):
-        manifest = read_config("plugin.json")
+        manifest = read_config("adapters/antigravity/plugin.json")
         if host == "antigravity" and not skills:
             manifest["description"] = "Cross-host agent delivery ledger, verification and lifecycle hooks."
             manifest.pop("suggestedPrompts", None)
@@ -144,8 +144,10 @@ def install_bundle(
         cc_root = REPO_ROOT / "adapters" / "claude-code"
         _copy_tree(cc_root / "agents", dest / "agents", dry_run, copied)
         _copy_tree(cc_root / "README.md", dest / "README.md", dry_run, copied)
-        manifest = read_config("adapters/claude-code/.claude-plugin/plugin.json")
-        manifest["skills"] = "./skills"
+        manifest = read_config(".claude-plugin/plugin.json")
+        manifest.pop("hooks")  # Claude discovers hooks/hooks.json inside standalone bundles.
+        manifest["agents"] = [f"./agents/{Path(agent).name}" for agent in manifest["agents"]]
+        manifest["mcpServers"]["orchledger"]["command"] = python
         write_config(".claude-plugin/plugin.json", manifest)
         write_config("hooks/hooks.json", hooks_for("claude-code", '"${CLAUDE_PLUGIN_ROOT}/core/guard.py"', python))
     elif host in ("codex", "opencode", "hermes"):

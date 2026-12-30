@@ -122,9 +122,15 @@ def parse_frontmatter(md_path: Path) -> Tuple[Dict[str, Any], List[str]]:
 
 
 def check_manifests(errors: List[str], notes: List[str]) -> None:
-    root_manifest_path = REPO_ROOT / "plugin.json"
+    root_manifest_path = REPO_ROOT / "adapters/antigravity/plugin.json"
+    for path in ("plugin.json", "mcp.json", ".agents/plugins/marketplace.json",
+                 ".claude-plugin/marketplace.json", "adapters/claude-desktop/manifest.json"):
+        try:
+            json.loads((REPO_ROOT / path).read_text(encoding="utf-8"))
+        except (ValueError, OSError) as exc:
+            errors.append(f"Invalid or missing {path}: {exc}")
     if not root_manifest_path.exists():
-        errors.append("Missing root plugin.json.")
+        errors.append("Missing native Antigravity plugin.json.")
         return
 
     if (REPO_ROOT / ".antigravity-plugin" / "plugin.json").exists():
@@ -164,9 +170,9 @@ def check_manifests(errors: List[str], notes: List[str]) -> None:
     if not logo_rel or not (REPO_ROOT / str(logo_rel)).is_file():
         errors.append("plugin.json logo path missing or does not exist: {0}".format(logo_rel))
 
-    cc_manifest_path = REPO_ROOT / "adapters" / "claude-code" / ".claude-plugin" / "plugin.json"
+    cc_manifest_path = REPO_ROOT / ".claude-plugin" / "plugin.json"
     if not cc_manifest_path.exists():
-        errors.append("Missing adapters/claude-code/.claude-plugin/plugin.json.")
+        errors.append("Missing .claude-plugin/plugin.json.")
     else:
         try:
             cc_manifest = json.loads(cc_manifest_path.read_text(encoding="utf-8"))
@@ -368,9 +374,9 @@ def check_all_adapters(errors: List[str], notes: List[str]) -> None:
 
 
 def check_antigravity_hooks_live(errors: List[str], notes: List[str]) -> None:
-    hooks_path = REPO_ROOT / "hooks.json"
+    hooks_path = REPO_ROOT / "adapters/antigravity/hooks.json"
     if not hooks_path.is_file():
-        errors.append("Missing root hooks.json.")
+        errors.append("Missing native Antigravity hooks.json.")
         return
     try:
         hooks_cfg = json.loads(hooks_path.read_text(encoding="utf-8"))

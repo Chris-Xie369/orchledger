@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 core/guard.py --host codex --event PreToolUse --fail-closed-exit",
+            "command": "python3 \"${PLUGIN_ROOT}/core/guard.py\" --host codex --event PreToolUse --fail-closed-exit",
             "timeout": 15
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 core/guard.py --host codex --event PostToolUse --fail-closed-exit",
+            "command": "python3 \"${PLUGIN_ROOT}/core/guard.py\" --host codex --event PostToolUse --fail-closed-exit",
             "timeout": 15
           }
         ]
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 core/guard.py --host codex --event UserPromptSubmit",
+            "command": "python3 \"${PLUGIN_ROOT}/core/guard.py\" --host codex --event UserPromptSubmit",
             "timeout": 15
           }
         ]
@@ -40,7 +40,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 core/guard.py --host codex --event Stop",
+            "command": "python3 \"${PLUGIN_ROOT}/core/guard.py\" --host codex --event Stop",
             "timeout": 15
           }
         ]

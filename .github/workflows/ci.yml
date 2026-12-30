@@ -61,3 +61,19 @@ jobs:
         run: |
           npm install --global @openai/codex@0.177.4
           python scripts/smoke_codex.py
+
+      - name: Install and exercise the native marketplace plugin on a temporary Codex home
+        if: matrix.python-version == '3.12'
+        timeout-minutes: 6
+        run: |
+          npm install --global @openai/codex@0.180.0
+          python scripts/smoke_codex.py --marketplace
+
+      - name: Check Claude Code, MCPB and the publication archives
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        timeout-minutes: 6
+        run: |
+          npm install --global @anthropic-ai/claude-code@2.1.358 @anthropic-ai/mcpb@2.1.2
+          claude plugin validate .
+          python tests/smoke_claude.py
+          mcpb validate adapters/claude-desktop/manifest.json

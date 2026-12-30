@@ -1,6 +1,7 @@
 """Exercise an isolated Codex CLI over loopback with scripted Responses events."""
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
@@ -9,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -72,7 +74,7 @@ class ScriptedModel(BaseHTTPRequestHandler):
         pass
 
 
-def probe(temp: Path, server: ThreadingHTTPServer) -> None:
+def probe(temp: Path, server: ThreadingHTTPServer, marketplace: bool = False) -> None:
     home, project = temp / "home", temp / "project"
     home.mkdir()
     project.mkdir()
@@ -98,9 +100,39 @@ def probe(temp: Path, server: ThreadingHTTPServer) -> None:
         return subprocess.run(cmd, cwd=project, env=env, stdin=subprocess.DEVNULL, check=True, timeout=60, capture_output=True, text=True)
 
     run("git", "init")
-    run(sys.executable, ROOT / "scripts/install.py", "install", "--host", "codex", "--dest", dest)
+    plugin_id = "orchledger@orchledger-marketplace"
+    if marketplace:
+        dest.mkdir()
+        source = temp / "local marketplace"
+        for item in (".agents/plugins", "adapters/codex", "skills", "core", "schemas"):
+            shutil.copytree(ROOT / item, source / item, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        for item in ("plugin.json", "mcp.json"):
+            shutil.copyfile(ROOT / item, source / item)
+        run("codex", "plugin", "marketplace", "add", source)
+        added = json.loads(run("codex", "plugin", "add", plugin_id, "--json").stdout)
+        bundle = Path(added["installedPath"]).resolve()
+        assert dest in bundle.parents and added["pluginId"] == plugin_id
+        hook_file = bundle / "adapters/codex/hooks.json"
+        # Approve only this reviewed snapshot, in the disposable test home.
+        def contents(directory):
+            return {p.relative_to(directory): p.read_bytes() for p in directory.rglob("*")
+                    if p.is_file() and "__pycache__" not in p.parts}
+        assert contents(bundle) == contents(source)
+        with patch.dict(os.environ, env, clear=True), connect(project, 40) as client:
+            skills = client.call("skills/list", cwds=[str(project)])["data"][0]["skills"]
+            assert {s["name"] for s in skills if s["enabled"] and bundle in Path(s["path"]).parents} == {
+                "orchledger:" + p.name for p in (source / "skills").iterdir() if p.is_dir()}
+            servers = client.call("mcpServerStatus/list")["data"]
+            tools, = [s["tools"] for s in servers if s["name"] == "orchledger"]
+            assert set(tools) == {"orch_version", "orch_usage", "orch_status", "orch_audit_tests",
+                                  "orch_route", "orch_worktree_analyze", "orch_board_read", "orch_board_post"}
+        print("PASS: installed marketplace plugin, five skills and eight MCP tools.")
+    else:
+        run(sys.executable, ROOT / "scripts/install.py", "install", "--host", "codex", "--dest", dest)
+        bundle, hook_file = dest, dest / "hooks.json"
+
     def ctl(*cmd):
-        return json.loads(run(sys.executable, dest / "core/orchctl.py", *cmd).stdout)
+        return json.loads(run(sys.executable, bundle / "core/orchctl.py", *cmd).stdout)
 
     (project / "check.py").write_text(
         "from pathlib import Path\n"
@@ -114,10 +146,14 @@ def probe(temp: Path, server: ThreadingHTTPServer) -> None:
     # Plugin discovery can launch a Git clone in the background, leaving a
     # process in the staging directory and read-only packs in the private home.
     config_file = dest / "config.toml"
-    settings = config_file.read_text(encoding="utf-8")
-    assert settings.count("[features]\n") == 1
-    config_file.write_text(settings.replace("[features]\n", "[features]\nplugins = false\n"),
-                           encoding="utf-8")
+    if marketplace:
+        with config_file.open("a", encoding="utf-8") as config:
+            config.write("\n[features]\nhooks = true\n")
+    else:
+        settings = config_file.read_text(encoding="utf-8")
+        assert settings.count("[features]\n") == 1
+        config_file.write_text(settings.replace("[features]\n", "[features]\nplugins = false\n"),
+                               encoding="utf-8")
     with config_file.open("a", encoding="utf-8") as config:
         config.write(f'''
 [model_providers.fixture]
@@ -140,7 +176,7 @@ stream_max_retries = 0
                 row, = client.call("hooks/list", cwds=[str(project)])["data"]
         assert not row["errors"]
         return [h for h in row["hooks"] if h.get("sourcePath")
-                and Path(h["sourcePath"]).resolve() == dest / "hooks.json"]
+                and Path(h["sourcePath"]).resolve() == hook_file]
 
     expected = {"preToolUse", "postToolUse", "userPromptSubmit", "stop"}
     installed = hooks()
@@ -149,15 +185,21 @@ stream_max_retries = 0
     with config_file.open("a", encoding="utf-8") as config:
         for h in installed:
             event = h["eventName"][0].upper() + h["eventName"][1:]
-            guard = str(dest / "core" / "guard.py")
+            guard = str(bundle / "core" / "guard.py")
             path = subprocess.list2cmdline([guard]) if os.name == "nt" else shlex.quote(guard)
             python = "python" if os.name == "nt" else "python3"
+            if marketplace:
+                path, python = f'"{guard}"', "python3"
+                assert h["pluginId"] == plugin_id
             command = f"{python} {path} --host codex --event {event}"
             if event in ("PreToolUse", "PostToolUse"):
                 command += " --fail-closed-exit"
-            if h["handlerType"] != "command" or h["command"] != command or h["source"] != "user":
+            if h["handlerType"] != "command" or h["command"] != command or h["source"] != ("plugin" if marketplace else "user"):
                 raise RuntimeError("Unexpected hook in temporary home.")
-            config.write(f'\n[hooks.state.{json.dumps(h["key"])}]\ntrusted_hash = {json.dumps(h["currentHash"])}\n')
+            declaration, _, content = h["currentHash"].partition("/")
+            config.write(f'\n[hooks.state.{json.dumps(h["key"])}]\ntrusted_hash = {json.dumps(declaration)}\n')
+            if content:
+                config.write(f'trusted_content_hash = {json.dumps(content)}\n')
     checked = hooks()
     assert len(checked) == 4 and all(h["trustStatus"] == "trusted" and h["enabled"] for h in checked)
 
@@ -342,17 +384,32 @@ stream_max_retries = 0
             assert {row["id"] for row in active} == {planner, executor}
             assert all(Path(row["cwd"]) == project for row in active)
     print("PASS: four role threads archived, retry idempotent, two unrelated threads preserved.")
-    assert not list((dest / ".tmp").glob("plugins-clone-*"))
+    if marketplace:
+        run("codex", "plugin", "remove", plugin_id)
+        run("codex", "plugin", "marketplace", "remove", "orchledger-marketplace")
+        assert not hooks()
+        print("PASS: plugin removal cleared its hook registrations.")
+        # The client may still be closing an offline catalog refresh. Git is
+        # local-only in this fixture. Never accept a downloaded checkout.
+        for _ in range(20):
+            if not list((dest / ".tmp").glob("plugins-clone-*")):
+                break
+            time.sleep(0.05)
+        assert not any(p.is_file() for p in (dest / ".tmp").glob("plugins-clone-*/**/*"))
+    else:
+        assert not list((dest / ".tmp").glob("plugins-clone-*"))
     assert not list((project / ".orch" / "runs" / state["run_id"] / "roles").glob("write-*"))
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--marketplace", action="store_true", help="Check the native local plugin instead of manual hooks")
     parent = os.environ.get("RUNNER_TEMP") if os.name == "nt" else None
     with loopback_scratch(parent) as folder, ThreadingHTTPServer(("127.0.0.1", 0), ScriptedModel) as http:
         http.calls = []
         threading.Thread(target=http.serve_forever, daemon=True).start()
         try:
-            probe(folder, http)
+            probe(folder, http, parser.parse_args().marketplace)
         except subprocess.CalledProcessError as error:
             print(error.stdout[-1000:], error.stderr[-1000:], file=sys.stderr)
             raise
