@@ -60,9 +60,9 @@ def client_archives(source, products, name):
     pack(source, products / (name + "-plugin.zip"), {**common, **plugin}, intro=(
         "# OrchLedger\n\nExtract to a permanent folder, including dot directories. "
         "Use Python 3.9+ as python3. From that folder, choose one local host.\n\n"
-        "    claude plugin marketplace add .\n"
+        "    claude plugin marketplace add ./\n"
         "    claude plugin install orchledger@orchledger-marketplace\n\n"
-        "    codex plugin marketplace add .\n"
+        "    codex plugin marketplace add ./\n"
         "    codex plugin add orchledger@orchledger-marketplace\n\n"
         "Review the installed commands in /hooks before trusting them. Check /mcp in a new session.\n"))
     pack(source, products / (name + "-claude-desktop.mcpb"),
@@ -152,7 +152,8 @@ def build(output, evidence=None):
             archive.extractall(stage)
         source = stage / prefix
         for script, args in (("gen_manifests.py", ["--check"]), ("validate_all.py", [])):
-            subprocess.run([sys.executable, "-B", "scripts/" + script, *args], cwd=source, check=True)
+            subprocess.run([sys.executable, "-B", "scripts/" + script, *args], cwd=source, check=True,
+                           env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
         for kind in ("ledger", "full"):
             bundle(source, stage, kind, products / (name + "-antigravity-" + kind + ".zip"))
         client_archives(source, products, name)

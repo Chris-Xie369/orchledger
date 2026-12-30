@@ -77,3 +77,7 @@ jobs:
           claude plugin validate .
           python tests/smoke_claude.py
           mcpb validate adapters/claude-desktop/manifest.json
+          git fetch --depth=1 origin b647aa731e57607d82827f5e600dab15bc63babf
+          python tests/smoke_upgrade.py
+          python scripts/build_release.py "$RUNNER_TEMP/products"
+          python tests/smoke_packages.py "$RUNNER_TEMP/products"

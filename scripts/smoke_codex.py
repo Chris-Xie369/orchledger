@@ -82,7 +82,8 @@ def probe(temp: Path, server: ThreadingHTTPServer, marketplace: bool = False) ->
     env = {k: os.environ[k] for k in ("PATH", "SystemRoot", "TEMP", "TMP", "PATHEXT", "COMSPEC")
            if k in os.environ}
     env.update(HOME=str(home), USERPROFILE=str(home), CODEX_HOME=str(dest), GIT_CONFIG_NOSYSTEM="1",
-               GIT_ALLOW_PROTOCOL="file", NO_PROXY="127.0.0.1", TERM="dumb")
+               GIT_ALLOW_PROTOCOL="file", NO_PROXY="127.0.0.1", TERM="dumb",
+               HTTP_PROXY="http://127.0.0.1:1", HTTPS_PROXY="http://127.0.0.1:1")
     if os.name == "nt":
         # The staged executor excludes TEMP and TMP from its writable roots.
         # Give the private profile its own scratch space, separate from the project.
@@ -106,6 +107,8 @@ def probe(temp: Path, server: ThreadingHTTPServer, marketplace: bool = False) ->
     plugin_id = "orchledger@orchledger-marketplace"
     if marketplace:
         dest.mkdir()
+        # Keep the local marketplace enabled without the remote plugin catalog.
+        (dest / "config.toml").write_text("[features]\nhooks = true\nremote_plugin = false\n", encoding="utf-8")
         source = temp / "local marketplace"
         for item in (".agents/plugins", "adapters/codex", "skills", "core", "schemas"):
             shutil.copytree(ROOT / item, source / item, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
@@ -149,10 +152,7 @@ def probe(temp: Path, server: ThreadingHTTPServer, marketplace: bool = False) ->
     # Plugin discovery can launch a Git clone in the background, leaving a
     # process in the staging directory and read-only packs in the private home.
     config_file = dest / "config.toml"
-    if marketplace:
-        with config_file.open("a", encoding="utf-8") as config:
-            config.write("\n[features]\nhooks = true\n")
-    else:
+    if not marketplace:
         settings = config_file.read_text(encoding="utf-8")
         assert settings.count("[features]\n") == 1
         config_file.write_text(settings.replace("[features]\n", "[features]\nplugins = false\n"),
