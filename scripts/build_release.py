@@ -80,9 +80,9 @@ def verify_archive(path, source, prefix):
         if archive.testzip() or not names or len(set(n.casefold() for n in names)) != len(names):
             raise ValueError(f"Corrupt or ambiguous archive: {path.name}")
         for info in archive.infolist():
-            key = info.filename.rstrip("/")
+            key = info.orig_filename.rstrip("/")
             parts = key.split("/")
-            if (set(parts) & {"", ".", "..", ".git", ".venv", ".orch", "__pycache__", ".DS_Store",
+            if (info.orig_filename != info.filename or set(parts) & {"", ".", "..", ".git", ".venv", ".orch", "__pycache__", ".DS_Store",
                               ".orchledger-backups", ".orchledger.json", ".orch-suite.json"}
                     or ":" in key or "\\" in key or key.endswith((".pyc", ".pyo"))
                     or (info.external_attr >> 16) & 0o170000 == 0o120000):

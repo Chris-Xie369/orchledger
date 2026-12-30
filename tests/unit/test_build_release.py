@@ -65,6 +65,9 @@ def test_archive_preserves_source_and_rejects_unsafe_or_changed_entries(tmp_path
         path = tmp_path / f"{i}.mcpb"
         path.write_bytes(other.read_bytes())
         with zipfile.ZipFile(path, "a") as z:
-            z.writestr(name, "bad")
+            # Windows zipfile normalizes backslashes while writing. Inject
+            # the raw name into both directory records after the ZIP is closed.
+            z.writestr("X" * len(name), "bad")
+        path.write_bytes(path.read_bytes().replace(b"X" * len(name), name.encode("ascii")))
         with pytest.raises(ValueError):
             verify_archive(path, source, "unused")

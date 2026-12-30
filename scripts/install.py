@@ -303,6 +303,8 @@ def manage_bundle(host: str, skills: List[str], dest: Path, dry_run: bool, *,
 
 def _probe_hook(host: str, event: str, cwd: Path) -> Dict[str, Any]:
     raw_event = "PreInvocation" if (host == "antigravity" and event == "UserPromptSubmit") else event
+    if host == "hermes":
+        raw_event = {"PreToolUse": "pre_tool_call", "PostToolUse": "post_tool_call"}[event]
     if host == "antigravity":
         payload: Dict[str, Any] = {"cwd": str(cwd), "hookEventName": raw_event}
         if raw_event in ("PreToolUse", "PostToolUse"):
@@ -313,7 +315,7 @@ def _probe_hook(host: str, event: str, cwd: Path) -> Dict[str, Any]:
             payload["terminationReason"] = "NO_TOOL_CALL"
     else:
         payload = {"cwd": str(cwd), "hook_event_name": raw_event}
-        if raw_event in ("PreToolUse", "PostToolUse"):
+        if event in ("PreToolUse", "PostToolUse"):
             payload["tool_name"] = "read_file"
             payload["tool_input"] = {"Path": "plugin.json"}
         elif raw_event == "UserPromptSubmit":
@@ -347,12 +349,9 @@ def _probe_hook(host: str, event: str, cwd: Path) -> Dict[str, Any]:
         }
         if parsed != expected[raw_event]:
             return {"ok": False, "detail": "unexpected antigravity {0} output: {1}".format(raw_event, parsed)}
-    elif host in ("claude-code", "codex"):
+    elif host in ("claude-code", "codex", "hermes"):
         if parsed != {}:
             return {"ok": False, "detail": "expected neutral {{}} defer output for {0}, got: {1}".format(host, parsed)}
-    elif host == "hermes":
-        if parsed.get("action") != "defer" or parsed.get("fail_closed") is not True:
-            return {"ok": False, "detail": "unexpected hermes output: {0}".format(parsed)}
 
     return {"ok": True, "output": parsed}
 
@@ -415,7 +414,10 @@ def run_doctor() -> Dict[str, Any]:
         probe_failures: List[str] = []
         probe_count = 0
         for host in HOOK_PROBE_HOSTS:
-            for event in ("PreToolUse", "PostToolUse", "Stop", "UserPromptSubmit"):
+            events = ["PreToolUse", "PostToolUse"]
+            if host != "hermes":
+                events.extend(["Stop", "UserPromptSubmit"])
+            for event in events:
                 probe_count += 1
                 res = _probe_hook(host, event, tmp_path)
                 if not res["ok"]:
