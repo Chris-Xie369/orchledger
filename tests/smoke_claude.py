@@ -69,7 +69,10 @@ class Fixture(BaseHTTPRequestHandler):
 def probe(root, server):
     project, source = root / "project", root / "plugin source"
     project.mkdir()
-    for rel in [".claude-plugin", "adapters/claude-code", "core", "schemas", "skills"]:
+    native = os.getenv("ORCHLEDGER_TEST_PAYLOAD")
+    if native:
+        shutil.copytree(native, source)
+    for rel in ([] if native else [".claude-plugin", "adapters/claude-code", "core", "schemas", "skills"]):
         shutil.copytree(ROOT / rel, source / rel, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     env = dict(PATH=os.environ["PATH"], HOME=str(root), USERPROFILE=str(root), CLAUDE_CONFIG_DIR=str(root / ".claude"),
                GIT_CONFIG_NOSYSTEM="1", GIT_ALLOW_PROTOCOL="file", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1",
@@ -108,7 +111,9 @@ def probe(root, server):
     write()
     assert server.target.read_text() == "hello\n"
     server.target.unlink()
-    run(sys.executable, source / "core/orchctl.py", "init", "--mode", "orch-loop")
+    control = [source / ("orchctl.exe" if os.name == "nt" else "orchctl")] if native else [
+        sys.executable, source / "core/orchctl.py"]
+    run(*control, "init", "--mode", "orch-loop")
     response = write()
     assert "Blocked in read-only phase" in response and not server.target.exists(), response[:350]
     print("PASS: five skills, two agents, connected MCP, idle Write and planning refusal via plugin.")

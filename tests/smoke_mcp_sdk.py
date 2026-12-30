@@ -21,10 +21,22 @@ async def probe(root, legacy):
     project.mkdir()
     env = dict(HOME=str(root), USERPROFILE=str(root), PATH=os.environ["PATH"],
                ORCHLEDGER_CONFIG_HOME=str(root / "settings"), PYTHONDONTWRITEBYTECODE="1")
+    if os.name == "nt":
+        for key in ("SystemRoot", "WINDIR", "TEMP", "TMP"):
+            if key in os.environ:
+                env[key] = os.environ[key]
     (project / "test_math.py").write_text("assert 1 + 1 == 2\n", encoding="utf-8")
     (project / "probe.py").write_text("import test_math\n", encoding="utf-8")
     command = cfg.get("platform_overrides", {}).get(sys.platform, {}).get("command", cfg["command"])
-    run = json.loads(subprocess.check_output([command, bundle / "core/orchctl.py", "init", "--mode",
+    command = command.replace("${__dirname}", str(bundle))
+    if manifest["server"]["type"] == "binary":
+        assert Path(command).parent == bundle
+        Path(command).chmod(0o755)
+        control = [command]
+        env["PATH"] = str(root / "empty-path")
+    else:
+        control = [command, bundle / "core/orchctl.py"]
+    run = json.loads(subprocess.check_output([*control, "init", "--mode",
                      "orch-loop", "--lock-test", "test_math.py"], cwd=project, env=env))
     params = StdioServerParameters(command=command, cwd=root, env=env,
                                   args=[arg.replace("${__dirname}", str(bundle)) for arg in cfg["args"]])

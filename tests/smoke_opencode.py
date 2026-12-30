@@ -55,8 +55,12 @@ def probe(root, server, binary, sdk):
         return subprocess.run(cmd, cwd=project, env=env, capture_output=True, text=True,
                               stdin=subprocess.DEVNULL, check=True, timeout=45).stdout
 
+    native = os.environ.get("ORCHLEDGER_DESKTOP_ARCHIVE")
+
     def ctl(*cmd):
-        return json.loads(run(sys.executable, dest / "core/orchctl.py", *cmd))
+        control = [dest / ("orchctl.exe" if os.name == "nt" else "orchctl")] if native else [
+            sys.executable, dest / "core/orchctl.py"]
+        return json.loads(run(*control, *cmd))
 
     version = run(binary, "--version").strip()
     print(version)
@@ -82,9 +86,16 @@ def probe(root, server, binary, sdk):
     assert failing.returncode == 1 and "AssertionError" in failing.stderr
     run("git", "add", ".")
     run("git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.org", "commit", "-m", "initial")
-    run(sys.executable, Path(__file__).resolve().parents[1] / "scripts/install.py",
-        "install", "--host", "opencode", "--all", "--dest", dest)
-    config = dest / ("opencode-v2.json" if v2 else "opencode.json")
+    if native:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from desktop.manager import Manager
+        manager = Manager(root / "HOME", "opencode2" if v2 else "opencode1", native, sandbox=True)
+        manager.apply("install")
+        config, dest = manager.config, manager.dest
+    else:
+        run(sys.executable, Path(__file__).resolve().parents[1] / "scripts/install.py",
+            "install", "--host", "opencode", "--all", "--dest", dest)
+        config = dest / ("opencode-v2.json" if v2 else "opencode.json")
     cfg = json.loads(config.read_text(encoding="utf-8"))
     cfg.update(model="fixture/sample", small_model="fixture/sample", enabled_providers=["fixture"], autoupdate=False,
                provider={"fixture": {"name": "Fixture", "npm": "@ai-sdk/openai-compatible",
