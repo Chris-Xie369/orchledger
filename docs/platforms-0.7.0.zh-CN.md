@@ -2,7 +2,7 @@
 
 2026-12-30 · [改造方案与验收标准](plan-0.7.0.zh-CN.md)。以下是调研时的拟议渠道。实际提审状态以对应审核单为准。
 
-本文保留改造前的调研和建议。v0.7.0 实际支持范围请看[验收记录](release-0.7.0.zh-CN.md)和[安装手册](guide.zh-CN.md)。
+本文保留改造前的调研和建议。v0.7.0 实际支持范围请看[验收记录](release-0.7.0.zh-CN.md)、[安装手册](guide.zh-CN.md)和[审核进度](https://github.com/Chris-Xie369/orchledger/issues/11)。
 
 ## Superpowers 实际交付了什么
 
@@ -28,6 +28,7 @@
 
 - **用户**　Superpowers 在 Codex 的 Plugins 中可点 +。ChatGPT 与 Codex 共享[公共目录](https://developers.openai.com/plugins/build/plugins)，仓库及个人市场另算。[ChatGPT 网页导入 ZIP](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt)受工作区权限限制，副本不会跟随原作者更新。未上架时，已加载仓库的本地用户选市场来源，CLI 可用 `codex plugin marketplace add Chris-Xie369/orchledger` 再执行 `codex plugin add orchledger@orchledger-marketplace`。
 - **提交**　第一选择为长期独立的纯技能版。按[打包规范](https://developers.openai.com/plugins/build/plugins)保留一个有效的根清单和技能目录。去掉 MCP 与依赖本机的钩子声明，核对默认提示、图标、支持地址与许可。由已验证的个人或企业身份、组织所有者或获 Apps Management Write 权限的成员进入 [OpenAI 提交门户](https://platform.openai.com/plugins)，选 Skills only、上传 ZIP、处理自动检查、填写目录展示和审核材料、提交、获批后选择发布。[提交规则](https://developers.openai.com/plugins/deploy/submission)
+- **发布资格**　[ChatGPT 帮助中心](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt)说明纯技能公共提审目前只向部分发布者开放。个人 ZIP 导入、开发者身份验证和公共提交资格需要分开核对。
 - **先选清楚**　目前不能给已有纯技能条目追加 MCP。若要求公共条目从一开始就有本地 MCP，先联系 OpenAI 代表取得合作伙伴白名单，再在首包声明本地服务。若只是技能必须本地执行，按规范设 requires_local_executor，不会因此获得 MCP 资格。不把项目目录改成公网服务。[桌面专用提交](https://developers.openai.com/plugins/deploy/desktop-only)
 
 ### Claude Code、Claude 桌面与普通聊天

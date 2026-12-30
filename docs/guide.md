@@ -8,7 +8,15 @@ English | [简体中文](guide.zh-CN.md)
 
 ## Five standalone skills
 
-Where [ChatGPT web](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt) allows imports, select [plugin.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-plugin.zip) under Plugins → Add ZIP file. For clients that accept skill folders, extract [skills.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-skills.zip) and import the five folders. Git sources may require Git. Choose one source per client. The terminal commands below pin this release.
+### ChatGPT web
+
+Download [plugin.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-plugin.zip) without extracting it. Open [Plugins](https://chatgpt.com/plugins), choose **Add** and the ZIP upload option, select the file and add the plugin. Check for OrchLedger, version 0.7.0 and five skills. Choose **Connect → Try in chat** or mention `@OrchLedger` in a new conversation.
+
+If the upload option is missing, check [account and workspace limits](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt). Personal copies do not update automatically. Disconnect from the **More** menu before deleting your own copy. If chat cannot access your project, paste a handoff summary with sensitive details removed.
+
+### Skill folders
+
+For clients that accept skill folders, extract [skills.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-skills.zip) and import the five folders. Git sources may require Git. Choose one source per client.
 
 ### Claude Code
 
@@ -47,6 +55,8 @@ Remove　`codex plugin remove orchledger@orchledger-marketplace` → `codex plug
 | Antigravity | `agy plugin install ./orchledger` | `agy plugin uninstall orchledger` |
 
 For Antigravity extract [antigravity.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-antigravity.zip) into `orchledger`. Only use Grok’s `--trust` after reviewing the source. Run the Kimi, Muse and Qwen commands from the extracted [source.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-source.zip). OpenCode V1 can load the extracted `index.js` in its plugin list. Unpinned Git sources follow the default branch. Remove the old plugin and market before changing tags. Restart after updating.
+
+Qwen Code also supports project marketplaces. Add a source with `qwen extensions sources add Chris-Xie369/orchledger` and remove it with `qwen extensions sources remove orchledger-marketplace`. Adding a source makes the plugin discoverable. Install a single copy.
 
 ## Local integration
 

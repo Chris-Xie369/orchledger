@@ -4,6 +4,16 @@
 
 [各平台提审进度和发行验证](https://github.com/Chris-Xie369/orchledger/issues/11)
 
+## 正式版复核
+
+[发布 PR](https://github.com/Chris-Xie369/orchledger/pull/10) 与[合并后的主分支](https://github.com/Chris-Xie369/orchledger/actions/runs/52777922819)各 6 项通过。[标签 v0.7.0](https://github.com/Chris-Xie369/orchledger/tree/v0.7.0) 指向 `66e6043dc5e939ba4cab16074c6acd7278a9cef1`。7 个 ZIP 和校验清单都经公开链接回下载，逐字节比对一致。五技能插件 11,013 字节，与桌面实测候选版相同。附[校验清单](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/SHA256SUMS)。
+
+**ChatGPT 网页版**　实测个人账号从[插件页](https://chatgpt.com/plugins)上传未解压的发行 ZIP，详情显示 0.7.0 和全部五项。点击连接，刷新后仍能试用。在临时聊天中指定 OrchLedger 并提供虚构的 Meadow M-17 交接摘要。回答指出打印按钮未实现、键盘导航未测、缺代码和测试日志，不能通过验收。随后断开并删除测试副本，搜索结果恢复为空。未读取本机项目。此测试只验证网页版的插件引用和回答，未核对模型内部选中了哪条技能。
+
+**正式仓库安装**　Claude Code 与 Codex 从完整 URL 和手册简写各安装一次。Gemini CLI、Pi、Grok 和 OpenCode V2 从标签安装。Copilot 和 Factory Droid 使用作者市场。Hermes 从正式提交的子目录安装。Qwen Code 可添加、移除市场，能列出五项，完整仓库来源会跳过无路径条件的开发规则。所有上述客户端均完成卸载。OpenCode V2 核对五个技能正文一致，卸载后只保留三个宿主内置技能。
+
+**官方收录**　[Copilot #7649](https://github.com/github/awesome-copilot/issues/7649)、[Grok #3083](https://github.com/xai-org/plugin-marketplace/pull/3083)、[Hermes #179978](https://github.com/NousResearch/hermes-agent/pull/179978) 均已送审。Hermes 的全目录结构和固定提交检查通过。另跑上游 92 份测试文件，2,529 通过、207 跳过、1 项 macOS 模拟应用路径断言失败。同样问题在未加入条目的原始提交 `69f5f623` 可复现，已在申请里披露。仓库已添加 Gemini CLI 要求的索引主题。后续状态只在[进度页](https://github.com/Chris-Xie369/orchledger/issues/11)维护。
+
 ## 交付边界
 
 项目市场只安装 `plugins/orchledger` 的 15 个静态文件。基础版包含五个技能，不自动启动脚本、钩子、代理或服务。独立安装器及其构建和上传步骤已移除。历史标签和附件保留供旧用户迁移。[本地增强版](../adapters/local/README.md)单独提供控制器、钩子与 MCP。
