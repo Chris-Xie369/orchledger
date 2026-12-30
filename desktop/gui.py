@@ -18,7 +18,7 @@ from desktop.manager import HOSTS, Manager, Problem, CLIENTS
 
 ARCHIVE = Path(getattr(sys, "_MEIPASS", Path(__file__).parent)) / "payload.zip"
 INK, MUTED, BLUE, BG = "#122339", "#485f74", "#1657c4", "#f0f4f9"
-LABELS = ("ChatGPT · Codex", "Claude Code", "Antigravity", "OpenCode 2", "OpenCode 1", "Hermes Agent")
+LABELS = ("ChatGPT · Codex", "Claude Code", "Antigravity", "OpenCode 2", "OpenCode 1", "Hermes Agent", "Claude Chat")
 
 
 class Setup:
@@ -82,15 +82,18 @@ class Setup:
         def label(parent, text, size, color, weight="normal", **kw):
             return tk.Label(parent, text=text, bg=parent["bg"], fg=color, anchor="w", justify="left",
                             font=(self.font, size, weight), **kw)
-        label(body, t("选择编程客户端", "Choose a coding client"), 17, INK, "bold").pack(anchor="w")
+        label(body, t("选择客户端", "Choose a client"), 17, INK, "bold").pack(anchor="w")
         label(body, t("本地安装 · 已包含运行环境 · 不会自动授予权限",
                       "Local setup  ·  Runtime included  ·  You approve permissions"),
               11, MUTED).pack(anchor="w", pady=(2, 14))
         grid = tk.Frame(body, bg=BG)
         grid.pack(fill="x")
         self.cards = {}
-        for n, host in enumerate(HOSTS):
-            btn = ttk.Button(grid, text=LABELS[n], width=17, command=lambda h=host: self.choose(h))
+        available = [host for host in HOSTS if host != "hermes" or os.name != "nt"]
+        if "claude-chat" in available:
+            available.insert(2, available.pop())
+        for n, host in enumerate(available):
+            btn = ttk.Button(grid, text=LABELS[HOSTS.index(host)], width=17, command=lambda h=host: self.choose(h))
             btn.grid(column=n % 3, row=n // 3, sticky="ew", padx=(0 if n % 3 == 0 else 8, 0), pady=(0, 8))
             grid.columnconfigure(n % 3, weight=1, uniform="hosts")
             self.cards[host] = btn
@@ -131,7 +134,10 @@ class Setup:
             detail = t("安装本机编程插件，提供 5 个技能、8 个工具和 4 个操作检查。新开本地项目并审核钩子。",
                        "Install five skills, eight tools and four hooks. Start a local project and review hooks.")
             if host == "claude":
-                detail += t(" 普通聊天请下载独立的 .mcpb 扩展。", " For regular chat use the separate .mcpb extension.")
+                detail += t(" 普通聊天请选择 Claude Chat。", " For regular chat choose Claude Chat.")
+        elif host == "claude-chat":
+            detail = t("请先完全退出 Claude。备份设置并为普通聊天添加 8 个本地工具。已有扩展时请勿重复安装。",
+                       "Quit Claude first. Back up settings and add eight local tools for chat. Skip if the extension is installed.")
         elif host == "antigravity":
             detail = t("添加到用户插件目录。重启后在「已安装」查看技能和操作检查。",
                        "Add skills and hooks to the user plugin folder. Restart and review Installed.")

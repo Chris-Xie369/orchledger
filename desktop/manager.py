@@ -14,11 +14,11 @@ import zipfile
 
 from core import __version__
 from core.manifests import hooks_for, dump_json
-from desktop.profiles import BIN, Problem, command, configure, conflict, profile
+from desktop.profiles import BIN, Problem, command, configure, conflict, profile, without_chat
 
 MARKET = "orchledger-marketplace"
 ID = "orchledger@" + MARKET
-HOSTS = ("codex", "claude", "antigravity", "opencode2", "opencode1", "hermes")
+HOSTS = ("codex", "claude", "antigravity", "opencode2", "opencode1", "hermes") + (("claude-chat",) if sys.platform in ("win32", "darwin") else ())
 CLIENTS = HOSTS[:2]
 
 
@@ -142,6 +142,9 @@ class Manager:
             "hermes": [("HERMES_HOME", ".hermes")], "opencode1": [("XDG_CONFIG_HOME", ".config")],
             "opencode2": [("XDG_CONFIG_HOME", ".config")]}.get(host, [])):
             raise conflict()
+        if host == "claude-chat" and os.name == "nt" and not sandbox:
+            if Path(os.getenv("APPDATA", "")).resolve() != self.home / "AppData/Roaming":
+                raise conflict()
         if host.startswith("opencode") and not sandbox and os.getenv("OPENCODE_CONFIG"):
             raise conflict()
 
@@ -224,8 +227,13 @@ class Manager:
                 or not self.dest.is_dir() or rec.get("files") != digest(self.dest)):
             raise conflict()
         if self.config:
-            if (not self.config.is_file() or sha(self.config.read_bytes()) != rec["config"]
+            if (not self.config.is_file()
                     or (sha(self.backup.read_bytes()) if self.backup.exists() else None) != rec["original"]):
+                raise conflict()
+            current = self.config.read_bytes()
+            if self.host == "claude-chat":
+                without_chat(current, self.backup.read_bytes() if self.backup.exists() else None, self.dest)
+            elif sha(current) != rec["config"]:
                 raise conflict()
         return rec
 
@@ -287,7 +295,8 @@ class Manager:
         initial_record = self.record.read_bytes() if rec else None
         old = self.config.read_bytes() if self.config and self.config.exists() else None
         original = (self.backup.read_bytes() if self.backup.exists() else None) if rec else old
-        new = original
+        base = without_chat(old, original, self.dest) if rec and self.host == "claude-chat" else original
+        new = base
         record = {"owner": "orchledger.desktop", "version": __version__, "host": self.host}
         if not remove:
             unpack(self.archive, stage)
@@ -299,7 +308,7 @@ class Manager:
                 hooks = hooks_for("antigravity", "guard", command(self.dest / BIN))
                 (stage / "hooks.json").write_text(dump_json(hooks), encoding="utf-8")
             if self.config:
-                new = configure(original or b"", self.dest, self.host)
+                new = configure(base or b"", self.dest, self.host)
                 record.update(config=sha(new), original=sha(original) if original is not None else None)
             record["files"] = digest(stage)
         moved = staged = configured = attached = backed = detached = False

@@ -47,6 +47,14 @@ def probe(build, clients, agy):
             if manager.config:
                 assert str(manager.dest.name) in manager.config.read_text(encoding="utf-8")
                 assert manager.backup.read_bytes() == saved
+            if host == "claude-chat":
+                current = json.loads(manager.config.read_bytes())
+                entry = current["mcpServers"]["orchledger"]
+                assert entry == {"command": str(manager.dest / BIN), "args": ["mcp"]}
+                current["locale"] = "zh"
+                manager.config.write_text(json.dumps(current), encoding="utf-8")
+                assert manager.apply("install") == __version__
+                saved = (json.dumps(dict(json.loads(saved), locale="zh"), indent=2) + "\n").encode()
             assert manager.apply("remove") == __version__
             assert not manager.dest.exists() and not manager.record.exists()
             if host in CLIENTS:

@@ -34,6 +34,9 @@ def command(binary):
 
 
 def profile(home, host):
+    if host == "claude-chat":
+        relative = "AppData/Roaming" if os.name == "nt" else "Library/Application Support"
+        return home / relative / "Claude/claude_desktop_config.json"
     if host == "hermes":
         return home / ".hermes/config.yaml"
     if host.startswith("opencode"):
@@ -113,11 +116,38 @@ def hermes_profile(original, folder):
     return text.encode("utf-8")
 
 
+def chat_entry(folder):
+    return {"command": str(folder / BIN), "args": ["mcp"]}
+
+
+def without_chat(current, original, folder):
+    """Claude rewrites preferences on exit. Only our exact registration is owned."""
+    try:
+        doc = json.loads(current, object_pairs_hook=unique)
+        servers = doc["mcpServers"]
+        if servers.pop("orchledger") != chat_entry(folder):
+            raise conflict()
+        before = json.loads(original or b"{}", object_pairs_hook=unique)
+        if not servers and "mcpServers" not in before:
+            del doc["mcpServers"]
+        if json.dumps(doc, sort_keys=True) == json.dumps(before, sort_keys=True):
+            return original
+        return (json.dumps(doc, ensure_ascii=False, allow_nan=False, indent=2) + "\n").encode()
+    except Exception as error:
+        raise conflict() from error
+
+
 def configure(original, folder: Path, host):
     try:
         if host == "hermes":
             return hermes_profile(original, folder)
         doc = json.loads(original or b"{}", object_pairs_hook=unique)
+        if host == "claude-chat":
+            servers = doc.setdefault("mcpServers", {})
+            if not isinstance(servers, dict) or any(k.casefold() in ("orchledger", "orch-suite") for k in servers):
+                raise conflict()
+            servers["orchledger"] = chat_entry(folder)
+            return (json.dumps(doc, ensure_ascii=False, allow_nan=False, indent=2) + "\n").encode()
         key = "plugin" if host == "opencode1" else "plugins"
         other = "plugins" if key == "plugin" else "plugin"
         if not isinstance(doc, dict) or other in doc:

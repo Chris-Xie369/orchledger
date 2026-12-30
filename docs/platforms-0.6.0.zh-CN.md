@@ -14,6 +14,10 @@
 - [Claude Code 安装说明](https://code.claude.com/docs/en/plugins/install)列出本地 Code 页的 + → Add plugins 或 Plugins → Browse plugins。可选择作用范围，同机本地会话共享用户级设置。[官方示例](https://learn.chatgpt.com/learn/developers-codex-plugin)还展示在 Claude 设置的 Plugins 中用 Add Marketplace 添加 GitHub 来源。此入口需要可用市场、权限与相应客户端版本。面向本机安装使用带运行环境的本地市场，避免要求用户安装 Git 或准备仓库。
 - [普通聊天的桌面扩展](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)支持从扩展目录安装，或从 Settings → Desktop app → Extensions → Manage → Advanced settings → Install Extension 选择 MCPB。按[清单标准](https://github.com/modelcontextprotocol/mcpb/blob/main/MANIFEST.md)用 binary 启动本机程序。只提供工具，组织可以禁用自定义扩展。签名和公共上架各有审核要求。
 
+### 实机复核后的调整
+
+Mac 上 Claude Desktop 19.56994.1 的 Plugins → Add → Upload plugin 接受插件 ZIP、.plugin 或技能文件。Add marketplace 要求 Git 地址。Desktop app 页面未显示 Extensions。访达确认 .mcpb 默认由 Claude 打开，但双击和系统打开都未观察到安装提示。Developer 页仍有 Local MCP servers。按 [MCP 官方桌面接入指南](https://modelcontextprotocol.io/docs/2026-07-28/develop/build-server)另提供 Claude Chat 按钮，仅登记本地 `mcpServers.orchledger`，完全退出客户端后再使用。保留独立扩展给支持它的版本，禁止两条路径同时启用。
+
 ## 其他宿主
 
 | 宿主 | 官方图形入口、约束与方案 |

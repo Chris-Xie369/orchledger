@@ -8,9 +8,9 @@
 
 ## 桌面安装（试用版）
 
-已经装好客户端？按系统下载 **一份**对应的文件。左栏的安装器用于本地编程，右栏的扩展用于在 Claude 普通聊天里查进度。这些包自带运行环境，无需打开终端、安装 Python 或手动改配置。
+已经装好客户端？按系统下载 **一份**对应的文件。优先选择安装器。只在已有扩展入口的 Claude 普通聊天里，才可改选右栏的扩展。这些包自带运行环境，无需打开终端、安装 Python 或手动改配置。
 
-| 系统 | 本地编程 | Claude Desktop 普通聊天 |
+| 系统 | 图形安装器 | Claude 聊天可选扩展 |
 | --- | --- | --- |
 | macOS 13+，Apple 芯片 | [下载 Mac 安装器](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-macOS-arm64.zip) | [下载 Mac 扩展](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-macOS-arm64.mcpb) |
 | Windows x64 | [下载 Windows 安装器](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-Windows-x64.exe) | [下载 Windows 扩展](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-Windows-x64.mcpb) |
@@ -22,16 +22,18 @@
 
 1. 先打开客户端，进入 **ChatGPT 的本地 Codex 项目**或 **Claude 的 Code 标签页**。普通 ChatGPT 聊天、网页和云端任务不能靠这个包连接本机。暂停现有任务。已装旧版的用户先在原客户端卸载同名插件并移除旧市场，保留项目记录。
 2. 解压 ZIP 后双击 **OrchLedger**，Windows 直接打开下载的程序。选 **ChatGPT · Codex** 或 **Claude Code**，点 **安装或更新**，核对位置后确认。只想体验可以勾选 **隔离试装**，退出即清理，日常客户端不会生效。
-3. 点 **检查**，重启客户端，打开本地项目，在 **Plugins** 中查看 `orchledger`。Claude 也可以点输入框旁的 **+ → Add plugins**。按提示审核权限和钩子。安装器会调用客户端自带的插件管理程序，找不到时会停止。
+3. 点 **检查**，重启客户端，打开本地项目，在 **Plugins** 中查看 `orchledger`。Claude 也可以查看 **Plugins → On this computer**。按提示审核权限和钩子。安装器会调用客户端自带的插件管理程序，找不到时会停止。
 4. 新开会话，说“请调用 orch_version 告诉我版本”。预期为 **0.6.0**。这表示工具可用。还要在客户端检查操作钩子是否已获批准，才可依赖规划时的只读检查。
 
 **其他编程客户端**也用左栏。Antigravity 重启后在 **Installed** 查看技能和钩子。OpenCode 要选对 1 或 2，Hermes Agent 只支持 macOS 和 Linux。后两者请先关闭客户端，安装器会备份并更新默认配置。遇到自定义路径、JSONC、同名插件或不兼容的已有设置会停止。适配范围见实测记录。
 
-**更新或卸载**时重新打开安装器，选择原客户端，再点 **安装或更新** 或 **卸载**。只处理本安装器登记的文件，保留项目的 `.orch/`。检测到文件或配置被改动时会停止，避免覆盖你的修改。
+**更新或卸载**时重新打开安装器，选择原客户端，再点 **安装或更新** 或 **卸载**。只处理本安装器登记的文件，保留项目的 `.orch/`。检测到所管理的文件或配置项被改动时会停止，避免覆盖你的修改。
 
 ### 在 Claude 普通聊天里查进度
 
-下载右栏的 `.mcpb`，**不要解压**。双击后检查权限并安装。也可以在 **Settings → Desktop app → Extensions → Manage → Advanced settings → Extension Developer → Install Extension…** 选择文件。新开聊天，在 **+ → Connectors** 检查工具，试着说“请调用 orch_version”。在 **Extensions** 卸载。扩展提供 8 个本地工具，不含编程钩子。[Claude 官方说明](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
+**Mac 或 Windows**。完全退出 Claude，打开上面的安装器，选择 **Claude Chat → 安装或更新**，确认备份和更新本机设置。重新打开 Claude，在 **Settings → Developer → Local MCP servers** 查看 `orchledger`，再让助手调用 `orch_version`。卸载时先退出 Claude，用同一安装器操作。这个入口提供 8 个本地工具，无编程钩子。
+
+**只选一种方式**。本机 Claude 19.56994.1 的 **Plugins → Add → Upload plugin** 只接受插件或技能文件。没有看到 Extensions，双击 `.mcpb` 也未出现安装提示。如果你的版本有 **Extensions**，也可以改用右栏的 `.mcpb`，**不要解压**。在 **Settings → Desktop app → Extensions → Manage → Advanced settings → Extension Developer → Install Extension…** 选择文件。新开聊天，在 **+ → Connectors** 检查工具，试着说“请调用 orch_version”。在 **Extensions** 卸载。[Claude 官方说明](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
 
 ## 开发者安装和旧版兼容包
 

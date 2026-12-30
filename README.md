@@ -8,9 +8,9 @@ Pick up the same coding task in a different assistant. Plan in Claude Code, make
 
 ## Desktop setup (preview)
 
-Already have the client? Download **one file** for your system. Use the installer for local coding or the extension to check progress in a regular Claude chat. These downloads include the runtime. No terminal, Python installation or manual configuration is required.
+Already have the client? Download **one file** for your system. Start with the installer. The separate extension is an option for Claude chats on versions with an Extensions menu. These downloads include the runtime. No terminal, Python installation or manual configuration is required.
 
-| System | Local coding | Claude Desktop chat |
+| System | Desktop installer | Optional Claude chat extension |
 | --- | --- | --- |
 | macOS 13+, Apple silicon | [Mac installer](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-macOS-arm64.zip) | [Mac extension](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-macOS-arm64.mcpb) |
 | Windows x64 | [Windows installer](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-Windows-x64.exe) | [Windows extension](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-Windows-x64.mcpb) |
@@ -22,7 +22,7 @@ Already have the client? Download **one file** for your system. Use the installe
 
 1. Open a **local Codex project in ChatGPT** or the **Code tab in Claude** first. Regular ChatGPT chat, web and cloud tasks cannot reach this local installation. Pause active work. If upgrading a marketplace install, remove the existing plugin and its old marketplace in the original client first. Keep project data.
 2. Extract the ZIP and open **OrchLedger**. On Windows open the downloaded program directly. Choose **ChatGPT · Codex** or **Claude Code**, click **Install or update** (Windows and Linux **Install / update**), review the location and confirm. **Isolated trial** uses temporary profiles that disappear on exit and leave your regular client unchanged.
-3. Click **Check**, restart the client, open a local project and find `orchledger` under **Plugins**. In Claude you can also use **+ → Add plugins**. Review permissions and hooks when prompted. Setup uses the client's plugin manager and stops if the local engine is unavailable.
+3. Click **Check**, restart the client, open a local project and find `orchledger` under **Plugins**. In Claude, also check **Plugins → On this computer**. Review permissions and hooks when prompted. Setup uses the client's plugin manager and stops if the local engine is unavailable.
 4. Start a new session and ask “Call orch_version and tell me the version.” Expect **0.6.0**. This verifies the tools. Check hook approval in your client before relying on planning restrictions.
 
 **Other coding clients** use the same installer. Restart Antigravity and check **Installed** for skills and hooks. Choose the correct OpenCode generation, 1 or 2. Hermes Agent supports macOS and Linux only. Close OpenCode or Hermes before setup backs up and updates the default profile. Custom paths, JSONC, duplicate plugins and incompatible settings can prevent installation. See the test coverage for details.
@@ -31,7 +31,9 @@ Already have the client? Download **one file** for your system. Use the installe
 
 ### Check progress in a Claude chat
 
-Download the `.mcpb` in the right column. **Leave it packed.** Double-click it, review permissions and install. Alternatively, select it under **Settings → Desktop app → Extensions → Manage → Advanced settings → Extension Developer → Install Extension…**. Start a chat, check **+ → Connectors** and ask Claude to call `orch_version`. Remove it in **Extensions**. It supplies eight local tools without coding hooks. [Claude's instructions](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
+**Mac or Windows**. Quit Claude completely. Open the installer and choose **Claude Chat → Install or update**. Confirm the local settings backup and change. Restart Claude and look for `orchledger` under **Settings → Developer → Local MCP servers**. Ask for `orch_version`. To remove, quit Claude and use the same installer. This registers eight local tools without coding hooks.
+
+**Choose only one method.** On Claude Desktop 19.56994.1, **Plugins → Add → Upload plugin** accepts plugins and skills. We saw no Extensions menu or prompt when opening an MCPB. If your version has **Extensions**, you can instead download the `.mcpb` on the right. **Leave it packed.** Select it under **Settings → Desktop app → Extensions → Manage → Advanced settings → Extension Developer → Install Extension…**. Start a chat, check **+ → Connectors** and ask Claude to call `orch_version`. Remove it in **Extensions**. [Claude's instructions](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
 
 ## Developer installation and compatibility downloads
 

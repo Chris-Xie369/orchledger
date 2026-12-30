@@ -1,10 +1,10 @@
 import AppKit
 import SwiftUI
 
-private let clients = ["codex", "claude", "antigravity", "opencode2", "opencode1", "hermes"]
-private let names = ["ChatGPT · Codex", "Claude Code", "Antigravity", "OpenCode 2", "OpenCode 1", "Hermes Agent"]
+private let clients = ["codex", "claude", "antigravity", "opencode2", "opencode1", "hermes", "claude-chat"]
+private let names = ["ChatGPT · Codex", "Claude Code", "Antigravity", "OpenCode 2", "OpenCode 1", "Hermes Agent", "Claude Chat"]
 private let glyphs = ["message", "chevron.left.forwardslash.chevron.right", "paperplane",
-                      "square.stack", "square", "bolt"]
+                      "square.stack", "square", "bolt", "bubble.left.and.bubble.right"]
 private let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
 private let scratch = FileManager.default.temporaryDirectory
     .appendingPathComponent("orchledger-trial-" + UUID().uuidString)
@@ -73,6 +73,7 @@ private struct Setup: View {
         case 2: return "~/.gemini/config/plugins/orchledger"
         case 3, 4: return "~/.config/opencode/opencode.json"
         case 5: return "~/.hermes/config.yaml"
+        case 6: return "~/Library/Application Support/Claude/claude_desktop_config.json"
         default: return "~/.orchledger/desktop/" + clients[m.choice]
         }
     }
@@ -81,10 +82,12 @@ private struct Setup: View {
         switch m.choice {
         case 0: return t("用于本地 Codex 项目。添加 5 个技能、8 个工具和 4 个待审核的操作检查。",
                          "Local Codex projects. Adds five skills, eight tools and four hooks for review.")
-        case 1: return t("用于 Claude 的 Code 模式。普通聊天请从发布页下载单独的 .mcpb 扩展。",
-                         "For the Code tab. For regular chats, download the separate .mcpb extension.")
+        case 1: return t("用于 Claude 的 Code 模式。普通聊天请选择 Claude Chat。",
+                         "For the Code tab. For regular chats, select Claude Chat.")
         case 2: return t("添加 5 个技能和 4 个操作检查。重启后在「已安装」中查看。",
                          "Adds five skills and four hooks. Restart and review Installed.")
+        case 6: return t("请先完全退出 Claude。备份设置并为普通聊天添加 8 个本地工具。已有扩展时请勿重复安装。",
+                         "Quit Claude first. Back up settings and add eight local tools for chat. Skip if the extension is installed.")
         default: return t("请确认客户端版本并先退出客户端。安装器会备份并更新默认配置，遇到冲突会停止。",
                            "Check the version and quit the client. Setup backs up the default profile and stops on conflicts.")
         }
@@ -134,9 +137,9 @@ private struct Setup: View {
                 Button(m.zh ? "English" : "简体中文") { m.zh.toggle() }
             }
             Divider()
-            Text(t("选择编程客户端", "Choose a coding client")).font(.headline)
+            Text(t("选择客户端", "Choose a client")).font(.headline)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                ForEach(clients.indices, id: \.self) { i in
+                ForEach([0, 1, 6, 2, 3, 4, 5], id: \.self) { i in
                     let selected = i == m.choice
                     Button {
                         m.choice = i

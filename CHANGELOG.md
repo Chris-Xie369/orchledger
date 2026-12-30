@@ -8,6 +8,7 @@ All notable changes to OrchLedger are documented in this file.
 
 ## [0.6.0] - 2026-12-30
 
+- Claude Chat can register the local MCP service on clients without Extensions and preserve later preference changes on removal.
 - Added a bilingual desktop installer with a bundled runtime, isolated trials, installation checks, updates and removal for local coding clients.
 - Added platform-specific Claude Desktop chat extensions for Apple silicon and Windows x64. The original Python packages remain available for developers.
 - Added safeguards for changed files, default-profile backups, rollback tests, native build checks and active task upgrades from 0.4.0 and 0.5.0.

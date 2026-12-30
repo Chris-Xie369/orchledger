@@ -7,7 +7,7 @@ import pytest
 
 from core import __version__
 from desktop.manager import Manager, Problem, unpack
-from desktop.profiles import BIN, configure
+from desktop.profiles import BIN, configure, without_chat
 
 
 @pytest.fixture
@@ -99,7 +99,11 @@ def test_conflicting_settings(setup, invalid):
 def test_unexpected_zip_names(tmp_path, name):
     with zipfile.ZipFile(tmp_path / "bad.zip", "w") as z:
         z.writestr("file", "first")
-        z.writestr(name, "bad")
+        z.writestr(name.replace("\\", "~"), "bad")
+    # Windows normalizes backslashes in writestr. Preserve the raw input for the reader.
+    if "\\" in name:
+        archive = tmp_path / "bad.zip"
+        archive.write_bytes(archive.read_bytes().replace(b"a~escape", b"a\\escape"))
     with pytest.raises(Problem):
         unpack(tmp_path / "bad.zip", tmp_path / "extract")
     assert not (tmp_path / "escape").exists()
@@ -116,3 +120,25 @@ def test_yaml_roundtrip_and_conflicts(tmp_path):
     for bad in (result, b"hooks: &enabled {}\nother: *enabled", b"skills: {}\nskills: {}"):
         with pytest.raises(Problem):
             configure(bad, tmp_path, "hermes")
+
+
+def test_chat_only_owns_one_server(tmp_path):
+    original = b'{"mcpServers":{"other":{"args":[]}}, "preference":true}\n'
+    settings = configure(original, tmp_path, "claude-chat")
+    assert without_chat(settings, original, tmp_path) == original
+    with pytest.raises(Problem):
+        configure(settings, tmp_path, "claude-chat")
+    doc = json.loads(settings)
+    doc["preference"] = False
+    edited = without_chat(json.dumps(doc), original, tmp_path)
+    assert json.loads(edited) == {"mcpServers": {"other": {"args": []}}, "preference": False}
+    doc["mcpServers"]["orchledger"]["args"] = ["unknown"]
+    with pytest.raises(Problem):
+        without_chat(json.dumps(doc), original, tmp_path)
+
+
+def test_chat_preserves_later_preferences(tmp_path):
+    new = configure(b"", tmp_path, "claude-chat")
+    assert without_chat(new, None, tmp_path) is None
+    custom = dict(json.loads(new), preferences={"language": "zh"})
+    assert json.loads(without_chat(json.dumps(custom), None, tmp_path)) == {"preferences": {"language": "zh"}}
