@@ -99,6 +99,9 @@ def probe(temp: Path, server: ThreadingHTTPServer, marketplace: bool = False) ->
     def run(*cmd):
         return subprocess.run(cmd, cwd=project, env=env, stdin=subprocess.DEVNULL, check=True, timeout=60, capture_output=True, text=True)
 
+    binary = shutil.which("codex")
+    if not binary:
+        raise RuntimeError("Install Codex CLI before running this smoke test.")
     run("git", "init")
     plugin_id = "orchledger@orchledger-marketplace"
     if marketplace:
@@ -108,8 +111,8 @@ def probe(temp: Path, server: ThreadingHTTPServer, marketplace: bool = False) ->
             shutil.copytree(ROOT / item, source / item, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         for item in ("plugin.json", "mcp.json"):
             shutil.copyfile(ROOT / item, source / item)
-        run("codex", "plugin", "marketplace", "add", source)
-        added = json.loads(run("codex", "plugin", "add", plugin_id, "--json").stdout)
+        run(binary, "plugin", "marketplace", "add", source)
+        added = json.loads(run(binary, "plugin", "add", plugin_id, "--json").stdout)
         bundle = Path(added["installedPath"]).resolve()
         assert dest in bundle.parents and added["pluginId"] == plugin_id
         hook_file = bundle / "adapters/codex/hooks.json"
@@ -190,6 +193,10 @@ stream_max_retries = 0
             python = "python" if os.name == "nt" else "python3"
             if marketplace:
                 path, python = f'"{guard}"', "python3"
+                if os.name == "nt":
+                    # Plugin-root substitution may retain POSIX separators in
+                    # the suffix. Compare the entire command in native form.
+                    h = dict(h, command=h["command"].replace("/", os.sep))
                 assert h["pluginId"] == plugin_id
             command = f"{python} {path} --host codex --event {event}"
             if event in ("PreToolUse", "PostToolUse"):
@@ -203,9 +210,6 @@ stream_max_retries = 0
     checked = hooks()
     assert len(checked) == 4 and all(h["trustStatus"] == "trusted" and h["enabled"] for h in checked)
 
-    binary = shutil.which("codex")
-    if not binary:
-        raise RuntimeError("Install Codex CLI before running this smoke test.")
     print(run(binary, "--version").stdout.strip())
     if os.name == "nt":
         # Check actual Windows access on the same kind of private working copy
@@ -385,9 +389,10 @@ stream_max_retries = 0
             assert all(Path(row["cwd"]) == project for row in active)
     print("PASS: four role threads archived, retry idempotent, two unrelated threads preserved.")
     if marketplace:
-        run("codex", "plugin", "remove", plugin_id)
-        run("codex", "plugin", "marketplace", "remove", "orchledger-marketplace")
+        run(binary, "plugin", "remove", plugin_id)
+        run(binary, "plugin", "marketplace", "remove", "orchledger-marketplace")
         assert not hooks()
+        assert plugin_id not in run(binary, "plugin", "list", "--json").stdout
         print("PASS: plugin removal cleared its hook registrations.")
         # The client may still be closing an offline catalog refresh. Git is
         # local-only in this fixture. Never accept a downloaded checkout.
@@ -395,7 +400,12 @@ stream_max_retries = 0
             if not list((dest / ".tmp").glob("plugins-clone-*")):
                 break
             time.sleep(0.05)
-        assert not any(p.is_file() for p in (dest / ".tmp").glob("plugins-clone-*/**/*"))
+        # Git can initialize .git metadata before it rejects a remote URL.
+        # Reject checked-out content and fetched objects, even inside .git.
+        for p in (dest / ".tmp").glob("plugins-clone-*/**/*"):
+            if p.is_file():
+                parts = p.relative_to(dest / ".tmp").parts
+                assert ".git" in parts and "objects" not in parts, parts
     else:
         assert not list((dest / ".tmp").glob("plugins-clone-*"))
     assert not list((project / ".orch" / "runs" / state["run_id"] / "roles").glob("write-*"))
