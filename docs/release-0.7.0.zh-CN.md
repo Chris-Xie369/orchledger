@@ -12,11 +12,13 @@
 
 **正式仓库安装**　Claude Code 与 Codex 从完整 URL 和手册简写各安装一次。Gemini CLI、Pi、Grok 和 OpenCode V2 从标签安装。Copilot 和 Factory Droid 使用作者市场。Hermes 从正式提交的子目录安装。Qwen Code 可添加、移除市场，能列出五项，完整仓库来源会跳过无路径条件的开发规则。所有上述客户端均完成卸载。OpenCode V2 核对五个技能正文一致，卸载后只保留三个宿主内置技能。
 
+**直接安装复核**　Kimi Code 2.12.0 在对话框用版本链接安装，读回正式提交和一个技能目录，内含五份一致的技能文件。禁用、启用、移除通过。客户端保留已下载的文件。单独试装 ChatGPT 插件 ZIP 时因缺少 Kimi 清单被拒，改用版本链接后恢复。Muse Code 1.5.5 从 Git 添加项目市场，五个技能均有效，正文相同，开关、刷新、更新、卸载和移除市场通过。Qwen Code 0.35.0 从插件 ZIP 链接直接安装，识别为 AgentPlugins，五项正文相同，禁用、启用、移除通过。以上未调用在线模型。
+
 **官方收录**　[Copilot #7649](https://github.com/github/awesome-copilot/issues/7649)、[Grok #3083](https://github.com/xai-org/plugin-marketplace/pull/3083)、[Hermes #179978](https://github.com/NousResearch/hermes-agent/pull/179978) 均已送审。Hermes 的全目录结构和固定提交检查通过。另跑上游 92 份测试文件，2,529 通过、207 跳过、1 项 macOS 模拟应用路径断言失败。同样问题在未加入条目的原始提交 `69f5f623` 可复现，已在申请里披露。仓库已添加 Gemini CLI 要求的索引主题。后续状态只在[进度页](https://github.com/Chris-Xie369/orchledger/issues/11)维护。
 
 ## 交付边界
 
-项目市场只安装 `plugins/orchledger` 的 15 个静态文件。基础版包含五个技能，不自动启动脚本、钩子、代理或服务。独立安装器及其构建和上传步骤已移除。历史标签和附件保留供旧用户迁移。[本地增强版](../adapters/local/README.md)单独提供控制器、钩子与 MCP。
+Claude 和 Codex 的项目市场指向 `plugins/orchledger` 的 15 个静态文件。通过仓库根目录安装的客户端可能下载完整源码。基础版包含五个技能，不自动启动脚本、钩子、代理或服务。独立安装器及其构建和上传步骤已移除。历史标签和附件保留供旧用户迁移。[本地增强版](../adapters/local/README.md)单独提供控制器、钩子与 MCP。
 
 以下为 macOS arm64 上的候选验证。临时用户中的真实客户端、桌面内置引擎、受控模型响应和在线模型分别记录。没有用命令行结果推断图形界面通过，也没有把项目市场计为公共目录收录。
 
