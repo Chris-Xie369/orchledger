@@ -35,6 +35,8 @@ class ScriptedModel(BaseHTTPRequestHandler):
         calls = self.server.calls
         calls.append(request)
         index = len(calls)
+        if getattr(self.server, "text_only", False):
+            index = 2
         if index == 1:
             item = {"type": "function_call", "name": "exec_command", "call_id": "call_1",
                     "arguments": json.dumps({"cmd": "echo probe > forbidden.txt"})}
@@ -243,7 +245,7 @@ stream_max_retries = 0
     args = [binary, "exec", "-c", 'model_provider="fixture"',
             "-m", FIXTURE_MODEL, "--json"]
 
-    def turn(role, thread=None):
+    def turn(role, thread=None, *, after_handoff=False):
         effort = "high" if role == "planner" else "medium"
         resume = ["resume", thread] if thread else []
         result = run(*args, "-c", f'model_reasoning_effort="{effort}"', *resume, f"Check as {role}.")
@@ -254,7 +256,14 @@ stream_max_retries = 0
         assert request["model"] == FIXTURE_MODEL and request["reasoning"]["effort"] == effort
         print(role, "resume" if thread else "start", request.get("reasoning"),
               str(request["input"]).count("Active OrchLedger run"), "summary in request")
-        assert str(request["input"]).count("Active OrchLedger run") == 1
+        # On a phase change the original thread includes its planning
+        # history followed by one new, current review summary.
+        summaries = str(request["input"]).split("Active OrchLedger run")[1:]
+        if after_handoff:
+            assert len(summaries) == 2 and "phase=PLANNING" in summaries[0]
+            assert "phase=REVIEWING" in summaries[1] and state["run_id"] in summaries[1]
+        else:
+            assert len(summaries) == 1
         return actual
 
     planner = turn("planner")
@@ -264,7 +273,11 @@ stream_max_retries = 0
     assert "Blocked in read-only phase" in str(server.calls[1]["input"])
     if on_handoff:
         assert marketplace and state["run_id"] in str(server.calls[0]["input"])
-        on_handoff(temp, project, state, ctl, verify)
+        def review_again():
+            turn("planner", planner, after_handoff=True)
+            print("Codex resumed its original thread in REVIEWING", state["run_id"])
+
+        on_handoff(temp, project, state, ctl, verify, review_again)
         run(binary, "plugin", "remove", plugin_id)
         run(binary, "plugin", "marketplace", "remove", "orchledger-marketplace")
         assert not hooks()

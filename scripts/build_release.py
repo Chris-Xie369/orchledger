@@ -24,8 +24,8 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, env=dict(os.environ, TZ="UTC"))
 
 
-def pack(root, destination, entries):
-    """Package a small allowlist. Paths and timestamps must not depend on the build host."""
+def contents(root, entries):
+    """Expand an allowlist without following links or merging two entries."""
     files = {}
     for original, target in entries.items():
         src = root / original
@@ -39,6 +39,11 @@ def pack(root, destination, entries):
                 if name in files:
                     raise ValueError(f"Duplicate entry: {name}")
                 files[name] = path.read_bytes()
+    return files
+
+
+def pack(root, destination, entries):
+    files = contents(root, entries)
     with zipfile.ZipFile(destination, "x") as archive:
         for name, data in sorted(files.items()):
             item = zipfile.ZipInfo(name)
@@ -89,6 +94,10 @@ def verify_archive(path, source, prefix):
                         or any((i.external_attr >> 16) & 0o111 for i in archive.infolist())):
                     raise ValueError(f"Invalid static plugin: {path.name}")
                 return
+        if path.name.endswith("-local.zip"):
+            expected_files = contents(source, local_entries())
+            if expected_files != {n: archive.read(n) for n in names}:
+                raise ValueError(f"Local integration differs from source: {path.name}")
         base = prefix + "/" if path.name.endswith("-source.zip") else ""
         if archive.read(base + "LICENSE") != (source / "LICENSE").read_bytes():
             raise ValueError(f"Missing or changed license: {path.name}")

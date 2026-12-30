@@ -1,11 +1,13 @@
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import zipfile
 
 import pytest
 
-from scripts.build_release import check_handoff_core
+from scripts.build_release import ROOT, check_handoff_core, pack, verify_archive
+from scripts.distribution import STATIC_TARGETS, local_entries, static_entries
 
 
 def test_handoff_check_uses_the_source_tree_and_both_bundles(tmp_path):
@@ -43,16 +45,14 @@ def test_handoff_check_uses_the_source_tree_and_both_bundles(tmp_path):
 
 
 def test_archive_preserves_source_and_rejects_unsafe_or_changed_entries(tmp_path):
-    from scripts.build_release import pack, verify_archive
-
     source = tmp_path / "fixture"
     for d in ("core", "schemas"):
         (source / d).mkdir(parents=True)
     (source / "core/check.py").write_bytes(b"example")
     (source / "schemas/check.json").write_bytes(b"{}")
     (source / "LICENSE").write_bytes(b"license")
-    archive = tmp_path / "a-local.zip"
-    other = tmp_path / "b-local.zip"
+    archive = tmp_path / "a-fixture.zip"
+    other = tmp_path / "b-fixture.zip"
     for path in (archive, other):
         pack(source, path, {".": "."})
         verify_archive(path, source, "unused")
@@ -62,7 +62,7 @@ def test_archive_preserves_source_and_rejects_unsafe_or_changed_entries(tmp_path
     with pytest.raises(ValueError, match="differs"):
         verify_archive(archive, source, "unused")
     for i, name in enumerate(("../bad", ".orch/state.json", "/absolute", "C:/path", "ab\\cd", "license")):
-        path = tmp_path / f"{i}-local.zip"
+        path = tmp_path / f"{i}-fixture.zip"
         path.write_bytes(other.read_bytes())
         with zipfile.ZipFile(path, "a") as z:
             # Windows zipfile normalizes backslashes while writing. Inject
@@ -71,3 +71,52 @@ def test_archive_preserves_source_and_rejects_unsafe_or_changed_entries(tmp_path
         path.write_bytes(path.read_bytes().replace(b"X" * len(name), name.encode("ascii")))
         with pytest.raises(ValueError):
             verify_archive(path, source, "unused")
+
+
+@pytest.mark.parametrize("target", STATIC_TARGETS)
+def test_public_archives_reject_extra_scripts(tmp_path, target):
+    archive = tmp_path / f"test-{target}.zip"
+    pack(ROOT, archive, static_entries(target))
+    verify_archive(archive, ROOT, "unused")
+    with zipfile.ZipFile(archive, "a") as z:
+        z.writestr("core/unexpected.py", "pass")
+    with pytest.raises(ValueError, match="Invalid static plugin"):
+        verify_archive(archive, ROOT, "unused")
+
+
+def test_enhanced_archive_requires_exact_hooks_and_files(tmp_path):
+    source = tmp_path.resolve() / "source"
+    for rel in local_entries():
+        src, dest = ROOT / rel, source / rel
+        if src.is_dir():
+            shutil.copytree(src, dest, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store"))
+        else:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dest)
+    path = tmp_path / "enhanced-local.zip"
+    pack(source, path, local_entries())
+    verify_archive(path, source, "unused")
+    hooks = source / "adapters/codex/hooks.json"
+    original = hooks.read_bytes()
+    hooks.write_bytes(b"{}")
+    with pytest.raises(ValueError, match="Local integration"):
+        verify_archive(path, source, "unused")
+    hooks.write_bytes(original)
+    with zipfile.ZipFile(path, "a") as z:
+        z.writestr("extra.txt", "unexpected")
+    with pytest.raises(ValueError, match="Local integration"):
+        verify_archive(path, source, "unused")
+
+
+def test_root_and_nested_links_are_never_followed(tmp_path):
+    source = tmp_path.resolve()
+    folder = source / "files"
+    folder.mkdir()
+    (source / "other").write_text("example", encoding="utf-8")
+    try:
+        (folder / "link").symlink_to(source / "other")
+    except OSError:
+        pytest.skip("Symlinks unavailable")
+    for item in ("files/link", "files"):
+        with pytest.raises(ValueError, match="link"):
+            pack(source, source / "invalid.zip", {item: "test"})

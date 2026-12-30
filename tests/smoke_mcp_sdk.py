@@ -32,7 +32,7 @@ async def probe(root, legacy):
     run = json.loads(subprocess.check_output([*control, "init", "--mode",
                      "orch-loop", "--lock-test", "test_math.py"], cwd=project, env=env))
     params = StdioServerParameters(command=command, cwd=root, env=env,
-                                  args=[arg.replace("${__dirname}", str(bundle)) for arg in cfg["args"]])
+                                  args=[arg.replace("${PLUGIN_ROOT}", str(bundle)) for arg in cfg["args"]])
     async with stdio_client(params) as pipes, ClientSession(*pipes, read_timeout_seconds=15) as client:
         negotiated = await client.initialize() if legacy else await client.discover()
         if legacy:

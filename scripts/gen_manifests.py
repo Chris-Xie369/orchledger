@@ -17,6 +17,7 @@ from core.manifests import dump_json, hooks_for
 
 
 SKILLS = ("boost", "orchestrator", "route", "swarm", "teamwork")
+SKILL_FILES = ("SKILL.md", "agents/openai.yaml")
 PLUGIN = "plugins/orchledger"
 LOCAL = "adapters/local"
 REPO = "https://github.com/Chris-Xie369/orchledger"
@@ -58,6 +59,9 @@ def rendered_files() -> Dict[Path, str]:
         "longDescription": identity["description"], "developerName": "OrchLedger contributors",
         "category": "Developer Tools", "websiteURL": REPO, "defaultPrompt": PROMPTS,
         "logo": "./assets/logo.svg", "composerIcon": "./assets/logo.svg",
+        "supportURL": REPO + "/issues",
+        "privacyPolicyURL": REPO + "/blob/main/docs/privacy.md",
+        "termsOfServiceURL": REPO + "/blob/main/LICENSE",
     }
     portable = {
         "$schema": schema + "plugin.schema.json", **identity,
@@ -78,8 +82,24 @@ def rendered_files() -> Dict[Path, str]:
         "hooks": "./adapters/claude-code/hooks/hooks.json",
         "mcpServers": {"orchledger": {**server, "args": ["${CLAUDE_PLUGIN_ROOT}/core/mcp_bridge.py"]}},
     }
+    # OpenCode's transform uses the same canonical metadata as the other
+    # hosts, without requiring a YAML library in the installed package.
+    descriptions = {}
+    for name in SKILLS:
+        skill = (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+        header = skill.split("---", 2)[1]
+        match = re.search(r"(?m)^description: >-\n((?:  [^\n]+\n)+)", header)
+        if not match:
+            raise ValueError(f"Expected a folded description in {name}/SKILL.md")
+        descriptions[name] = " ".join(match.group(1).split())
     outputs = {
+        ROOT / "adapters/opencode/skills.json": dump_json(descriptions),
         ROOT / "plugin.json": dump_json(portable),
+        ROOT / "kimi.plugin.json": dump_json({
+            **{k: identity[k] for k in ("name", "description", "version", "homepage", "license")},
+            "skills": "./skills/",
+            "interface": {k: interface[k] for k in ("displayName", "shortDescription", "developerName")},
+        }),
         ROOT / "gemini-extension.json": dump_json({k: identity[k] for k in ("name", "description", "version")}),
         ROOT / ".cursor-plugin/plugin.json": dump_json({**identity, "displayName": "OrchLedger",
                                                         "logo": "assets/logo.svg"}),
@@ -116,7 +136,7 @@ def rendered_files() -> Dict[Path, str]:
     # Git marketplaces install this directory verbatim. Keep the controller,
     # development files and user state out of the installed copy.
     for rel in ("plugin.json", ".claude-plugin/plugin.json", "LICENSE", "assets/logo.svg",
-                *(f"skills/{skill}/{item}" for skill in SKILLS for item in ("SKILL.md", "agents/openai.yaml"))):
+                *(f"skills/{skill}/{item}" for skill in SKILLS for item in SKILL_FILES)):
         path = ROOT / rel
         outputs[ROOT / PLUGIN / rel] = outputs[path] if path in outputs else path.read_text(encoding="utf-8")
     outputs[ROOT / PLUGIN / "README.md"] = (ROOT / "adapters/README.md").read_text(encoding="utf-8")

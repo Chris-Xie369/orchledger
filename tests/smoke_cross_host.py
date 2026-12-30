@@ -21,7 +21,7 @@ def endpoint(handler):
             server.shutdown()
 
 
-def relay(temp, project, state, codex, verify):
+def relay(temp, project, state, codex, verify, review_again):
     run_id = state["run_id"]
     print("Codex planning, run", run_id)
     root = temp / "claude"
@@ -50,6 +50,7 @@ def relay(temp, project, state, codex, verify):
         assert run_id in str(server.history[0]) and "phase=EXECUTING" in str(server.history[0])
         claude("phase", "--to", "REVIEWING")
         proof = claude("verify", "--", *verify)
+        review_again()
         a, b = codex("status", "--brief"), claude("status", "--brief")
         for key in ("run_id", "phase", "execution_id", "planned_sha256", "latest_verification"):
             assert a[key] and a[key] == b[key]

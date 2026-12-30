@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 import shutil
 
-from scripts.gen_manifests import LOCAL, PLUGIN, SKILLS
+from scripts.gen_manifests import LOCAL, PLUGIN, SKILLS, SKILL_FILES
 
 
 STATIC_TARGETS = ("plugin", "skills", "antigravity")
@@ -23,7 +23,7 @@ def static_entries(target):
         entries.update({f"{PLUGIN}/README.md": "README.md", "assets/logo.svg": "assets/logo.svg",
                         "plugin.json" if target == "plugin" else "adapters/antigravity/skills.json": "plugin.json"})
     for skill in SKILLS:
-        for file in ("SKILL.md", "agents/openai.yaml"):
+        for file in SKILL_FILES:
             rel = f"{skill}/{file}"
             entries[f"skills/{rel}"] = rel if target == "skills" else f"skills/{rel}"
     return entries

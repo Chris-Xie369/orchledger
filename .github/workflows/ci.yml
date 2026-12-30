@@ -79,6 +79,8 @@ jobs:
           npm install --global @anthropic-ai/claude-code@2.1.358
           claude plugin validate plugins/orchledger --profile directory --strict
           python tests/smoke_market.py
+          python tests/smoke_skills.py
+          node tests/smoke_opencode_skills.mjs
           python tests/smoke_claude.py
           python tests/smoke_cross_host.py
           git fetch --depth=1 origin b647aa731e57607d82827f5e600dab15bc63babf

@@ -19,7 +19,8 @@ def read(path):
 def test_marketplace_and_manifests_share_identity():
     portable = read("plugin.json")
     claude = read(".claude-plugin/plugin.json")
-    for obj in [portable, claude, read("adapters/antigravity/plugin.json"),
+    for obj in [portable, claude, read("kimi.plugin.json"), read(".cursor-plugin/plugin.json"),
+                read("gemini-extension.json"), read("package.json"), read("adapters/antigravity/plugin.json"),
                 read("adapters/hermes/config.json"), read("adapters/antigravity/skills.json")]:
         assert obj["name"] == "orchledger" and obj["version"] == __version__
     for base, rel in ((ROOT, "./" + PLUGIN), (ROOT / LOCAL, "./")):
@@ -31,6 +32,8 @@ def test_marketplace_and_manifests_share_identity():
             assert entry["source"] in (rel, {"source": "local", "path": rel})
     assert set(portable["extensions"]["com.openai"]) == {"interface"}
     assert not set(claude).intersection({"agents", "hooks", "mcpServers"})
+    assert read("kimi.plugin.json")["skills"] == "./skills/"
+    assert not set(read("kimi.plugin.json")) & {"hooks", "mcpServers", "sessionStart"}
     assert not (ROOT / "mcp.json").exists()
     assert not (ROOT / ".codex-plugin/plugin.json").exists()
     for path, expected in rendered_files().items():

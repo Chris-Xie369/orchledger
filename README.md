@@ -2,46 +2,40 @@ English · [简体中文](README.zh-CN.md)
 
 # OrchLedger
 
-**A workflow plugin for AI coding assistants.** Plan changes, track progress and check test results. If you switch assistants, open the same project to read its recorded tasks. Chat history stays in each client.
-
-```mermaid
-flowchart LR
-    A[Plan] --> B[Edit] --> C[Test] --> D[Review and deliver]
-    C -->|Code changed| B
-```
-
-## Five skills
+**Five skills for AI coding assistants.** Plan a change, resume from a project handoff and see what still needs testing.
 
 | What you want to do | Skill |
 | --- | --- |
-| Decide whether a task needs a plan | [route](skills/route/SKILL.md) |
-| Take a change from planning through review | [orchestrator](skills/orchestrator/SKILL.md) |
-| Find the cause of a hard-to-reproduce bug | [boost](skills/boost/SKILL.md) |
-| Split independent work into parallel tasks | [swarm](skills/swarm/SKILL.md) |
-| Deliver and review one milestone at a time | [teamwork](skills/teamwork/SKILL.md) |
+| Decide whether a change needs a plan | [route](skills/route/SKILL.md) |
+| Plan, resume or verify a single task | [orchestrator](skills/orchestrator/SKILL.md) |
+| Reproduce an intermittent failure | [boost](skills/boost/SKILL.md) |
+| Split parallel work without overlapping edits | [swarm](skills/swarm/SKILL.md) |
+| Review milestones and identify missing checks | [teamwork](skills/teamwork/SKILL.md) |
 
 ## Install
 
-**Claude Code** — Open **Plugins → Add → Add marketplace**, paste the URL below and install `orchledger`.
+**Claude Code**　Where available, open **Plugins → Add → Add marketplace**, paste the URL below and install `orchledger`. You can also enter `/plugin install orchledger --marketplace Chris-Xie369/orchledger` in Claude Code.
 
 ```text
 https://github.com/Chris-Xie369/orchledger.git
 ```
 
-**Local Codex in ChatGPT** — If the repository marketplace is loaded, open **Plugins → orchledger-marketplace** and select `orchledger`. The plugin is not yet in the public directory.
+**ChatGPT / Codex**　If **OrchLedger** appears in your plugin sources, select it and install. If your ChatGPT web account offers **Plugins → Add ZIP file**, import the [skills plugin ZIP](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-plugin.zip). Imported copies do not receive automatic updates.
 
-The repository plugin needs Git and Python 3.9+ (`python3`). See the [setup guide](docs/guide.md) to add the Codex marketplace, install without a terminal or use Hermes, OpenCode, Antigravity or Claude chat.
+The five skills need no extra runtime. Public directory listings are pending. [Add a marketplace, use other clients or uninstall](docs/guide.md) · [Read before upgrading](docs/migration-0.7.0.md)
 
 ## Use
 
-Open a fresh local project session and review plugin permissions. Try asking your assistant directly.
+Start a new project session and try one of these requests.
 
-- **Start** — “Use OrchLedger to plan the login feature. List files and tests, then wait for approval.”
-- **Resume** — “Read this project's OrchLedger task. What’s done and what still needs testing? Leave the code alone for now.”
-- **Review** — “Check whether the test results cover the current code. Retest what changed.”
+- **Start**　“Use OrchLedger to plan login. List the files and tests before editing.”
+- **Resume**　“Read the handoff. Where did we stop and what still needs testing?”
+- **Review**　“Compare the current code with the test records. List passed, failed and unverified checks.”
 
-## Remove
+Before switching assistants, ask for a `HANDOFF.md` in your project. Give the next assistant access to that file. Chat history stays in the original client. For write guards and recorded verification, see the [local integration](docs/guide.md#local-integration).
 
-Remove `orchledger` from **Plugins** in the original client. If you used the installer, reopen it, select the same client and click **Remove**. Keep the project's `.orch/` folder to preserve task records.
+## Uninstall
 
-[Setup and technical guide](docs/guide.md) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/Chris-Xie369/orchledger/releases)
+Remove `orchledger` from the same client's plugin list. Keep your handoff and `.orch/` to retain project records.
+
+[Changelog](CHANGELOG.md) · [Releases](https://github.com/Chris-Xie369/orchledger/releases) · [Report an issue](https://github.com/Chris-Xie369/orchledger/issues)

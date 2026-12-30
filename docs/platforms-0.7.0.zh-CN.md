@@ -1,6 +1,8 @@
 # Superpowers 调研与 OrchLedger 上架清单
 
-2026-12-30 · [改造方案与验收标准](plan-0.7.0.zh-CN.md)。以下是调研和拟议渠道，未替项目提交任何商店申请。
+2026-12-30 · [改造方案与验收标准](plan-0.7.0.zh-CN.md)。以下是调研时的拟议渠道。实际提审状态以对应审核单为准。
+
+本文保留改造前的调研和建议。v0.7.0 实际支持范围请看[验收记录](release-0.7.0.zh-CN.md)和[安装手册](guide.zh-CN.md)。
 
 ## Superpowers 实际交付了什么
 
@@ -14,10 +16,10 @@
 | [Codex 打包脚本](https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/scripts/package-codex-plugin.sh) | 从指定 Git 版本构建，默认 ZIP。清单、技能、资产和少量文档直接放压缩包根层。排除其他平台清单、钩子、测试、开发文档，移除 hooks 声明，补齐并检查技能的 agents/openai.yaml。它依赖先前官方包的元数据，我们应在仓库维护自己的元数据，保证干净环境可重建 |
 | [OpenCode](https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/.opencode/INSTALL.md)、[Hermes](https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/.hermes-plugin)、[package.json](https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/package.json) | JS 导出、Hermes Python 注册、Pi 扩展分别适配宿主，引用同一个 skills 目录。项目仍有脚本和特定运行环境。参考结构，不直接执行或复制其脚本。[许可证为 MIT](https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/LICENSE)，若后续复用代码需保留声明 |
 
-### OrchLedger 的实际差距
+### v0.6.0 的实际差距
 
 - v0.6.0 本地实物中，技能 ZIP 为 22,120 字节，源码插件 ZIP 为 145,278 字节。三个独立安装器合计 101,570,679 字节，另有两套含解释器的聊天扩展。文件小不能证明能独立使用，五个 SKILL.md 都提到了控制器。[旧版 mcp.json](https://github.com/Chris-Xie369/orchledger/blob/v0.6.0/mcp.json) 也直接启动 python3。
-- [Claude 市场](../.claude-plugin/marketplace.json)和 [Codex 仓库市场](../.agents/plugins/marketplace.json)都已有条目，来源均为 `./`。此前在临时资料中已用两个原生插件管理器从 Git URL 安装、读回五个技能并卸载。Git 地址是项目市场来源，不是公共商店详情链接。没有验证跨所有客户端的一键 URL。
+- [Claude 市场](https://github.com/Chris-Xie369/orchledger/blob/v0.6.0/.claude-plugin/marketplace.json)和 [Codex 仓库市场](https://github.com/Chris-Xie369/orchledger/blob/v0.6.0/.agents/plugins/marketplace.json)都已有条目，来源均为 `./`。此前在临时资料中已用两个原生插件管理器从 Git URL 安装、读回五个技能并卸载。Git 地址是项目市场来源，不是公共商店详情链接。没有验证跨所有客户端的一键 URL。
 - 本轮 Claude Code 2.1.358 执行 `claude plugin validate . --profile directory --strict` 返回 0，建议补一行安装命令。本地预检不检查所有审核政策。Antigravity 校验根目录显示 5 技能、0 钩子，提示清单兼容和图标问题。专用 full ZIP 能识别钩子。Hermes 尚无原生插件入口。其余对标平台为文档和源码核查，没有逐一实际安装。
 
 ## 现有平台怎么装、怎么提审
@@ -30,13 +32,13 @@
 
 ### Claude Code、Claude 桌面与普通聊天
 
-- **用户**　Superpowers 可从 claude-plugins-official 安装。OrchLedger 在有相应入口的桌面端用 Plugins → Add → Add marketplace 添加 `https://github.com/Chris-Xie369/orchledger.git`。Claude Code 可用 `/plugin install orchledger --marketplace Chris-Xie369/orchledger`。仓库版目前仍需 Python。[安装规则](https://code.claude.com/docs/en/plugins/install)
+- **用户**　Superpowers 可从 claude-plugins-official 安装。OrchLedger 在有相应入口的桌面端用 Plugins → Add → Add marketplace 添加 `https://github.com/Chris-Xie369/orchledger.git`。Claude Code 可用 `/plugin install orchledger --marketplace Chris-Xie369/orchledger`。v0.6.0 的仓库版需要 Python。[安装规则](https://code.claude.com/docs/en/plugins/install)
 - **提交**　使用符合条件的付费 Claude 账号，确认 GitHub 仓库权限。在 [Claude 开发者门户](https://claude.ai/directory/manage)选择插件，填仓库、插件路径、跟踪分支或标签。建议为官方渠道建只含技能和素材的独立目录。对同一提交运行严格校验，确认门户读取范围，处理检查、展示和测试材料，再提交审核。按跟踪分支或标签更新，变更后重新验证。[操作步骤](https://claude.com/docs/plugins/submit)
 - **限制**　未获 Verified 的组织提交含钩子或本地 MCP 的插件会被拒。获批也要分别核对各客户端的实际组件支持。目录、私有 Git 市场和桌面 MCPB 是不同渠道。实机 19.56994.1 没有显示 Extensions 菜单，双击 MCPB 未出现确认。停止为它另造安装器。[官方发布说明](https://code.claude.com/docs/en/plugins/publish)
 
 ### Hermes Agent
 
-- Superpowers 用 `hermes plugins install obra/superpowers --enable`。当前 OrchLedger 通过 YAML 配置接入，不要提前公布同类命令。先验证目标 Hermes 版本能加载的原生布局，优先使用 plugin.yaml 配合可移植 plugin.json。确需 Python 扩展时用当前公开 SDK，不能照抄老式注册逻辑。确认技能发现、禁用、授权和升级行为。
+- Superpowers 用 `hermes plugins install obra/superpowers --enable`。v0.6.0 通过 YAML 配置接入，不要提前公布同类命令。先验证目标 Hermes 版本能加载的原生布局，优先使用 plugin.yaml 配合可移植 plugin.json。确需 Python 扩展时用当前公开 SDK，不能照抄老式注册逻辑。确认技能发现、禁用、授权和升级行为。
 - [官方目录规则](https://github.com/NousResearch/hermes-agent/blob/main/apps/docs/content/en/developer-guide/plugins/catalog-submission.md)要求校验可加载的提交。隔离环境运行 `hermes plugins validate <目录> --install-deps`，Python 方案再查 `--require-sdk`。由项目所有者或主要贡献者向 NousResearch/hermes-agent 提交单文件 `plugin-catalog/orchledger.yaml` PR，固定完整 40 位 SHA、带引号版本和必要的 subdir。按[条目规范](https://github.com/NousResearch/hermes-agent/blob/main/plugin-catalog/README.md)披露权限、依赖、外联及生成代码等。禁止自更新和捆绑编译二进制。更新另提 SHA 变更 PR。列入社区目录不等于官方背书。
 
 ### Google Antigravity

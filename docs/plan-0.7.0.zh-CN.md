@@ -1,6 +1,6 @@
 # OrchLedger 轻量化改造方案
 
-2026-12-30 · v0.7.0 · 已采纳 · [迁移说明](migration-0.7.0.md)。基线 [v0.6.0](https://github.com/Chris-Xie369/orchledger/tree/73c26c9019df8347ad14b5db010eb12575e2dc83)。[Superpowers 调研与各平台上架清单](platforms-0.7.0.zh-CN.md)
+2026-12-30 · v0.7.0 · [验收记录](release-0.7.0.zh-CN.md) · [迁移说明](migration-0.7.0.md)。基线 [v0.6.0](https://github.com/Chris-Xie369/orchledger/tree/73c26c9019df8347ad14b5db010eb12575e2dc83)。[Superpowers 调研与各平台上架清单](platforms-0.7.0.zh-CN.md)
 
 ## 一个插件，五个技能
 

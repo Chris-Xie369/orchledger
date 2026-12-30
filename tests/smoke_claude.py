@@ -32,6 +32,8 @@ class Fixture(BaseHTTPRequestHandler):
         if not self.path.startswith("/v1/messages"):
             self.send_error(404)
             return
+        if hasattr(self.server, "requests"):
+            self.server.requests.append(data)
         tools = {t["name"] for t in data.get("tools", [])}
         call = False
         if "Write" in tools:

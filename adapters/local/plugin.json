@@ -25,7 +25,10 @@
           "Review this milestone against its acceptance criteria."
         ],
         "logo": "./assets/logo.svg",
-        "composerIcon": "./assets/logo.svg"
+        "composerIcon": "./assets/logo.svg",
+        "supportURL": "https://github.com/Chris-Xie369/orchledger/issues",
+        "privacyPolicyURL": "https://github.com/Chris-Xie369/orchledger/blob/main/docs/privacy.md",
+        "termsOfServiceURL": "https://github.com/Chris-Xie369/orchledger/blob/main/LICENSE"
       }
     }
   }

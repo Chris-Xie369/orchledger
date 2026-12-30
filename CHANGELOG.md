@@ -6,6 +6,14 @@ All notable changes to OrchLedger are documented in this file.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-30
+
+- Install five standalone skills through native plugin managers. Removed the desktop installer, bundled runtimes and chat extension.
+- Resume from project handoffs and separate passed, failed and unverified checks.
+- **Breaking change**　Hooks, agents and MCP servers now require the optional local integration. Read [migration and rollback](docs/migration-0.7.0.md) before updating a managed project.
+
+[Release checks (Chinese)](docs/release-0.7.0.zh-CN.md)
+
 ## [0.6.0] - 2026-12-30
 
 - Claude Chat can register the local MCP service on clients without Extensions and preserve later preference changes on removal.

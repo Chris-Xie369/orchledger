@@ -6,6 +6,12 @@ from core.router import classify_intent
 
 @pytest.mark.parametrize("prompt, target, signals", [
     ("接着上次登录功能继续，之前有个偶发错误", "orch-loop", ["resume"]),
+    ("请继续昨天的开发", "orch-loop", ["resume"]),
+    ("接手这个项目，先看看状态", "orch-loop", ["resume"]),
+    ("验收这个里程碑，先看看状态", "orch-teamwork", ["acceptance"]),
+    ("What is left to do?", "orch-loop", ["resume"]),
+    ("继续排查那个偶发错误", "orch-loop", ["resume"]),
+    ("先不要接手，验收这个改动", "orch-loop", ["acceptance"]),
     ("请继续", "orch-loop", ["resume"]),
     ("接手并行开发的任务，还差什么？", "orch-loop", ["resume"]),
     ("Resume the task about a deadlock", "orch-loop", ["resume"]),
@@ -22,6 +28,7 @@ def test_read_only_first(prompt, target, signals):
 
 
 @pytest.mark.parametrize("prompt", [
+    "不要接手", "暂不验收", "请不要继续排查", "Don’t resume the project", "Do not verify the delivery",
     "How does resume work?", "Help format a resume", "Explain acceptance checks",
     "解释一下验收是什么", "给新功能制定验收标准", "继续教育是什么", "实现一个继续按钮",
 ])

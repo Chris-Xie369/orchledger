@@ -24,4 +24,4 @@ A handoff is a note. It grants no permissions and cannot prove that a test passe
 
 Disable or remove the plugin in the same client. Project files remain in place.
 
-[Support](https://github.com/Chris-Xie369/orchledger/issues) · [License](https://github.com/Chris-Xie369/orchledger/blob/main/LICENSE)
+[Data use](https://github.com/Chris-Xie369/orchledger/blob/main/docs/privacy.md) · [Support](https://github.com/Chris-Xie369/orchledger/issues) · [License](https://github.com/Chris-Xie369/orchledger/blob/main/LICENSE)

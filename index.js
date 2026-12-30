@@ -4,13 +4,12 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 const directory = new URL("./skills/", import.meta.url);
-const names = ["boost", "orchestrator", "route", "swarm", "teamwork"];
+const metadata = new URL("./adapters/opencode/skills.json", import.meta.url);
 
-async function loadSkill(name) {
+async function loadSkill([name, description]) {
   const path = fileURLToPath(new URL(name + "/SKILL.md", directory));
   const text = (await readFile(path, "utf8")).replace(/\r\n/g, "\n");
   const [, header, content] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? [];
-  const description = header?.match(/^description: >-\n  (.+)$/m)?.[1];
   if (!description || !content || !header.includes("name: " + name + "\n")) {
     throw new Error("Unexpected OrchLedger skill format in " + path);
   }
@@ -22,6 +21,7 @@ export default {
   async server() {
     return {
       config(config) {
+        if (Array.isArray(config.skills)) return;
         config.skills ??= {};
         config.skills.paths ??= [];
         const folder = fileURLToPath(directory);
@@ -30,7 +30,9 @@ export default {
     };
   },
   async setup(ctx) {
-    const skills = await Promise.all(names.map(loadSkill));
+    if (!ctx.skill?.transform) return;
+    const descriptions = JSON.parse(await readFile(metadata, "utf8"));
+    const skills = await Promise.all(Object.entries(descriptions).map(loadSkill));
     await ctx.skill.transform((editor) => {
       const taken = new Set(editor.list().map((s) => s.name));
       for (const skill of skills) {

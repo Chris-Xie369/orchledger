@@ -49,6 +49,39 @@ def check_codex(project, env, enabled):
         assert all(s["name"] != "orchledger" for s in client.call("mcpServerStatus/list")["data"])
 
 
+def source_args(home, market, claude, ref, old):
+    if ref:
+        args = [REPO + ".git#" + ref] if claude else [REPO + ".git", "--ref", ref]
+    else:
+        if old:
+            archive = home / "old.zip"
+            subprocess.run(["git", "archive", "--format=zip", "-o", archive, old], check=True, cwd=ROOT)
+            with zipfile.ZipFile(archive) as package:
+                package.extractall(market)
+        else:
+            stage(market)
+        args = [market]
+    return args
+
+
+def check_toggle(claude, run, listing, installed, dest, project, env):
+    if claude:
+        details = run("details", LABEL)
+        for skill in SKILLS:
+            assert skill in details, details
+        run("disable", LABEL)
+        assert not listing()[0]["enabled"]
+        run("enable", LABEL)
+        assert installed(__version__) == dest
+    else:
+        check_codex(project, env, True)
+        for enabled in (False, True):
+            with patch.dict(os.environ, env, clear=True), connect(project, 40) as client:
+                client.call("config/value/write", keyPath=f'plugins."{LABEL}".enabled',
+                            value=enabled, mergeStrategy="replace")
+            check_codex(project, env, enabled)
+
+
 def exercise(app, home, ref=None, old=None, bare=False):
     project = home / "project"
     project.mkdir()
@@ -86,17 +119,7 @@ def exercise(app, home, ref=None, old=None, bare=False):
         assert home in path.parents
         return path
 
-    if ref:
-        args = [REPO + ".git#" + ref] if claude else [REPO + ".git", "--ref", ref]
-    else:
-        if old:
-            archive = home / "old.zip"
-            subprocess.run(["git", "archive", "--format=zip", "-o", archive, old], check=True, cwd=ROOT)
-            with zipfile.ZipFile(archive) as package:
-                package.extractall(market)
-        else:
-            stage(market)
-        args = [market]
+    args = source_args(home, market, claude, ref, old)
     run("marketplace", "add", *args)
     run(install, LABEL, "--json")
     if old:
@@ -105,19 +128,15 @@ def exercise(app, home, ref=None, old=None, bare=False):
         # Simulate a marketplace checkout advancing. Old controller files
         # stay at the old root and must not leak into the new installation.
         stage(market)
-        if claude:
-            run("marketplace", "update", MARKET)
-            run("update", LABEL)
-        else:
-            run(install, LABEL, "--json")
-        print(app, "upgraded", previous, "to", __version__)
-    elif ref:
-        run("marketplace", "update" if claude else "upgrade", MARKET)
+    if old or ref:
+        if claude or ref:
+            run("marketplace", "update" if claude else "upgrade", MARKET)
         if claude:
             run("update", LABEL)
         else:
             run(install, LABEL, "--json")
-
+        if old:
+            print(app, "upgraded", previous, "to", __version__)
     dest = installed(__version__)
     assert files(dest) == files(ROOT / PLUGIN), set(files(dest)) ^ set(files(ROOT / PLUGIN))
     print(app, "exact static files", __version__, flush=True)
@@ -128,21 +147,7 @@ def exercise(app, home, ref=None, old=None, bare=False):
         (tools / app).symlink_to(Path(shutil.which(app)).resolve())
         env["PATH"] = str(tools)
         assert not any(shutil.which(s, path=str(tools)) for s in ("git", "node", "python", "python3"))
-    if claude:
-        details = run("details", LABEL)
-        for skill in SKILLS:
-            assert skill in details, details
-        run("disable", LABEL)
-        assert not listing()[0]["enabled"]
-        run("enable", LABEL)
-        assert installed(__version__) == dest
-    else:
-        check_codex(project, env, True)
-        for enabled in (False, True):
-            with patch.dict(os.environ, env, clear=True), connect(project, 40) as client:
-                client.call("config/value/write", keyPath=f'plugins."{LABEL}".enabled',
-                            value=enabled, mergeStrategy="replace")
-            check_codex(project, env, enabled)
+    check_toggle(claude, run, listing, installed, dest, project, env)
     print(app, "five skills, disabled and re-enabled across processes", flush=True)
     env["PATH"] = os.environ["PATH"]
     run(remove, LABEL)

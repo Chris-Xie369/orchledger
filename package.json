@@ -7,7 +7,7 @@
   "private": true,
   "main": "./index.js",
   "exports": { ".": "./index.js" },
-  "files": ["index.js", "skills/*/SKILL.md", "skills/*/agents/openai.yaml"],
+  "files": ["index.js", "adapters/opencode/skills.json", "skills/*/SKILL.md", "skills/*/agents/openai.yaml"],
   "keywords": ["pi-package", "skills", "opencode", "handoff"],
   "pi": { "skills": ["./skills"] }
 }
