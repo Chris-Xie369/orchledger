@@ -22,8 +22,8 @@
 - 使用 Agent Skills 官方 [skills-ref](https://github.com/agentskills/agentskills/tree/83021e2be457a9b6679148719c1f6074f0ad975e/skills-ref) 分别校验五项技能。使用[固定校验值的官方 Schema](../tests/check_protocol_schemas.py) 检查 Agent Plugins 1.0.0 的 plugin.json、mcp.json 及 MCP 2026-07-28 的发现、工具列表、成功和错误响应。
 - 保留 2025-11-25、2025-06-18、2025-03-26 和 2024-11-05 的初始化协商。新版在各请求中提供协议版本与客户端能力。测试包含取消等待中的请求、错误后继续处理和重复调用。已发生的写入不会因取消而回滚。见 [MCP 测试](../tests/unit/test_mcp_bridge.py)。
 - [升级演练](../tests/smoke_upgrade.py) 从原标签 v0.4.0 对应的 `b647aa7` 导出代码并安装。旧版登记计划、执行及验证，显式迁移后在新版读取相同任务、计划、执行和验证编号。篡改计划或修改源码会阻止关闭。还原后换到 Claude Code 安装的控制器关闭，旧配置和用户文件仍在。
-- [脚本安装回归](../tests/unit/test_bundle_lifecycle.py) 覆盖预演、备份、更新、恢复、卸载、符号链接、双目录冲突和替换失败。只有旧安装迁移、兼容读取、相关测试、历史记录和原始版权归属保留旧名。旧配置按同一层级回读，项目层优先读取 `.orchledger.json`，再依次检查 `.orch-suite.json` 和 `.orch/config.json`。全局层先读 `~/.orchledger/config.json`，再读 `~/.orch-suite/config.json`。旧的环境变量仍可作为回退。项目账本始终保留在 `.orch/`。
-- 本机使用 Python 3.9.6 检查清单、体检和兼容性，14 个宿主事件探测通过。Python 3.14.9 全量回归通过，mypy 1.18.2 按 Python 3.9 检查 15 个核心模块。中英文 README 的命令分别在新项目中从失败用例跑到结项。
+- [脚本安装回归](../tests/unit/test_bundle_lifecycle.py) 覆盖预演、备份、更新、恢复、卸载、符号链接、双目录冲突和替换失败。旧名只用于迁移、兼容读取、相关测试、历史记录和原始版权归属。仓库根目录的 `.mailmap` 统一旧项目占位署名的显示，既有 Git 对象保持不变。旧配置按同一层级回读，项目层优先读取 `.orchledger.json`，再依次检查 `.orch-suite.json` 和 `.orch/config.json`。全局层先读 `~/.orchledger/config.json`，再读 `~/.orch-suite/config.json`。旧的环境变量仍可作为回退。项目账本始终保留在 `.orch/`。
+- 本机使用 Python 3.9.6 检查清单、体检和兼容性，14 个宿主事件探测通过。Python 3.14.9 全量回归 643 项通过，mypy 1.18.2 按 Python 3.9 检查全部 26 个核心模块。中英文 README 的命令分别在新项目中从失败用例跑到结项。
 
 ## 跨项目交接
 
@@ -38,12 +38,13 @@
 
 ## 复现与发布
 
-下列命令从干净的源码提交运行。按需安装 pytest、jsonschema 和各宿主 CLI。SDK 复测单独使用 Python 3.10+ 和 mcp==2.3.0，不增加用户运行依赖。外部 Schema 校验和公开项目试验需要网络，后者使用 Python 3.14。旧版升级演练需要本地已有 v0.4.0 对应提交。构建使用 Linux 或 macOS，输出目录必须尚不存在。
+下列命令从干净的源码提交运行。按需安装 pytest、mypy==1.18.2、jsonschema 和各宿主 CLI。SDK 复测单独使用 Python 3.10+ 和 mcp==2.3.0，不增加用户运行依赖。外部 Schema 校验和公开项目试验需要网络，后者使用 Python 3.14。旧版升级演练需要本地已有 v0.4.0 对应提交。构建使用 Linux 或 macOS，输出目录必须尚不存在。
 
 ```sh
 python3 scripts/gen_manifests.py --check
 python3 scripts/validate_all.py
 python3 scripts/install.py doctor
+python3 -m mypy --python-version 3.9 core/
 python3 -m pytest tests/unit tests/hooks tests/triggers tests/e2e tests/adversarial -q
 python3 tests/check_protocol_schemas.py
 python3 tests/smoke_upgrade.py
@@ -56,6 +57,6 @@ python3 tests/smoke_mcp_sdk.py dist/v0.5.0/*.mcpb
 (cd dist/v0.5.0 && shasum -a 256 -c SHA256SUMS)
 ```
 
-审查修正了 Windows 启动程序查找和 ZIP 文件名归一化、后台市场同步干扰、Hermes 事件映射、跨项目控制器路径以及归档中可能出现的 Python 缓存。安装包验收还覆盖真实的 GitHub 市场来源、解压目录中的 `./` 市场、工具启动和卸载回读。
+审查修正了 Windows 启动程序查找和 ZIP 文件名归一化、后台市场同步干扰、Hermes 事件映射、跨项目控制器路径以及归档中可能出现的 Python 缓存。扩大类型检查后修正了配置向导取消、宿主环境映射与工作区类型，并要求 SQLite 确认实际新增一条看板消息。全部交接记录已按修正后的核心重跑。安装包验收还覆盖真实的 GitHub 市场来源、解压目录中的 `./` 市场、工具启动和卸载回读。
 
-[PR #5](https://github.com/Chris-Xie369/orchledger/pull/5) 和 [main 的 CI 作业](https://github.com/Chris-Xie369/orchledger/actions/workflows/ci.yml?query=branch%3Amain) 分别核对六项检查。通过后用合并提交构建五个 ZIP、一个 MCPB 和 SHA256SUMS，复验公开下载。请以 [GitHub Release](https://github.com/Chris-Xie369/orchledger/releases/tag/v0.5.0) 的标签、文件和哈希为准。GitHub 自动生成的 Source code 压缩包由平台另行提供。
+[主开发 PR #5](https://github.com/Chris-Xie369/orchledger/pull/5)、发布前的修正与 [main 的 CI 作业](https://github.com/Chris-Xie369/orchledger/actions/workflows/ci.yml?query=branch%3Amain) 分别核对六项检查。通过后用合并提交构建五个 ZIP、一个 MCPB 和 SHA256SUMS，复验公开下载。请以 [GitHub Release](https://github.com/Chris-Xie369/orchledger/releases/tag/v0.5.0) 的标签、文件和哈希为准。GitHub 自动生成的 Source code 压缩包由平台另行提供。

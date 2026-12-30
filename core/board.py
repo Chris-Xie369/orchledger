@@ -201,7 +201,9 @@ class MessageBoard:
                 "INSERT INTO messages (sender, recipient, body, created_at) VALUES (?, ?, ?, ?);",
                 (clean_sender, target, body, ts),
             )
-            msg_id = int(cur.lastrowid)
+            msg_id = cur.lastrowid
+            if cur.rowcount != 1 or msg_id is None:
+                raise BoardError("Board did not confirm a new message.")
             conn.execute("COMMIT;")
             return {
                 "id": msg_id,

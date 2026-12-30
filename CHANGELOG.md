@@ -14,6 +14,7 @@ All notable changes to OrchLedger are documented in this file.
 - Add MCP discovery and per-request metadata for 2026-07-28 while keeping older initialization and ping support. Add `orch_version` and `orch_usage`, check arguments and avoid creating a board on a read.
 - Read existing settings when new paths are absent. Stage upgrades, keep recoverable backups and support explicit migration and removal of script-managed bundles. Stop the previous writer and review hooks before resuming.
 - Rehearse the v0.4.0 upgrade, verify both project marketplaces with real clients and scripted responses, and compare packaged code with the [fixed-edit Click and Packaging handoffs](docs/release-0.5.0.zh-CN.md).
+- Extend type checking to all 26 core modules. Require SQLite to confirm a board message was inserted before reporting success. Map the legacy project author alias to `orchledger` for Git clients that support mailmap.
 
 ## [0.4.0] - 2026-12-23
 

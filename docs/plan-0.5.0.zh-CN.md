@@ -27,4 +27,4 @@
 
 - 01–06 已按[验收记录](release-0.5.0.zh-CN.md)完成。桌面端验证配套程序和本地协议，未在日常账号中安装或更改设置。
 - 07 交付双语安装说明、更新日志、复现步骤和证据。打包时检查 26 个核心文件和本版交接记录。
-- 08 由 [PR #5](https://github.com/Chris-Xie369/orchledger/pull/5)、[main 的 CI](https://github.com/Chris-Xie369/orchledger/actions/workflows/ci.yml?query=branch%3Amain) 和 [v0.5.0 版本页](https://github.com/Chris-Xie369/orchledger/releases/tag/v0.5.0) 留存最终提交、作业及下载记录。合并号和下载哈希在构建后产生，以发布页与 SHA256SUMS 为准。
+- 08 由 [主开发 PR #5](https://github.com/Chris-Xie369/orchledger/pull/5)、发布前的类型检查修正、[main 的 CI](https://github.com/Chris-Xie369/orchledger/actions/workflows/ci.yml?query=branch%3Amain) 和 [v0.5.0 版本页](https://github.com/Chris-Xie369/orchledger/releases/tag/v0.5.0) 留存最终提交、作业及下载记录。合并号和下载哈希在构建后产生，以发布页与 SHA256SUMS 为准。
