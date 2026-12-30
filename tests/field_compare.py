@@ -50,12 +50,20 @@ def prompt(case, sources):
             "\n".join(lines[start - 1:end]))
 
 
-def invoke(text, plugin):
+def trial_settings():
+    # Tool allowlists alone do not prevent a competing plugin from loading.
+    result = subprocess.run(["claude", "plugin", "list", "--json"], check=True, text=True,
+                            capture_output=True, timeout=30)
+    disabled = {p["id"]: False for p in json.loads(result.stdout) if p.get("enabled")}
+    return json.dumps({"disableAllHooks": True, "enabledPlugins": disabled})
+
+
+def invoke(text, plugin, settings):
     cmd = ["claude", "-p", "--no-session-persistence", "--no-chrome", "--strict-mcp-config",
            "--permission-mode", "dontAsk", "--tools", "Skill", "--allowedTools",
            *sorted(f"Skill(orchledger:{name})" for name in SKILLS),
            "--output-format", "stream-json", "--verbose", "--max-turns", "4",
-           "--settings", '{"disableAllHooks":true}', "--setting-sources", "user"]
+           "--settings", settings, "--setting-sources", "user"]
     if plugin:
         cmd.extend(["--plugin-dir", str(plugin)])
     with tempfile.TemporaryDirectory(prefix="field-") as scratch:
@@ -84,7 +92,7 @@ def invoke(text, plugin):
     commands = sorted(n for n in init.get("slash_commands", []) if not n.startswith("orchledger:"))
     ok = (p.returncode == 0 and result.get("subtype") == "success" and not result.get("is_error")
           and bool(result.get("result")) and clean and len(calls) == len(invoked)
-          and init.get("tools") == ["Skill"]
+          and init.get("tools") == ["Skill"] and not any(":" in n for n in others)
           and all(isinstance(n, int) and n >= 0 for n in tokens) and sum(tokens) > 0
           and all(n.startswith("orchledger:") for n in used)
           and set(ours) == (SKILLS if plugin else set()) and bool(init.get("model")))
@@ -110,6 +118,7 @@ def main():
     prompts = [prompt(case, args.sources) for case in cases]
     if Path(__file__).resolve().parents[1] in args.output.resolve().parents:
         ap.error("Store private answers outside the repository.")
+    settings = trial_settings()
     args.output.mkdir(mode=0o700)
     with (args.output / "private.jsonl").open("x", encoding="utf-8") as log:
         for index, case in enumerate(cases):
@@ -120,7 +129,7 @@ def main():
                     text = ("Use the Skill tool to invoke orchledger:orchestrator. In 10 words, "
                             "should I resume while another writer is active?")
                 try:
-                    event = invoke(text, plugin if arm == "B" else None)
+                    event = invoke(text, plugin if arm == "B" else None, settings)
                 except (subprocess.TimeoutExpired, OSError, json.JSONDecodeError) as exc:
                     event = dict(ok=False, status=type(exc).__name__, seconds=None)
                 if args.probe and arm == "B" and "orchledger:orchestrator" not in event.get("used", []):

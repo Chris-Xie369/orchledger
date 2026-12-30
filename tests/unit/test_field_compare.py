@@ -51,13 +51,16 @@ def test_measures_receipts_not_mentions(monkeypatch, error):
         return subprocess.CompletedProcess(cmd, 0, stdout="\n".join(map(json.dumps, rows)))
 
     monkeypatch.setattr(subprocess, "run", offline)
-    event = trial.invoke("test", Path("stub"))
+    event = trial.invoke("test", Path("stub"), "{}")
     assert event["ok"] and event["invoked"] == [skills[0]]
     assert event["used"] == ([] if error else [skills[0]])
     assert event["tokens"] == [11, 3, 0, 5]
-    assert not trial.invoke("test", None)["ok"]
+    assert not trial.invoke("test", None, "{}")["ok"]
+    skills.append("other:diagnose")
+    assert not trial.invoke("test", Path("stub"), "{}")["ok"]
+    skills.pop()
     init["tools"].append("Write")
-    assert not trial.invoke("test", Path("stub"))["ok"]
+    assert not trial.invoke("test", Path("stub"), "{}")["ok"]
     init["tools"].pop()
     del usage["output_tokens"]
-    assert not trial.invoke("test", Path("stub"))["ok"]
+    assert not trial.invoke("test", Path("stub"), "{}")["ok"]
