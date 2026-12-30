@@ -40,3 +40,31 @@ def test_handoff_check_uses_the_source_tree_and_both_bundles(tmp_path):
         archive.writestr("core/role.py", b"changed")
     with pytest.raises(ValueError, match="full.zip"):
         check_handoff_core(tmp_path, evidence, bundles)
+
+
+def test_archive_preserves_source_and_rejects_unsafe_or_changed_entries(tmp_path):
+    from scripts.build_release import pack, verify_archive
+
+    source = tmp_path / "fixture"
+    for d in ("core", "schemas"):
+        (source / d).mkdir(parents=True)
+    (source / "core/check.py").write_bytes(b"example")
+    (source / "schemas/check.json").write_bytes(b"{}")
+    (source / "LICENSE").write_bytes(b"license")
+    archive = tmp_path / "a.mcpb"
+    other = tmp_path / "b.mcpb"
+    for path in (archive, other):
+        pack(source, path, {".": "."})
+        verify_archive(path, source, "unused")
+    assert archive.read_bytes() == other.read_bytes()
+    with zipfile.ZipFile(archive, "a") as z:
+        z.writestr("core/extra.py", "diff")
+    with pytest.raises(ValueError, match="differs"):
+        verify_archive(archive, source, "unused")
+    for i, name in enumerate(("../bad", ".orch/state.json", "/absolute", "C:/path", "ab\\cd", "license")):
+        path = tmp_path / f"{i}.mcpb"
+        path.write_bytes(other.read_bytes())
+        with zipfile.ZipFile(path, "a") as z:
+            z.writestr(name, "bad")
+        with pytest.raises(ValueError):
+            verify_archive(path, source, "unused")

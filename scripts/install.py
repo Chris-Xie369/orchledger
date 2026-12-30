@@ -106,6 +106,8 @@ def install_bundle(
     dest = dest.resolve()
     target = final or dest
 
+    _copy_tree(REPO_ROOT / "LICENSE", dest / "LICENSE", dry_run, copied)
+
     # Always install shared deterministic core & schemas
     _copy_tree(REPO_ROOT / "core", dest / "core", dry_run, copied)
     _copy_tree(REPO_ROOT / "schemas", dest / "schemas", dry_run, copied)
