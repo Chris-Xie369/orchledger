@@ -71,7 +71,7 @@ TOOL_DEFINITIONS: List[Dict[str, Any]] = [
             "properties": {
                 "workspace": {"type": "string"},
                 "files": {"type": "array", "items": {"type": "string"}},
-                "fan_in_threshold": {"type": "integer", "default": 2},
+                "fan_in_threshold": {"type": "integer", "minimum": 1, "default": 2},
             },
             "required": ["workspace", "files"],
         },
@@ -165,7 +165,9 @@ def _dispatch_tool(name: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
     if name == "orch_worktree_analyze":
         ws = Path(str(arguments.get("workspace") or "."))
         files = [str(f) for f in (arguments.get("files") or [])]
-        threshold = int(arguments.get("fan_in_threshold") or 2)
+        threshold = arguments.get("fan_in_threshold", 2)
+        if threshold < 1:
+            raise ValueError("fan_in_threshold must be positive.")
         return worktree.analyze_dependencies(ws, files, fan_in_threshold=threshold)
 
     if name == "orch_board_post":
@@ -201,13 +203,20 @@ def _error(req_id: Any, code: int, message: str, **data: Any) -> Dict[str, Any]:
     error: Dict[str, Any] = {"code": code, "message": message}
     if data:
         error["data"] = data
-    return {"jsonrpc": "2.0", "id": req_id, "error": error}
+    # MCP omits an unidentifiable request ID. Its RequestId excludes null.
+    response: Dict[str, Any] = {"jsonrpc": "2.0", "error": error}
+    if req_id is not None:
+        response["id"] = req_id
+    return response
 
 
 def handle_jsonrpc_request(request: Any, *, legacy: bool = True) -> Optional[Dict[str, Any]]:
     """Dispatch one request. Direct users default to an established legacy connection."""
-    if not isinstance(request, dict) or request.get("jsonrpc") != "2.0" or not isinstance(request.get("method"), str):
+    if not isinstance(request, dict):
         return _error(None, -32600, "Invalid Request")
+    if request.get("jsonrpc") != "2.0" or not isinstance(request.get("method"), str):
+        key = request.get("id")
+        return _error(key if type(key) in (str, int) else None, -32600, "Invalid Request")
     if "id" not in request:
         return None
     req_id, method = request["id"], request["method"]

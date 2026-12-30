@@ -90,3 +90,24 @@ def test_failed_swap_recovers_previous_bundle(tmp_path: Path, monkeypatch) -> No
     with pytest.raises(OSError, match="in use"):
         install.manage_bundle("codex", [], dest, False)
     assert (dest / "skills/boost/SKILL.md").exists()
+
+
+def test_linked_controller_and_backup_are_refused(tmp_path):
+    dest, other = tmp_path / "orchledger", tmp_path / "other"
+    other.mkdir()
+    install.manage_bundle("codex", [], dest, False)
+    script = dest / "core/orchctl.py"
+    script.rename(other / "original")
+    try:
+        script.symlink_to(other / "original")
+    except OSError:
+        pytest.skip("Host does not support symlinks")
+    with pytest.raises(ValueError, match="isolated"):
+        install.manage_bundle("codex", [], dest, False, uninstall=True)
+    assert script.is_symlink() and script.is_file()
+    plugins = tmp_path / "another"
+    plugins.mkdir()
+    (plugins / ".orchledger-backups").symlink_to(other, target_is_directory=True)
+    with pytest.raises(ValueError, match="backup directory"):
+        install.manage_bundle("codex", [], plugins / "orchledger", False)
+    assert list(other.iterdir()) == [other / "original"]

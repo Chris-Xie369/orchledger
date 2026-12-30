@@ -212,14 +212,17 @@ def _check_target(path: Path, host: str, *, legacy: bool = False) -> None:
     """Only move a known bundle, never a workspace, host profile, or unrelated folder."""
     if path.is_symlink() or not path.is_dir():
         raise ValueError(f"Expected an installation directory, not a link or file: {path}")
-    if (path / ".git").exists() or (path / ".orch").exists() or not (path / "core/orchctl.py").is_file():
+    controller = path / "core/orchctl.py"
+    if ((path / ".git").exists() or (path / ".orch").exists()
+            or not controller.is_file() or controller.resolve() != controller):
         raise ValueError(f"Not an isolated OrchLedger installation: {path}")
     marker = path / ".orchledger-install.json"
     if legacy:
         # The 0.4 installer did not create receipts. Recognize both core and host files.
         evidence = {"antigravity": "plugin.json", "claude-code": ".claude-plugin/plugin.json",
                     "codex": "config.toml", "hermes": "config.json", "opencode": "opencode.json"}
-        if host not in evidence or marker.exists():
+        if (host not in evidence or marker.exists() or marker.is_symlink()
+                or any((path / key).resolve() != path / key for key in ("core/__init__.py", evidence[host]))):
             raise ValueError(f"Not a legacy installation: {path}")
         core = (path / "core/__init__.py").read_text(encoding="utf-8")
         if '__display_name__ = "OrchLedger"' not in core or not (path / evidence[host]).is_file():

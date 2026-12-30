@@ -62,3 +62,16 @@ def test_standalone_claude_bundle_resolves_from_its_own_root(tmp_path):
     assert "hooks" not in plugin and (dest / "hooks/hooks.json").is_file()
     assert (dest / "core/mcp_bridge.py").is_file()
     assert not (dest / ".claude-plugin/marketplace.json").exists()
+
+
+def test_plugin_build_includes_agent_instructions_and_ignores_bytecode(tmp_path):
+    from core import build_info
+
+    path = tmp_path / "adapters/claude-code/agents/agent.md"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"original")
+    baseline = build_info(tmp_path)["build_id"]
+    (path.parent / "unrelated.pyc").write_bytes(b"cache")
+    assert build_info(tmp_path)["build_id"] == baseline
+    path.write_bytes(b"updated")
+    assert build_info(tmp_path)["build_id"] != baseline

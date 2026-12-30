@@ -197,8 +197,57 @@ def test_stdio_recovers_from_malformed_data_and_ignores_notifications():
     result = subprocess.run([sys.executable, str(REPO_ROOT / "core/mcp_bridge.py")],
                             input=b"\n".join(lines) + b"\n", capture_output=True, timeout=15, check=True)
     rows = [json.loads(line) for line in result.stdout.splitlines()]
-    assert sorted(row["error"]["code"] for row in rows if row["id"] is None) == [-32700, -32700, -32600]
-    known = {r["id"]: r for r in rows if r["id"] is not None}
+    assert sorted(row["error"]["code"] for row in rows if "id" not in row) == [-32700, -32700, -32600]
+    known = {r["id"]: r for r in rows if "id" in r}
     assert len(rows) == 7 and known[2]["result"] == {}
     assert known[3]["error"]["code"] == -32602
     assert "tools" in known[4]["result"] and not result.stderr
+
+
+def test_malformed_request_ids_are_omitted_and_known_ids_preserved():
+    for invalid in (None, True, 0.5, [], {}):
+        reply = mcp_bridge.handle_jsonrpc_request({"jsonrpc": "2.0", "id": invalid, "method": "tools/list"})
+        assert "id" not in reply and reply["error"]["code"] == -32600
+    assert mcp_bridge.handle_jsonrpc_request({"jsonrpc": "2.0", "id": 0})["id"] == 0
+    args = {"workspace": ".", "files": ["test.py"], "fan_in_threshold": 0}
+    assert _rpc("tools/call", {"name": "orch_worktree_analyze", "arguments": args})["result"]["isError"]
+
+
+def test_stdio_cancellation_skips_queue_and_preserves_later_requests(monkeypatch):
+    from io import BytesIO
+    import threading
+    from types import SimpleNamespace
+
+    calls, output = [], BytesIO()
+    started, resume = threading.Event(), threading.Event()
+    meta = {mcp_bridge.NS + "protocolVersion": mcp_bridge.MCP_PROTOCOL_VERSION,
+            mcp_bridge.NS + "clientCapabilities": {}}
+
+    def fake_dispatch(name, args):
+        calls.append(args["prompt"])
+        if args["prompt"] == "running":
+            started.set()
+            assert resume.wait(5)
+        return {"ok": True}
+
+    def request(key, prompt):
+        params = {"_meta": meta, "name": "orch_route", "arguments": {"prompt": prompt}}
+        return json.dumps(dict(jsonrpc="2.0", id=key, method="tools/call", params=params)).encode() + b"\n"
+
+    def inputs():
+        yield request(1, "running")
+        assert started.wait(5)
+        yield request(2, "pending")
+        for key in (1, 2, 99):
+            yield json.dumps(dict(jsonrpc="2.0", method="notifications/cancelled",
+                                  params={"requestId": key})).encode() + b"\n"
+        yield request(3, "next")
+        resume.set()
+
+    monkeypatch.setattr(mcp_bridge, "_dispatch_tool", fake_dispatch)
+    streams = SimpleNamespace(stdin=SimpleNamespace(buffer=inputs()), stdout=SimpleNamespace(buffer=output))
+    monkeypatch.setattr(mcp_bridge, "sys", streams)
+    assert mcp_bridge.main() == 0
+    assert calls == ["running", "next"]
+    reply, = [json.loads(line) for line in output.getvalue().splitlines()]
+    assert reply["id"] == 3 and not reply["result"]["isError"]

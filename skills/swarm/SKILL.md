@@ -20,9 +20,11 @@ allowed-tools: Bash Read Grep Glob Edit Write
 commander** from **write-scoped workers** backed by `core/worktree.py` and
 `core/board.py`.
 
-Resolve `ORCHCTL` to the absolute path of the installed `core/orchctl.py`
-using the [orchestrator setup](../orchestrator/SKILL.md). Substitute that path
-in tool calls that start a fresh shell.
+Run from the user's project root. Use an explicitly configured `ORCHCTL` or
+resolve `core/orchctl.py` against the trusted plugin root (the parent of the
+installed `skills/` folder). Set `ORCHCTL` to that absolute path in each new
+shell. For a standalone skill, install the controller separately. Stop if
+`python3 "$ORCHCTL" version` cannot confirm the expected installation.
 
 ## Commander Rules
 

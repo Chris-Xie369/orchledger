@@ -15,8 +15,9 @@ def build_info(root: Path = Path(__file__).resolve().parent.parent) -> Dict[str,
     root = root.resolve()
     patterns = (
         "core/*.py", "schemas/*.json", "skills/**/*.md", "rules/*.md",
-        "plugin.json", "mcp.json", "manifest.json", "adapters/*/hooks.json",
-        "adapters/claude-code/hooks/hooks.json", ".agents/plugins/marketplace.json",
+        "plugin.json", "mcp.json", "manifest.json", "agents/*.md", "AGENTS.md",
+        "adapters/**/*.json", "adapters/**/*.js", "adapters/*/config.toml",
+        "adapters/*/agents/*.md", "adapters/*/AGENTS.md", ".agents/plugins/marketplace.json",
         ".claude-plugin/marketplace.json", "hooks.json", "hooks/hooks.json", ".claude-plugin/plugin.json",
         "plugins/*.js", "plugins/orch-guard-v2/*.js", "opencode.json", "opencode-v2.json", "config.json", "config.toml", "config.fragment.yaml",
     )

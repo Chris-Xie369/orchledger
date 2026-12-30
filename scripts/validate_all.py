@@ -15,7 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from core import config, ledger  # noqa: E402
+from core import __version__, config, ledger  # noqa: E402
 
 FORBIDDEN_NAME_PREFIXES = ("antigravity", "gemini", "claude", "cursor")
 PORTABLE_SKILL_FIELDS = frozenset(
@@ -126,8 +126,16 @@ def check_manifests(errors: List[str], notes: List[str]) -> None:
     for path in ("plugin.json", "mcp.json", ".agents/plugins/marketplace.json",
                  ".claude-plugin/marketplace.json", "adapters/claude-desktop/manifest.json"):
         try:
-            json.loads((REPO_ROOT / path).read_text(encoding="utf-8"))
-        except (ValueError, OSError) as exc:
+            record = json.loads((REPO_ROOT / path).read_text(encoding="utf-8"))
+            if path.endswith("marketplace.json"):
+                if record.get("name") != "orchledger-marketplace" or [e["name"] for e in record["plugins"]] != ["orchledger"]:
+                    errors.append(f"Unexpected marketplace identity in {path}")
+            elif path == "mcp.json":
+                if set(record["mcpServers"]) != {"orchledger"} or record["mcpServers"]["orchledger"]["type"] != "stdio":
+                    errors.append("Expected the local orchledger STDIO server.")
+            elif record.get("name") != "orchledger" or record.get("version") != __version__:
+                errors.append(f"Unexpected name or version in {path}")
+        except (ValueError, OSError, KeyError, AttributeError, TypeError) as exc:
             errors.append(f"Invalid or missing {path}: {exc}")
     if not root_manifest_path.exists():
         errors.append("Missing native Antigravity plugin.json.")
@@ -144,6 +152,9 @@ def check_manifests(errors: List[str], notes: List[str]) -> None:
         errors.append("Invalid JSON in plugin.json: {0}".format(exc))
         return
 
+    if (manifest.get("name"), manifest.get("displayName"), manifest.get("version")) != (
+            "orchledger", "OrchLedger", __version__):
+        errors.append("Unexpected Antigravity identity.")
     unknown_keys = set(manifest.keys()) - ROOT_PLUGIN_ALLOWED_FIELDS
     if unknown_keys:
         errors.append(
@@ -177,6 +188,8 @@ def check_manifests(errors: List[str], notes: List[str]) -> None:
         try:
             cc_manifest = json.loads(cc_manifest_path.read_text(encoding="utf-8"))
             cc_name = str(cc_manifest.get("name") or "")
+            if cc_name != "orchledger" or cc_manifest.get("version") != __version__:
+                errors.append("Unexpected Claude Code identity.")
             if any(cc_name.lower().startswith(p) for p in FORBIDDEN_NAME_PREFIXES):
                 errors.append(
                     "Claude Code plugin name '{0}' uses forbidden prefix.".format(cc_name)
