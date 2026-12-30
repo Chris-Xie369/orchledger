@@ -8,7 +8,15 @@
 
 ## 五个独立技能
 
-[ChatGPT 网页版](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt)允许导入时，在 Plugins → Add ZIP file 中选择 [plugin.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-plugin.zip)。只支持技能目录的客户端可解压 [skills.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-skills.zip)，导入五个目录。拉取 Git 仓库时客户端可能需要 Git。下面每组命令对应一个终端客户端。同一客户端只启用一个来源。
+### ChatGPT 网页版
+
+下载[插件 ZIP](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-plugin.zip)，不要解压。打开[插件页](https://chatgpt.com/plugins)，点 **添加 → 上传插件压缩包 → 点击上传**，选文件后点 **添加插件**。看到 OrchLedger、版本 0.7.0 和 5 个技能后，点 **连接 → 在聊天中试用**。也可以在新对话输入 `@OrchLedger`。
+
+没有上传菜单时请查看[账号和工作区限制](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt)。导入的个人副本不会自动更新。移除前先在 **更多操作** 里断开连接，只删除自己的副本。普通聊天看不到本地项目时，粘贴去除敏感信息的交接摘要即可。
+
+### 技能目录
+
+只接收技能目录的客户端可解压 [skills.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-skills.zip) 并导入五个目录。拉取源码时客户端可能需要 Git。同一客户端只启用一个来源。
 
 ### Claude Code
 
@@ -47,6 +55,8 @@ codex plugin add orchledger@orchledger-marketplace
 | Antigravity | `agy plugin install ./orchledger` | `agy plugin uninstall orchledger` |
 
 Antigravity 先将 [antigravity.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-antigravity.zip) 解压到 `orchledger`。先审阅源码，确认可信后再用 Grok 的 `--trust`。Kimi、Muse 和 Qwen 命令在解压后的 [source.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-source.zip) 根目录运行。OpenCode V1 可在插件列表加载解压后的 `index.js`。未固定版本的仓库安装跟随默认分支。更换标签前先移除旧插件和市场，更新后重启客户端。
+
+Qwen Code 也可用 `qwen extensions sources add Chris-Xie369/orchledger` 添加项目市场，用 `qwen extensions sources remove orchledger-marketplace` 移除来源。添加来源后还需选择插件安装。同一客户端只安装一份。
 
 ## 本地增强版
 

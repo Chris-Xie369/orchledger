@@ -20,9 +20,11 @@ English · [简体中文](README.zh-CN.md)
 https://github.com/Chris-Xie369/orchledger.git
 ```
 
-**ChatGPT / Codex**　If **OrchLedger** appears in your plugin sources, select it and install. If your ChatGPT web account offers **Plugins → Add ZIP file**, import the [skills plugin ZIP](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-plugin.zip). Imported copies do not receive automatic updates.
+**ChatGPT web**　Download the [plugin ZIP](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-plugin.zip) and leave it zipped. In [Plugins](https://chatgpt.com/plugins), choose **Add** and the ZIP upload option. Select the file, add the plugin, then choose **Connect → Try in chat**. Your account needs upload access.
 
-The five skills need no extra runtime. [Public listing status](https://github.com/Chris-Xie369/orchledger/issues/11) · [Add a marketplace, use other clients or uninstall](docs/guide.md) · [Read before upgrading](docs/migration-0.7.0.md)
+**Codex**　Choose **OrchLedger** in your plugin sources and install. [Add the project marketplace](docs/guide.md#codex) if needed.
+
+The five skills need no extra runtime. [Public listing status](https://github.com/Chris-Xie369/orchledger/issues/11) · [Other clients and removal](docs/guide.md) · [Read before upgrading](docs/migration-0.7.0.md)
 
 ## Use
 
@@ -36,6 +38,6 @@ Before switching assistants, ask for a `HANDOFF.md` in your project. Give the ne
 
 ## Uninstall
 
-Remove `orchledger` from the same client's plugin list. Keep your handoff and `.orch/` to retain project records.
+Remove `orchledger` in your client's plugin list. In ChatGPT web, use **More → Disconnect** before deleting your personal copy. Keep the handoff and `.orch/` to retain project records.
 
 [Changelog](CHANGELOG.md) · [Releases](https://github.com/Chris-Xie369/orchledger/releases) · [Report an issue](https://github.com/Chris-Xie369/orchledger/issues)

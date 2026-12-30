@@ -20,9 +20,11 @@
 https://github.com/Chris-Xie369/orchledger.git
 ```
 
-**ChatGPT / Codex**　已加载项目市场时，在插件目录选择 **OrchLedger** 来源，点安装。若网页版提供 **Plugins → Add ZIP file**，可导入[技能插件 ZIP](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-plugin.zip)。导入的副本不会自动更新。
+**ChatGPT 网页版**　下载[插件 ZIP](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-plugin.zip)，不用解压。在[插件页](https://chatgpt.com/plugins)点 **添加 → 上传插件压缩包**，选文件，点 **添加插件 → 连接 → 在聊天中试用**。需要账号有上传权限。
 
-五个技能无需额外运行环境。[公共目录进度](https://github.com/Chris-Xie369/orchledger/issues/11) · [首次添加市场、其他客户端和卸载](docs/guide.zh-CN.md) · [旧版用户升级前请读](docs/migration-0.7.0.md)
+**Codex**　已添加项目市场时，选择 **OrchLedger** 来源并安装。首次添加见[安装手册](docs/guide.zh-CN.md#codex)。
+
+五个技能无需额外运行环境。[公共目录进度](https://github.com/Chris-Xie369/orchledger/issues/11) · [其他客户端和卸载](docs/guide.zh-CN.md) · [旧版用户升级前请读](docs/migration-0.7.0.md)
 
 ## 使用
 
@@ -36,6 +38,6 @@ https://github.com/Chris-Xie369/orchledger.git
 
 ## 卸载
 
-在原客户端的插件列表中移除 `orchledger`。保留交接单和 `.orch/` 就能保留项目记录。
+在原客户端的插件列表中移除 `orchledger`。ChatGPT 网页版的个人副本在 **更多操作 → 断开连接** 后可删除。保留交接单和 `.orch/` 就能保留项目记录。
 
 [更新日志](CHANGELOG.zh-CN.md) · [发布版本](https://github.com/Chris-Xie369/orchledger/releases) · [反馈问题](https://github.com/Chris-Xie369/orchledger/issues)
