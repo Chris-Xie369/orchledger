@@ -18,7 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from core import build_info
+from core import __version__, build_info
 from core.ledger import _orch_lock
 from core.manifests import dump_json, hooks_for
 
@@ -99,10 +99,12 @@ def install_bundle(
     skills: List[str],
     dest: Path,
     dry_run: bool = False,
+    final: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Install selected skills, shared core, schemas, and host adapter files into dest."""
     copied: List[str] = []
     dest = dest.resolve()
+    target = final or dest
 
     # Always install shared deterministic core & schemas
     _copy_tree(REPO_ROOT / "core", dest / "core", dry_run, copied)
@@ -150,32 +152,33 @@ def install_bundle(
         _copy_tree(REPO_ROOT / "adapters" / host, dest, dry_run, copied)
         _copy_tree(REPO_ROOT / "rules", dest / "rules", dry_run, copied)
         if host in ("codex", "hermes"):
-            write_config("hooks.json", hooks_for(host, quote(dest / "core/guard.py"), python))
+            write_config("hooks.json", hooks_for(host, quote(target / "core/guard.py"), python))
         if host == "opencode":
             config = read_config("adapters/opencode/opencode.json")
-            config["instructions"] = [str(dest / "AGENTS.md"), str(dest / "rules/AGENTS.md")] + [
-                str(dest / "skills" / skill / "SKILL.md") for skill in skills
+            config["instructions"] = [str(target / "AGENTS.md"), str(target / "rules/AGENTS.md")] + [
+                str(target / "skills" / skill / "SKILL.md") for skill in skills
             ]
-            config["plugin"] = [(dest / "plugins/orch-guard.js").as_uri()]
-            config["mcp"]["orchledger"]["command"] = [python, str(dest / "core/mcp_bridge.py")]
+            config["plugin"] = [(target / "plugins/orch-guard.js").as_uri()]
+            config["mcp"]["orchledger"]["command"] = [python, str(target / "core/mcp_bridge.py")]
             write_config("opencode.json", config)
             # V2 loads a directory with setup(ctx), while V1 needs a file URL.
             plugin_dir = dest / "plugins" / "orch-guard-v2"
             _copy_tree(REPO_ROOT / "adapters/opencode-v2", plugin_dir, dry_run, copied)
             config.pop("plugin")
-            config["plugins"] = [str(plugin_dir)]
+            config["plugins"] = [str(target / plugin_dir.relative_to(dest))]
             write_config("opencode-v2.json", config)
         elif host == "hermes":
             config = read_config("adapters/hermes/config.json")
-            config["skills_dir"] = str(dest / "skills")
-            config["rules_file"] = str(dest / "rules/AGENTS.md")
-            config["guard_command"] = "{} {} --host hermes".format(python, quote(dest / "core/guard.py"))
-            config["ctl_command"] = "{} {}".format(python, quote(dest / "core/orchctl.py"))
-            config["mcp_bridge"]["command"] = [python, str(dest / "core/mcp_bridge.py")]
+            config["skills_dir"] = str(target / "skills")
+            config["rules_file"] = str(target / "rules/AGENTS.md")
+            config["guard_command"] = "{} {} --host hermes".format(python, quote(target / "core/guard.py"))
+            config["ctl_command"] = "{} {}".format(python, quote(target / "core/orchctl.py"))
+            config["mcp_bridge"]["command"] = [python, str(target / "core/mcp_bridge.py")]
             write_config("config.json", config)
     elif host == "all":
         _copy_tree(REPO_ROOT / "adapters", dest / "adapters", dry_run, copied)
 
+    write_config(".orchledger-install.json", {"name": "orchledger", "host": host, "version": __version__})
     return {
         "host": host,
         "skills": skills,
@@ -186,49 +189,95 @@ def install_bundle(
     }
 
 
-def _existing_antigravity_install(dest: Path) -> bool:
-    if not dest.exists():
-        return False
-    if not dest.is_dir():
-        raise ValueError("Antigravity installation destination is not a directory.")
-    if any(dest.iterdir()):
-        manifest = dest / "plugin.json"
-        installed = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else None
-        if not isinstance(installed, dict) or installed.get("name") != "orchledger":
-            raise ValueError("Choose an empty directory or an existing OrchLedger installation (plugin ID orchledger).")
-    return True
+def _check_target(path: Path, host: str, *, legacy: bool = False) -> None:
+    """Only move a known bundle, never a workspace, host profile, or unrelated folder."""
+    if path.is_symlink() or not path.is_dir():
+        raise ValueError(f"Expected an installation directory, not a link or file: {path}")
+    if (path / ".git").exists() or (path / ".orch").exists() or not (path / "core/orchctl.py").is_file():
+        raise ValueError(f"Not an isolated OrchLedger installation: {path}")
+    marker = path / ".orchledger-install.json"
+    if legacy:
+        # The 0.4 installer did not create receipts. Recognize both core and host files.
+        evidence = {"antigravity": "plugin.json", "claude-code": ".claude-plugin/plugin.json",
+                    "codex": "config.toml", "hermes": "config.json", "opencode": "opencode.json"}
+        if host not in evidence or marker.exists():
+            raise ValueError(f"Not a legacy installation: {path}")
+        core = (path / "core/__init__.py").read_text(encoding="utf-8")
+        if '__display_name__ = "OrchLedger"' not in core or not (path / evidence[host]).is_file():
+            raise ValueError(f"Cannot identify legacy {host} installation: {path}")
+        return
+    if not marker.is_file() or marker.is_symlink():
+        raise ValueError(f"Missing installation receipt in {path}. Choose a separate empty directory.")
+    info = json.loads(marker.read_text(encoding="utf-8"))
+    if not isinstance(info, dict) or info.get("name") != "orchledger" or info.get("host") != host:
+        raise ValueError(f"Receipt does not match orchledger for {host}: {path}")
 
 
-def install_antigravity(skills: List[str], dest: Path, dry_run: bool) -> Dict[str, Any]:
-    """Stage the new bundle and retain the previous installation outside plugin discovery."""
+def manage_bundle(host: str, skills: List[str], dest: Path, dry_run: bool, *,
+                  uninstall: bool = False, migrate: bool = False) -> Dict[str, Any]:
+    """Stage an update with final runtime paths, keeping the old directory for recovery."""
     if dest.is_symlink():
-        raise ValueError("Use the actual Antigravity installation directory instead of a symlink.")
+        raise ValueError(f"Installation directory must not be a symlink: {dest}")
     dest = dest.resolve()
-    summary = install_bundle("antigravity", skills, dest, dry_run=True)
-    summary.update(bundle="full" if skills else "ledger", dry_run=dry_run)
-    if dry_run:
-        summary["replaces_existing"] = _existing_antigravity_install(dest)
-        return summary
-
-    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest in (Path.home().resolve(), REPO_ROOT) or dest in REPO_ROOT.parents:
+        raise ValueError("Use a dedicated installation directory.")
     parent = dest.parent.parent if dest.parent.name == "plugins" else dest.parent
     backups = parent / ".orchledger-backups"
+    if backups.is_symlink() or backups == dest or backups in dest.parents:
+        raise ValueError("Choose an installation outside the installer backup directory.")
+    legacy = dest.with_name("orch-suite") if dest.name == "orchledger" and host != "all" else None
+
+    def previous() -> Optional[Path]:
+        if dest.is_symlink():
+            raise ValueError("Refusing to move a link.")
+        if not uninstall and legacy and (legacy.exists() or legacy.is_symlink()):
+            if not migrate or dest.exists():
+                raise ValueError(f"Legacy directory exists: {legacy}. Stop the host and use --migrate "
+                                 "with an absent new destination, or resolve the two installations first.")
+            _check_target(legacy, host, legacy=True)
+            return legacy
+        if migrate:
+            raise ValueError("No adjacent legacy installation to migrate.")
+        if not dest.exists():
+            if uninstall:
+                raise ValueError(f"No installation at {dest}")
+            return None
+        if not uninstall and dest.is_dir() and not any(dest.iterdir()):
+            return dest
+        _check_target(dest, host)
+        return dest
+
+    current = previous()
+    if uninstall:
+        summary: Dict[str, Any] = {"host": host, "dest": str(dest), "operation": "uninstall"}
+    else:
+        summary = install_bundle(host, skills, dest, dry_run=True)
+        summary.update(bundle="full" if skills == available_skills() else "selected" if skills else "ledger")
+    summary.update(dry_run=dry_run, replaces_existing=current is not None,
+                   previous=str(current) if current else None)
+    if dry_run:
+        return summary
+    dest.parent.mkdir(parents=True, exist_ok=True)
     with _orch_lock(backups):
-        summary["replaces_existing"] = _existing_antigravity_install(dest)
-        backup = None
-        with tempfile.TemporaryDirectory(prefix=".orchledger-install-", dir=backups) as temp:
+        with tempfile.TemporaryDirectory(prefix="stage-", dir=backups) as temp:
             staged = Path(temp) / "bundle"
-            install_bundle("antigravity", skills, staged)
-            if summary["replaces_existing"]:
-                backup = Path(tempfile.mkdtemp(prefix="previous-", dir=backups)) / dest.name
-                dest.rename(backup)
+            if not uninstall:
+                install_bundle(host, skills, staged, final=dest)
+            if previous() != current:
+                raise ValueError("Installation changed during staging.")
+            backup = None
+            if current is not None:
+                backup = Path(tempfile.mkdtemp(prefix="previous-", dir=backups)) / current.name
+                current.rename(backup)
             try:
-                staged.rename(dest)
+                if not uninstall:
+                    staged.rename(dest)
             except OSError:
-                if backup is not None:
-                    backup.rename(dest)
+                if backup is not None and current is not None:
+                    backup.rename(current)
                 raise
-        summary["build"] = build_info(dest)
+        if not uninstall:
+            summary["build"] = build_info(dest)
         summary["backup"] = str(backup) if backup is not None else None
     return summary
 
@@ -378,22 +427,28 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_inst.add_argument("--dest", default=None, help="Target installation directory")
     p_inst.add_argument("--dry-run", action="store_true", help="Preview installation without writing")
 
+    p_inst.add_argument("--migrate", action="store_true", help="Back up an adjacent legacy bundle before installing")
+    p_remove = sub.add_parser("uninstall", help="Move a script-installed bundle to a recovery directory")
+    p_remove.add_argument("--host", required=True, choices=list(SUPPORTED_INSTALL_HOSTS))
+    p_remove.add_argument("--dest", help="Installation to move")
+    p_remove.add_argument("--dry-run", action="store_true")
+
     p_doc = sub.add_parser("doctor", help="Verify environment, schemas, SQLite WAL, and 4-host hooks")
     p_doc.add_argument("--json", action="store_true", help="Output JSON report")
 
     args = parser.parse_args(argv)
 
-    if args.command == "install":
-        if args.bundle == "ledger" and (args.host != "antigravity" or args.all or args.skills):
-            parser.error("--bundle ledger is Antigravity-only and takes no skill selection")
-        ledger_only = args.host == "antigravity" and not (args.bundle == "full" or args.skills or args.all)
-        selected = [] if ledger_only else _resolve_selected_skills("all" if args.all else args.skills or "all")
-        dest_path = Path(args.dest) if args.dest else _default_dest(args.host)
+    if args.command in ("install", "uninstall"):
+        dest_path = Path(args.dest).expanduser() if args.dest else _default_dest(args.host)
         try:
-            if args.host == "antigravity":
-                summary = install_antigravity(selected, dest_path, args.dry_run)
+            if args.command == "uninstall":
+                summary = manage_bundle(args.host, [], dest_path, args.dry_run, uninstall=True)
             else:
-                summary = install_bundle(args.host, selected, dest_path, dry_run=args.dry_run)
+                if args.bundle == "ledger" and (args.host != "antigravity" or args.all or args.skills):
+                    parser.error("--bundle ledger is Antigravity-only and takes no skill selection")
+                ledger_only = args.host == "antigravity" and not (args.bundle == "full" or args.skills or args.all)
+                selected = [] if ledger_only else _resolve_selected_skills("all" if args.all else args.skills or "all")
+                summary = manage_bundle(args.host, selected, dest_path, args.dry_run, migrate=args.migrate)
         except (OSError, ValueError) as exc:
             parser.error(str(exc))
         sys.stdout.write(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
