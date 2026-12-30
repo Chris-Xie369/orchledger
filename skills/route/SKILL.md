@@ -1,66 +1,33 @@
 ---
 name: route
 description: >-
-  Classify a task request deterministically and route it to direct execution,
-  orch-loop, orch-boost (DeepInvestigator or DeepCoder), orch-swarm, or
-  orch-teamwork while respecting the active run mutex lock. Use when starting a
-  non-trivial task and choosing the right orchestration mode.
+  Decide whether a coding task needs a plan or can be answered directly. Use for workflow selection, triage, or choosing where a handoff belongs. 判断是否需要计划、选择协作方式。
 license: MIT
-compatibility: Cross-platform (Agent Skills 1.0, Claude Code, Codex CLI, Hermes-Agent, Antigravity)
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
   mode: orch-route
   schema_version: "1.0.0"
-allowed-tools: Bash Read Grep Glob
 ---
 
-# `orch-route`: Deterministic Intent Router
+# Choose a workflow
 
-`orch-route` prevents under-orchestrating high-risk work and over-orchestrating
-simple questions by scoring the user request through `core/orchctl.py route`
-and checking `.orch/active_run.json` before launching any mode.
+Recommend one path and give a short reason. Stay read-only. A routing request alone does not authorize edits, starting a run or delegating work.
 
-Run from the user's project root. Use an explicitly configured `ORCHCTL` or
-resolve `core/orchctl.py` against the trusted plugin root (the parent of the
-installed `skills/` folder). Set `ORCHCTL` to that absolute path in each new
-shell. For a standalone skill, install the controller separately. Stop if
-`python3 "$ORCHCTL" version` cannot confirm the expected installation.
+1. Check for an existing task first. “Continue”, “take over”, “接手”, “还差什么” or “验收” usually refer to prior work. Check the project and task identity, known constraints, and the last accessible handoff. If missing, ambiguous, inaccessible or inconsistent, state the gap. Never invent progress or start over silently.
+2. Prefer the existing workflow if a run is active. If it is halted or the previous writer may still be active, report that and pause. Do not edit `.orch/` or bypass a required check.
+3. Use the first matching row below. Keep a simple question or a spelling correction simple.
 
-## Routing Workflow
+| Request | Next step |
+| --- | --- |
+| Review a milestone or sequence of releases | **teamwork** for the milestone checklist |
+| Resume, assess outstanding work or accept one task | **orchestrator** for a read-only comparison |
+| Diagnose an intermittent failure or test a risky change | **boost** for a reproducer and counterexample |
+| Divide independent changes across files or workers | **swarm** for ownership and dependencies |
+| Plan and implement one bounded change | **orchestrator** for scope and tests |
+| Explain something or handle a trivial edit | Respond directly within the user's request |
 
-### Step 1: Check Active Run Mutex
+If the recommended skill is unavailable, describe its next step in plain language. Example — “The backend contract is still open. Agree on the fields before splitting the UI and API work.”
 
-Before routing to a new orchestration skill, inspect whether a run already holds
-the `.orch/active_run.json` mutex lock:
+## Local integration
 
-```bash
-python3 "$ORCHCTL" status
-```
-
-- If an active run exists (`PLANNING`, `EXECUTING`, `REPLAN_REQUIRED`,
-  `REVIEWING`), continue inside that `active_mode` or close it cleanly before
-  switching.
-- If the active run is `HALTED`, stop immediately and present diagnostics rather
-  than routing around the circuit breaker.
-
-### Step 2: Run Deterministic Classifier
-
-```bash
-python3 "$ORCHCTL" route --prompt "<user request>"
-```
-
-The classifier emits JSON with `target`, optional `boost_track`, `confidence`,
-`matched_signals`, and `rationale`.
-
-### Step 3: Dispatch to Downstream Workflow
-
-| Target | When Selected | Action |
-| :--- | :--- | :--- |
-| `direct` | Pure Q&A, explanations, status checks, single-line typo edits | Answer or edit directly without initializing `.orch/` |
-| `orch-loop` | Scoped feature/fix needing plan-execute-verify & replan triggers | Load `skills/orchestrator/SKILL.md` |
-| `orch-boost` | Flaky/race/deadlock/memory-leak bugs (`DeepInvestigator`) or adversarial/high-risk engineering (`DeepCoder`) | Load `skills/boost/SKILL.md` |
-| `orch-swarm` | Independent multi-file/module fan-out with worktrees & shared board | Load `skills/swarm/SKILL.md` |
-| `orch-teamwork` | Multi-milestone, multi-day, or four-gate audited delivery | Load `skills/teamwork/SKILL.md` |
-
-See [references/routing-matrix.md](./references/routing-matrix.md) for the full
-bilingual signal table and tie-breaking rules.
+The skill works on its own. Use only the host's permitted tools. Do not download or enable services. If the user has opted into a managed project, follow its authorized checks before acting. The full integration includes `references/controller.md`. If required checks are unavailable, stay read-only and explain the gap. Never modify `.orch/` by hand.

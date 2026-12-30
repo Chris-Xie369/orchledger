@@ -1,0 +1,16 @@
+{
+  "name": "orchledger-marketplace",
+  "owner": {
+    "name": "Chris-Xie369"
+  },
+  "metadata": {
+    "description": "Project marketplace for OrchLedger."
+  },
+  "plugins": [
+    {
+      "name": "orchledger",
+      "source": "./",
+      "version": "0.7.0"
+    }
+  ]
+}

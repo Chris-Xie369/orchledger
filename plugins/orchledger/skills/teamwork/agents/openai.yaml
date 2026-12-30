@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review milestones"
+  short_description: "Review a milestone against its acceptance criteria"
+  default_prompt: "Use $teamwork. Review this milestone and list the remaining acceptance gaps."

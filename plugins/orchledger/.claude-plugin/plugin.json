@@ -1,0 +1,11 @@
+{
+  "name": "orchledger",
+  "version": "0.7.0",
+  "description": "Plan coding tasks, resume from a handoff and check delivery against test results.",
+  "author": {
+    "name": "OrchLedger contributors"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/Chris-Xie369/orchledger",
+  "homepage": "https://github.com/Chris-Xie369/orchledger"
+}

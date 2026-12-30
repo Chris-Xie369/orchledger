@@ -1,0 +1,13 @@
+{
+  "name": "orchledger",
+  "version": "0.7.0",
+  "description": "Five coding skills for planning, handoffs and acceptance checks.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "main": "./index.js",
+  "exports": { ".": "./index.js" },
+  "files": ["index.js", "skills/*/SKILL.md", "skills/*/agents/openai.yaml"],
+  "keywords": ["pi-package", "skills", "opencode", "handoff"],
+  "pi": { "skills": ["./skills"] }
+}

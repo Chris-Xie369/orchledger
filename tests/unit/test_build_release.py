@@ -51,8 +51,8 @@ def test_archive_preserves_source_and_rejects_unsafe_or_changed_entries(tmp_path
     (source / "core/check.py").write_bytes(b"example")
     (source / "schemas/check.json").write_bytes(b"{}")
     (source / "LICENSE").write_bytes(b"license")
-    archive = tmp_path / "a.mcpb"
-    other = tmp_path / "b.mcpb"
+    archive = tmp_path / "a-local.zip"
+    other = tmp_path / "b-local.zip"
     for path in (archive, other):
         pack(source, path, {".": "."})
         verify_archive(path, source, "unused")
@@ -62,7 +62,7 @@ def test_archive_preserves_source_and_rejects_unsafe_or_changed_entries(tmp_path
     with pytest.raises(ValueError, match="differs"):
         verify_archive(archive, source, "unused")
     for i, name in enumerate(("../bad", ".orch/state.json", "/absolute", "C:/path", "ab\\cd", "license")):
-        path = tmp_path / f"{i}.mcpb"
+        path = tmp_path / f"{i}-local.zip"
         path.write_bytes(other.read_bytes())
         with zipfile.ZipFile(path, "a") as z:
             # Windows zipfile normalizes backslashes while writing. Inject

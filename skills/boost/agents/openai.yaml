@@ -1,0 +1,4 @@
+interface:
+  display_name: "Investigate a failure"
+  short_description: "Reproduce failures and test alternative explanations"
+  default_prompt: "Use $boost. Find a reproducible case for this intermittent failure."

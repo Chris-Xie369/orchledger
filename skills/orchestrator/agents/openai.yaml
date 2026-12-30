@@ -1,0 +1,4 @@
+interface:
+  display_name: "Plan and resume a task"
+  short_description: "Plan a change, resume work and verify the current result"
+  default_prompt: "Use $orchestrator. Resume this project from the handoff and tell me what remains."

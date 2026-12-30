@@ -25,22 +25,13 @@ def probe(root):
     def run(*args):
         return subprocess.check_output(args, text=True, timeout=30)
 
-    native = os.environ.get("ORCHLEDGER_DESKTOP_ARCHIVE")
-    if native:
-        sys.path.insert(0, str(ROOT))
-        from desktop.manager import Manager
-        manager = Manager(home, "hermes", native, sandbox=True)
-        manager.apply("install")
-        dest = manager.dest
-        config = yaml.safe_load(manager.config.read_text(encoding="utf-8"))
-    else:
-        run(sys.executable, ROOT / "scripts/install.py", "install", "--host", "hermes", "--dest", dest)
-        config = yaml.safe_load((dest / "config.fragment.yaml").read_text(encoding="utf-8"))
+    run(sys.executable, ROOT / "scripts/install.py", "install", "--host", "hermes", "--dest", dest)
+    config = yaml.safe_load((dest / "config.fragment.yaml").read_text(encoding="utf-8"))
     hooks = {h.event: h for h in iter_configured_hooks(config)}
     assert set(hooks) == {"pre_tool_call", "post_tool_call"}
     assert hooks["pre_tool_call"].fail_closed and config["skills"]["external_dirs"] == [str(dest / "skills")]
     mcp = config["mcp_servers"]["orchledger"]
-    assert Path(mcp["command"] if native else mcp["args"][0]).is_file()
+    assert Path(mcp["args"][0]).is_file()
 
     def invoke(tool, args, event="pre_tool_call"):
         result = run_once(hooks[event], {"tool_name": tool, "args": args, "tool_call_id": "trial"})
@@ -49,7 +40,7 @@ def probe(root):
 
     write = {"command": "echo test > target.txt"}
     assert not invoke("terminal", write)
-    control = [dest / "orchctl"] if native else [sys.executable, dest / "core/orchctl.py"]
+    control = [sys.executable, dest / "core/orchctl.py"]
     state = json.loads(run(*control, "init", "--mode", "orch-loop"))
     assert state["phase"] == "PLANNING"
     assert not invoke("terminal", {"command": "pwd"})

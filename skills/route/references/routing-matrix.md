@@ -3,6 +3,8 @@
 `core/router.py` evaluates English and Chinese task signals deterministically
 before falling back to direct execution or `orch-loop`.
 
+Inspect existing work first for resume or acceptance requests. Check `matched_signals` for `resume` and `acceptance`. Use `orch-loop` for one task or `orch-teamwork` for a milestone. This is a read-only check, never permission to start another run.
+
 ## Route Signals
 
 | Target | Track | Representative EN Signals | Representative ZH Signals |

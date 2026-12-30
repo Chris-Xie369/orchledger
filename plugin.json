@@ -1,21 +1,30 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "orchledger",
-  "version": "0.6.0",
-  "description": "Plan work, check locked tests and verify delivery across local coding agents.",
+  "version": "0.7.0",
+  "description": "Plan coding tasks, resume from a handoff and check delivery against test results.",
   "author": {
     "name": "OrchLedger contributors"
   },
   "license": "MIT",
   "repository": "https://github.com/Chris-Xie369/orchledger",
+  "homepage": "https://github.com/Chris-Xie369/orchledger",
   "extensions": {
     "com.openai": {
-      "hooks": "./adapters/codex/hooks.json",
       "interface": {
         "displayName": "OrchLedger",
-        "shortDescription": "Plan, review and verify local development tasks",
+        "shortDescription": "Plan, resume and verify coding work",
+        "longDescription": "Plan coding tasks, resume from a handoff and check delivery against test results.",
         "developerName": "OrchLedger contributors",
-        "category": "Developer Tools"
+        "category": "Developer Tools",
+        "websiteURL": "https://github.com/Chris-Xie369/orchledger",
+        "defaultPrompt": [
+          "Plan a change and list the tests before editing.",
+          "Read the project handoff and show what remains.",
+          "Review this milestone against its acceptance criteria."
+        ],
+        "logo": "./assets/logo.svg",
+        "composerIcon": "./assets/logo.svg"
       }
     }
   }

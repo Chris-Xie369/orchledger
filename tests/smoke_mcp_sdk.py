@@ -1,4 +1,4 @@
-"""Call each tool via the official Python MCP SDK 2.3.0 on a reviewed desktop archive."""
+"""Call each tool via the official Python MCP SDK 2.3.0 on a reviewed local integration archive."""
 import argparse
 import asyncio
 import json
@@ -15,8 +15,8 @@ from mcp.client.stdio import stdio_client
 
 async def probe(root, legacy):
     bundle = root / "installed extension"
-    manifest = json.loads((bundle / "manifest.json").read_bytes())
-    cfg = manifest["server"]["mcp_config"]
+    manifest = json.loads((bundle / "plugin.json").read_bytes())
+    cfg = json.loads((bundle / "mcp.json").read_bytes())["mcpServers"]["orchledger"]
     project = root / ("legacy" if legacy else "modern")
     project.mkdir()
     env = dict(HOME=str(root), USERPROFILE=str(root), PATH=os.environ["PATH"],
@@ -27,15 +27,8 @@ async def probe(root, legacy):
                 env[key] = os.environ[key]
     (project / "test_math.py").write_text("assert 1 + 1 == 2\n", encoding="utf-8")
     (project / "probe.py").write_text("import test_math\n", encoding="utf-8")
-    command = cfg.get("platform_overrides", {}).get(sys.platform, {}).get("command", cfg["command"])
-    command = command.replace("${__dirname}", str(bundle))
-    if manifest["server"]["type"] == "binary":
-        assert Path(command).parent == bundle
-        Path(command).chmod(0o755)
-        control = [command]
-        env["PATH"] = str(root / "empty-path")
-    else:
-        control = [command, bundle / "core/orchctl.py"]
+    command = cfg["command"]
+    control = [command, bundle / "core/orchctl.py"]
     run = json.loads(subprocess.check_output([*control, "init", "--mode",
                      "orch-loop", "--lock-test", "test_math.py"], cwd=project, env=env))
     params = StdioServerParameters(command=command, cwd=root, env=env,
@@ -47,7 +40,7 @@ async def probe(root, legacy):
         else:
             assert "2026-07-28" in negotiated.supported_versions
         tools = {t.name for t in (await client.list_tools()).tools}
-        assert len(tools) == 8 and tools == {t["name"] for t in manifest["tools"]}
+        assert len(tools) == 8
 
         async def call(name, **kw):
             reply = await client.call_tool(name, arguments=kw)
@@ -82,7 +75,7 @@ async def main(archive):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("bundle", type=Path, help="A locally built, trusted .mcpb archive")
+    parser.add_argument("bundle", type=Path, help="A locally built, trusted local ZIP")
     options = parser.parse_args()
     if not __debug__:
         parser.error("Enable assertions to run the checks.")

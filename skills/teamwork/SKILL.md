@@ -1,99 +1,31 @@
 ---
 name: teamwork
 description: >-
-  Deliver multi-milestone, long-horizon projects using an immutable interview
-  scope lock, commander milestone rotation with compact handoffs, four
-  independent audit gates, and three integrity modes (development, demo,
-  benchmark). Use for multi-day or multi-milestone audited engineering work.
+  Plan a multi-stage delivery or audit a milestone against its acceptance criteria. Use for 里程碑验收、分阶段交付、跨阶段交接. For a single task use orchestrator.
 license: MIT
-compatibility: Cross-platform (Agent Skills 1.0, Claude Code, Codex CLI, OpenCode, Hermes-Agent, Antigravity)
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
   mode: orch-teamwork
   schema_version: "1.0.0"
-allowed-tools: Bash Read Grep Glob Edit Write
 ---
 
-# `orch-teamwork`: Long-Horizon Milestone & Four-Gate Delivery
+# Review milestones
 
-`orch-teamwork` governs multi-milestone projects through **immutable scope
-locks**, **four independent audit gates**, and **compact commander rotation**
-backed by `core/teamwork.py` and `core/orchctl.py`.
+Treat each milestone as a decision with evidence. Start read-only. For a new roadmap, define a goal, scope, owner, dependencies and exit checks for each milestone. For a review, use the agreed criteria as written.
 
-Run from the user's project root. Use an explicitly configured `ORCHCTL` or
-resolve `core/orchctl.py` against the trusted plugin root (the parent of the
-installed `skills/` folder). Set `ORCHCTL` to that absolute path in each new
-shell. For a standalone skill, install the controller separately. Stop if
-`python3 "$ORCHCTL" version` cannot confirm the expected installation.
+| Check | Evidence to compare |
+| --- | --- |
+| Scope | Approved requirements against the actual deliverables and outstanding work |
+| Quality | Current revision, local modifications, test definitions, commands, failures and skips |
+| Integration | Combined behavior, dependencies, compatibility and rollback |
+| Handoff | Open risks, responsible owner, next milestone and pending approvals |
 
-## Stage 1: Scope Interview & Immutable Scope Lock (`PLANNING`)
+Mark each item **passed**, **failed** or **unverified**. Cite the file, revision, test output or other observation. A changed plan, test or source invalidates earlier evidence for that item. Rerun checks only with permission. Do not infer that a release shipped from a build or that a store accepted a submission.
 
-Conduct a brief scope interview to confirm goals, milestone boundaries,
-explicit `in_scope` / `out_of_scope` lists, and integrity tier (`development`,
-`demo`, or `benchmark`), then lock the specification:
+Report the first blocking item and who can resolve it. Do not advance a milestone with a required failure or missing evidence. A written report cannot mark a managed run complete. Only move to the next stage within the user's authorization.
 
-```bash
-python3 "$ORCHCTL" init \
-  --mode orch-teamwork \
-  --integrity benchmark \
-  --lock-test tests/unit/test_contract.py
+For handoff, summarize the project, scope, revision, observed results and next step in chat. Save a project note only with permission. Exclude secrets, transcripts and source dumps.
 
-python3 "$ORCHCTL" teamwork --action lock-scope \
-  --scope-json '{"goal":"Platform migration","milestones":["M1","M2"],"in_scope":["core"],"out_of_scope":["ui"]}'
-```
+## Local integration
 
-`scope_lock.json` records a canonical SHA-256 digest and rejects silent
-overwrites (`ScopeLockedError`).
-
-## Stage 2: Milestone Execution (`EXECUTING`)
-
-Register a plan with `orchctl scope --plan-path`, then transition into `EXECUTING` for the active milestone (`current_milestone`) and
-delegate implementation within `allowed_write_paths` and `negative_constraints`.
-Use `orchctl.py replan` if `scope_drift` or `decision_ambiguity` occurs.
-
-## Stage 3: Four Independent Audit Gates (`REVIEWING`)
-
-Before rotating to the next milestone, transition to `REVIEWING`, run real
-verification via `orchctl.py verify -- <cmd>`, and obtain independent verdicts
-across all four gates (see [references/four-gates.md](./references/four-gates.md)):
-
-1. `spec_conformance`
-2. `test_integrity`
-3. `security_and_regressions`
-4. `handoff_completeness`
-
-```bash
-python3 "$ORCHCTL" phase --to REVIEWING --reason "M1 ready for four-gate audit"
-python3 "$ORCHCTL" verify -- pytest tests/ -v
-python3 "$ORCHCTL" teamwork --action gate --milestone M1 --gate spec_conformance --passed --reviewer "<host>:<reviewer-session-id>" --evidence-ref "<evidence-id>"
-python3 "$ORCHCTL" teamwork --action gate --milestone M1 --gate test_integrity --passed --reviewer "<host>:<reviewer-session-id>" --evidence-ref "<evidence-id>"
-python3 "$ORCHCTL" teamwork --action gate --milestone M1 --gate security_and_regressions --passed --reviewer "<host>:<reviewer-session-id>" --evidence-ref "<evidence-id>"
-python3 "$ORCHCTL" teamwork --action gate --milestone M1 --gate handoff_completeness --passed --reviewer "<host>:<reviewer-session-id>" --evidence-ref "<evidence-id>"
-```
-
-Use a passing verification record’s `evidence_id` for each gate. Delegate the reviewer sessions before they submit verdicts. An executor session cannot approve its own milestone.
-
-If a gate fails, fix defects or record `orchctl.py verifier-reject` (hard
-circuit breaker trips at `max_verifier_rejections = 2`).
-
-## Stage 4: Compact Rotation & Delivery
-
-Rotate the commander cleanly with a compact `schemas/handoff.schema.json`
-record (refused by `GateAuditError` if any gate is missing or failed):
-
-```bash
-python3 "$ORCHCTL" teamwork --action rotate \
-  --milestone M1 \
-  --summary "M1 delivered and all four gates passed" \
-  --completed-step "M1" \
-  --remaining-step "M2"
-```
-
-Rotation returns the run to planning for the next milestone. Register its plan, execute it, and collect fresh evidence. After rotating the final milestone, close the run:
-
-```bash
-python3 "$ORCHCTL" close --status COMPLETED --reason "All milestones audited and delivered"
-```
-
-
-If the final delivery fingerprint changes after rotation, run `teamwork --action reopen-review --milestone <final-id>`, rerun any stale verification, collect all four gate verdicts, and rotate again. The previous handoff is retained under the run's `handoffs/history/`.
+The skill works on its own. Use only the host's permitted tools. Do not download or enable services. If the user has opted into a managed project, follow its authorized checks before acting. The full integration includes `references/controller.md`. If required checks are unavailable, stay read-only and explain the gap. Never modify `.orch/` by hand.

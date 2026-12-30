@@ -12,15 +12,19 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from scripts.build_release import verify_archive
+from scripts.distribution import assets
+from scripts.gen_manifests import SKILLS
 
 
 def probe(products, scratch, agy):
     version = json.loads((ROOT / "plugin.json").read_bytes())["version"]
     prefix = f"OrchLedger-{version}-"
-    assets = {prefix + part for part in ("antigravity-full.zip", "antigravity-ledger.zip", "source.zip",
-                                         "skills.zip", "plugin.zip", "claude-desktop.mcpb")}
-    assert {p.name for p in products.iterdir()} == assets | {"SHA256SUMS"}
-    expected = [hashlib.sha256((products / name).read_bytes()).hexdigest() + "  " + name for name in sorted(assets)]
+    expected_files = assets(version)
+    assert {p.name for p in products.iterdir()} == expected_files
+    expected = [hashlib.sha256((products / name).read_bytes()).hexdigest() + "  " + name
+                for name in sorted(expected_files - {"SHA256SUMS"})]
     assert (products / "SHA256SUMS").read_text(encoding="ascii").splitlines() == expected
     home = scratch / "home"
     (home / ".codex").mkdir(parents=True)
@@ -37,9 +41,16 @@ def probe(products, scratch, agy):
             raise RuntimeError(f"{args} failed: {result.stdout[-800:]} {result.stderr[-800:]}")
         return result.stdout
 
-    plugin, desktop = scratch / "plugin root", scratch / "desktop extension"
-    with zipfile.ZipFile(products / (prefix + "plugin.zip")) as archive:
+    plugin = scratch / "local integration"
+    with zipfile.ZipFile(products / (prefix + "source.zip")) as archive:
+        archive.extractall(scratch)
+    source = scratch / ("orchledger-" + version)
+    for file in products.glob("*.zip"):
+        verify_archive(file, source, source.name)
+    with zipfile.ZipFile(products / (prefix + "local.zip")) as archive:
         archive.extractall(plugin)
+    run("claude", "plugin", "validate", "plugins/orchledger", "--profile", "directory", "--strict", cwd=source)
+    print("PASS: exact archive inventory, hashes, static byte comparisons and Claude directory checks.")
     for target in (".", ".claude-plugin/marketplace.json"):
         run("claude", "plugin", "validate", target, cwd=plugin)
     plugin_id = "orchledger@orchledger-marketplace"
@@ -51,36 +62,11 @@ def probe(products, scratch, agy):
         run(client, "plugin", "marketplace", "remove", "orchledger-marketplace")
         assert plugin_id not in run(client, "plugin", "list", "--json")
         print(f"PASS: {client} installed and removed the extracted local plugin.")
-    bundle = products / (prefix + "claude-desktop.mcpb")
-    run("mcpb", "info", bundle)
-    run("mcpb", "unpack", bundle, desktop)
-    run("mcpb", "validate", desktop / "manifest.json")
-    manifest = json.loads((desktop / "manifest.json").read_bytes())
-    cfg = manifest["server"]["mcp_config"]
-    assert cfg["platform_overrides"]["win32"]["command"] == "python"
-    cmd = [cfg["command"]] + [arg.replace("${__dirname}", str(desktop)) for arg in cfg["args"]]
-    meta = {"io.modelcontextprotocol/protocolVersion": "2026-07-28",
-            "io.modelcontextprotocol/clientCapabilities": {}}
-    rows = [("server/discover", {"_meta": meta}), ("tools/list", {"_meta": meta}),
-            ("tools/call", {"_meta": meta, "name": "orch_version"}),
-            ("initialize", {"protocolVersion": "2025-11-25", "capabilities": {},
-                            "clientInfo": {"name": "smoke", "version": "1"}}),
-            ("tools/call", {"name": "orch_version"})]
-    payload = "".join(json.dumps(dict(jsonrpc="2.0", id=i, method=method, params=params)) + "\n"
-                      for i, (method, params) in enumerate(rows))
-    replies = [json.loads(s) for s in run(*cmd, stdin=payload).splitlines()]
-    assert [r["id"] for r in replies] == list(range(len(rows)))
-    results = [r["result"] for r in replies]
-    assert "2026-07-28" in results[0]["supportedVersions"] and results[3]["protocolVersion"] == "2025-11-25"
-    assert len(results[1]["tools"]) == len(manifest["tools"]) == 8
-    for index in (2, 4):
-        info = json.loads(results[index]["content"][0]["text"])
-        assert info["name"] == "orchledger" and info["version"] == manifest["version"] == version
-    print("PASS: mcpb info, unpack, validate, Python launch, discovery, eight tools and legacy handshake.")
     if agy:
         assert "orchledger" not in run("agy", "plugin", "list", "--json")
-        for kind in ("ledger", "full"):
-            path = products / (prefix + "antigravity-" + kind + ".zip")
+        for kind in ("skills", "ledger", "full"):
+            variant = "" if kind == "skills" else "-" + kind
+            path = products / (prefix + "antigravity" + variant + ".zip")
             run("agy", "plugin", "validate", "--strict", path)
             folder = scratch / kind / "orchledger"
             with zipfile.ZipFile(path) as archive:
@@ -88,8 +74,13 @@ def probe(products, scratch, agy):
             run("agy", "plugin", "install", folder)
             assert "orchledger" in run("agy", "plugin", "list", "--json")
             installed = home / ".gemini/config/plugins/orchledger"
-            assert (installed / "hooks.json").is_file() and (installed / "skills").exists() == (kind == "full")
-            assert json.loads(run(sys.executable, installed / "core/orchctl.py", "version"))["version"] == version
+            assert (installed / "hooks.json").is_file() == (kind != "skills")
+            names = sorted(p.parent.name for p in installed.glob("skills/*/SKILL.md"))
+            assert names == ([] if kind == "ledger" else list(SKILLS)), names
+            if kind != "skills":
+                assert json.loads(run(sys.executable, installed / "core/orchctl.py", "version"))["version"] == version
+            else:
+                assert not (installed / "core").exists()
             run("agy", "plugin", "uninstall", "orchledger")
             assert "orchledger" not in run("agy", "plugin", "list", "--json")
             print(f"PASS: agy strict validation, {kind} install, readback and uninstall.")

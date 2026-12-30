@@ -12,65 +12,85 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core import __version__, mcp_bridge
+from core import __version__
 from core.manifests import dump_json, hooks_for
+
+
+SKILLS = ("boost", "orchestrator", "route", "swarm", "teamwork")
+PLUGIN = "plugins/orchledger"
+LOCAL = "adapters/local"
+REPO = "https://github.com/Chris-Xie369/orchledger"
+PROMPTS = [
+    "Plan a change and list the tests before editing.",
+    "Read the project handoff and show what remains.",
+    "Review this milestone against its acceptance criteria.",
+]
+
+
+def markets(source):
+    key = {"name": "orchledger"}
+    market = {"name": "orchledger-marketplace"}
+    return {
+        ".agents/plugins/marketplace.json": {
+            **market, "interface": {"displayName": "OrchLedger"},
+            "plugins": [{**key, "source": {"source": "local", "path": source},
+                         "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+                         "category": "Developer Tools"}],
+        },
+        ".claude-plugin/marketplace.json": {
+            **market, "owner": {"name": "Chris-Xie369"},
+            "metadata": {"description": "Project marketplace for OrchLedger."},
+            "plugins": [{**key, "source": source, "version": __version__}],
+        },
+    }
 
 
 def rendered_files() -> Dict[Path, str]:
     identity = {
         "name": "orchledger", "version": __version__,
-        "description": "Plan work, check locked tests and verify delivery across local coding agents.",
+        "description": "Plan coding tasks, resume from a handoff and check delivery against test results.",
         "author": {"name": "OrchLedger contributors"}, "license": "MIT",
-        "repository": "https://github.com/Chris-Xie369/orchledger",
+        "repository": REPO, "homepage": REPO,
     }
-    marketplace = {"name": "orchledger-marketplace"}
-    display = {"displayName": "OrchLedger"}
     schema = "https://agent-plugins.org/schemas/1.0.0/"
+    interface = {
+        "displayName": "OrchLedger", "shortDescription": "Plan, resume and verify coding work",
+        "longDescription": identity["description"], "developerName": "OrchLedger contributors",
+        "category": "Developer Tools", "websiteURL": REPO, "defaultPrompt": PROMPTS,
+        "logo": "./assets/logo.svg", "composerIcon": "./assets/logo.svg",
+    }
     portable = {
         "$schema": schema + "plugin.schema.json", **identity,
+        "extensions": {"com.openai": {"interface": interface}},
+    }
+    local = {**identity, "description": "Local controller, workflow skills, hooks and MCP tools."}
+    enhanced = {
+        **portable, **local,
         "extensions": {"com.openai": {
             "hooks": "./adapters/codex/hooks.json",
-            "interface": {**display, "shortDescription": "Plan, review and verify local development tasks",
-                          "developerName": "OrchLedger contributors", "category": "Developer Tools"},
+            "interface": {**interface, "longDescription": local["description"]},
         }},
-    }
-    codex_market = {
-        **marketplace, "interface": display,
-        "plugins": [{"name": identity["name"], "source": {"source": "local", "path": "./"},
-                     "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
-                     "category": "Developer Tools"}],
-    }
-    claude_market = {
-        **marketplace, "owner": {"name": "Chris-Xie369"},
-        "metadata": {"description": "Project marketplace for OrchLedger."},
-        "plugins": [{"name": identity["name"], "source": "./", "description": identity["description"],
-                     "version": __version__}],
     }
     server = {"command": "python3", "args": ["${PLUGIN_ROOT}/core/mcp_bridge.py"]}
     claude = {
-        **identity,
+        **local,
         "agents": [f"./adapters/claude-code/agents/orch-{role}.md" for role in ("planner", "executor")],
         "hooks": "./adapters/claude-code/hooks/hooks.json",
         "mcpServers": {"orchledger": {**server, "args": ["${CLAUDE_PLUGIN_ROOT}/core/mcp_bridge.py"]}},
     }
-    desktop = {
-        "manifest_version": "0.3", **identity, "display_name": "OrchLedger",
-        "repository": {"type": "git", "url": identity["repository"]},
-        "server": {"type": "python", "entry_point": "core/mcp_bridge.py", "mcp_config": {
-            "command": "python3", "args": ["${__dirname}/core/mcp_bridge.py"],
-            "platform_overrides": {"win32": {"command": "python"}},
-        }},
-        "compatibility": {"runtimes": {"python": ">=3.9"}},
-        "tools": [{"name": t["name"], "description": t["description"]} for t in mcp_bridge.TOOL_DEFINITIONS],
-    }
     outputs = {
         ROOT / "plugin.json": dump_json(portable),
-        ROOT / "mcp.json": dump_json({"$schema": schema + "mcp.schema.json",
-                                     "mcpServers": {"orchledger": {"type": "stdio", **server}}}),
-        ROOT / ".agents/plugins/marketplace.json": dump_json(codex_market),
-        ROOT / ".claude-plugin/marketplace.json": dump_json(claude_market),
-        ROOT / ".claude-plugin/plugin.json": dump_json(claude),
-        ROOT / "adapters/claude-desktop/manifest.json": dump_json(desktop),
+        ROOT / "gemini-extension.json": dump_json({k: identity[k] for k in ("name", "description", "version")}),
+        ROOT / ".cursor-plugin/plugin.json": dump_json({**identity, "displayName": "OrchLedger",
+                                                        "logo": "assets/logo.svg"}),
+        ROOT / ".claude-plugin/plugin.json": dump_json(identity),
+        ROOT / LOCAL / "plugin.json": dump_json(enhanced),
+        ROOT / LOCAL / "mcp.json": dump_json({"$schema": schema + "mcp.schema.json",
+                                             "mcpServers": {"orchledger": {"type": "stdio", **server}}}),
+        ROOT / LOCAL / ".claude-plugin/plugin.json": dump_json(claude),
+        ROOT / "adapters/antigravity/skills.json": dump_json({
+            **identity, "displayName": "OrchLedger", "logo": "assets/logo.svg", "suggestedPrompts": PROMPTS,
+        }),
         ROOT / "adapters/antigravity/hooks.json": dump_json(hooks_for("antigravity")),
         ROOT / "adapters/codex/hooks.json": dump_json(hooks_for("codex", '"${PLUGIN_ROOT}/core/guard.py"')),
         ROOT / "adapters/claude-code/hooks/hooks.json":
@@ -78,7 +98,7 @@ def rendered_files() -> Dict[Path, str]:
     }
     for rel in (
         "adapters/antigravity/plugin.json", "adapters/hermes/config.json",
-        "pyproject.toml", *[str(path.relative_to(ROOT)) for path in sorted(ROOT.glob("skills/*/SKILL.md"))],
+        "pyproject.toml", "package.json", *[str(path.relative_to(ROOT)) for path in sorted(ROOT.glob("skills/*/SKILL.md"))],
     ):
         path = ROOT / rel
         text = path.read_text(encoding="utf-8")
@@ -90,6 +110,16 @@ def rendered_files() -> Dict[Path, str]:
         if count != 1:
             raise ValueError("Missing version declaration in " + rel)
         outputs[path] = payload
+    for base, source in ((ROOT, "./" + PLUGIN), (ROOT / LOCAL, "./")):
+        outputs.update({base / path: dump_json(data) for path, data in markets(source).items()})
+
+    # Git marketplaces install this directory verbatim. Keep the controller,
+    # development files and user state out of the installed copy.
+    for rel in ("plugin.json", ".claude-plugin/plugin.json", "LICENSE", "assets/logo.svg",
+                *(f"skills/{skill}/{item}" for skill in SKILLS for item in ("SKILL.md", "agents/openai.yaml"))):
+        path = ROOT / rel
+        outputs[ROOT / PLUGIN / rel] = outputs[path] if path in outputs else path.read_text(encoding="utf-8")
+    outputs[ROOT / PLUGIN / "README.md"] = (ROOT / "adapters/README.md").read_text(encoding="utf-8")
     return outputs
 
 
@@ -98,7 +128,13 @@ def main() -> int:
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     stale = []
-    for path, desired in rendered_files().items():
+    outputs = rendered_files()
+    for path in (ROOT / PLUGIN).rglob("*"):
+        if path.is_symlink() or (not path.is_dir() and path not in outputs):
+            raise ValueError(f"Unexpected file in installable plugin: {path}")
+    for path, desired in outputs.items():
+        if path.is_symlink() or path.resolve() != path:
+            raise ValueError(f"Refusing linked output: {path}")
         if path.is_file() and path.read_text(encoding="utf-8") == desired:
             continue
         if args.check:

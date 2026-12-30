@@ -1,11 +1,11 @@
 # OrchLedger Rules
 
+These rules apply only to the explicitly enabled local controller. Standalone skills use the host’s existing permissions.
+
 Run commands from the user's project root. Set `ORCHCTL` to the absolute path of
 `core/orchctl.py` in the trusted OrchLedger installation. Resolve `skills/` and
 `schemas/` from that installation. Check `python3 "$ORCHCTL" version` first.
 If the controller is unavailable, stop and report the missing installation.
-
-These rules apply whenever OrchLedger is active in a workspace.
 
 ## 1. Deterministic Ledger First
 
