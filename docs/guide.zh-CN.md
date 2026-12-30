@@ -48,13 +48,18 @@ codex plugin add orchledger@orchledger-marketplace
 | Copilot CLI | `copilot plugin marketplace add Chris-Xie369/orchledger` → `copilot plugin install orchledger@orchledger-marketplace` | `copilot plugin uninstall orchledger` |
 | Pi | `pi install git:github.com/Chris-Xie369/orchledger@v0.7.0` | `pi remove git:github.com/Chris-Xie369/orchledger@v0.7.0` |
 | Grok Build | `grok plugin install Chris-Xie369/orchledger@v0.7.0 --trust` | `grok plugin uninstall orchledger` |
-| Kimi Code | `/plugins install ./` | `/plugins remove orchledger` |
-| Muse Code | `muse plugins install ./plugins/orchledger` | `muse plugins remove orchledger` |
+| Kimi Code | `/plugins install https://github.com/Chris-Xie369/orchledger/releases/tag/v0.7.0` | `/plugins remove orchledger` |
+| Muse Code | `muse plugins marketplace add orchledger-marketplace https://github.com/Chris-Xie369/orchledger.git` → `muse plugins install orchledger@orchledger-marketplace` | `muse plugins remove orchledger` → `muse plugins marketplace remove orchledger-marketplace` |
 | Factory Droid | `droid plugin marketplace add https://github.com/Chris-Xie369/orchledger` → `droid plugin install orchledger@orchledger` | `droid plugin uninstall orchledger@orchledger` → `droid plugin marketplace remove orchledger` |
-| Qwen Code | `qwen extensions install ./plugins/orchledger` | `qwen extensions uninstall orchledger` |
+| Qwen Code | `qwen extensions install https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-plugin.zip` | `qwen extensions uninstall orchledger` |
 | Antigravity | `agy plugin install ./orchledger` | `agy plugin uninstall orchledger` |
 
-Antigravity 先将 [antigravity.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-antigravity.zip) 解压到 `orchledger`。先审阅源码，确认可信后再用 Grok 的 `--trust`。Kimi、Muse 和 Qwen 命令在解压后的 [source.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-source.zip) 根目录运行。OpenCode V1 可在插件列表加载解压后的 `index.js`。未固定版本的仓库安装跟随默认分支。更换标签前先移除旧插件和市场，更新后重启客户端。
+- **Kimi Code**　在对话框输入表中命令。版本链接包含 Kimi 需要的 `kimi.plugin.json`。ChatGPT 用的插件 ZIP 缺少这份清单。卸载后 Kimi 仍保留下载的文件。
+- **Grok Build**　先审阅源码，确认可信后再用 `--trust`。
+- **Antigravity**　先将 [antigravity.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-antigravity.zip) 解压到 `orchledger`。
+- **OpenCode V1**　可加载 [source.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-source.zip) 中的 `index.js`，请先完整解压并保留目录结构。
+
+未固定版本的仓库安装跟随默认分支。更换标签前先移除旧插件和对应项目市场，更新后重启客户端。
 
 Qwen Code 也可用 `qwen extensions sources add Chris-Xie369/orchledger` 添加项目市场，用 `qwen extensions sources remove orchledger-marketplace` 移除来源。添加来源后还需选择插件安装。同一客户端只安装一份。
 

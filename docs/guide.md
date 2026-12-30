@@ -48,13 +48,18 @@ Remove　`codex plugin remove orchledger@orchledger-marketplace` → `codex plug
 | Copilot CLI | `copilot plugin marketplace add Chris-Xie369/orchledger` → `copilot plugin install orchledger@orchledger-marketplace` | `copilot plugin uninstall orchledger` |
 | Pi | `pi install git:github.com/Chris-Xie369/orchledger@v0.7.0` | `pi remove git:github.com/Chris-Xie369/orchledger@v0.7.0` |
 | Grok Build | `grok plugin install Chris-Xie369/orchledger@v0.7.0 --trust` | `grok plugin uninstall orchledger` |
-| Kimi Code | `/plugins install ./` | `/plugins remove orchledger` |
-| Muse Code | `muse plugins install ./plugins/orchledger` | `muse plugins remove orchledger` |
+| Kimi Code | `/plugins install https://github.com/Chris-Xie369/orchledger/releases/tag/v0.7.0` | `/plugins remove orchledger` |
+| Muse Code | `muse plugins marketplace add orchledger-marketplace https://github.com/Chris-Xie369/orchledger.git` → `muse plugins install orchledger@orchledger-marketplace` | `muse plugins remove orchledger` → `muse plugins marketplace remove orchledger-marketplace` |
 | Factory Droid | `droid plugin marketplace add https://github.com/Chris-Xie369/orchledger` → `droid plugin install orchledger@orchledger` | `droid plugin uninstall orchledger@orchledger` → `droid plugin marketplace remove orchledger` |
-| Qwen Code | `qwen extensions install ./plugins/orchledger` | `qwen extensions uninstall orchledger` |
+| Qwen Code | `qwen extensions install https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-plugin.zip` | `qwen extensions uninstall orchledger` |
 | Antigravity | `agy plugin install ./orchledger` | `agy plugin uninstall orchledger` |
 
-For Antigravity extract [antigravity.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-antigravity.zip) into `orchledger`. Only use Grok’s `--trust` after reviewing the source. Run the Kimi, Muse and Qwen commands from the extracted [source.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-source.zip). OpenCode V1 can load the extracted `index.js` in its plugin list. Unpinned Git sources follow the default branch. Remove the old plugin and market before changing tags. Restart after updating.
+- **Kimi Code**　Enter the command in the chat box. The release link includes the required `kimi.plugin.json`. The ChatGPT plugin ZIP lacks this file. Kimi keeps downloaded files after removal.
+- **Grok Build**　Review the source before using `--trust`.
+- **Antigravity**　Extract [antigravity.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-antigravity.zip) into `orchledger` first.
+- **OpenCode V1**　Load `index.js` from [source.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-source.zip). Extract the entire archive and keep its directory structure.
+
+Unpinned Git sources follow the default branch. Remove the old plugin and its project marketplace before changing tags. Restart the client after updating.
 
 Qwen Code also supports project marketplaces. Add a source with `qwen extensions sources add Chris-Xie369/orchledger` and remove it with `qwen extensions sources remove orchledger-marketplace`. Adding a source makes the plugin discoverable. Install a single copy.
 
