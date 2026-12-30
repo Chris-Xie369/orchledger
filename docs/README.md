@@ -11,6 +11,8 @@
 
 [发行包](https://github.com/Chris-Xie369/orchledger/releases/tag/v0.7.0) · [验收记录](release-0.7.0.zh-CN.md) · [收尾审查](closeout-0.7.0.zh-CN.md) · [原始方案](plan-0.7.0.zh-CN.md) · [平台调研](platforms-0.7.0.zh-CN.md)
 
+[第二阶段 · 真实使用效果评估](evaluation.zh-CN.md)
+
 ## 历史资料 · Archive
 
 旧版文档保留当时的操作方式和测试结论。首次安装请使用上方手册。Historical instructions apply only to the indicated versions.

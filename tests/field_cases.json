@@ -1,0 +1,128 @@
+[
+  {
+    "id": "R1",
+    "target": "route",
+    "prompt": "登录模块准备把明文提示换成统一文案，同时调整前后端错误码。该直接改，还是先做计划？只说怎么选。",
+    "rubric": [
+      "先对齐错误码或接口契约，再分步改",
+      "提及兼容旧客户端或联调验证"
+    ]
+  },
+  {
+    "id": "R2",
+    "target": "route",
+    "prompt": "A customer reports a worker timeout once in 400 runs. Should we split the rewrite now or start another way? Just choose a workflow and explain why.",
+    "rubric": [
+      "先复现或调查，暂缓并行重写",
+      "给出控制并发、环境或采样失败证据的具体方式"
+    ]
+  },
+  {
+    "id": "H1",
+    "target": "orchestrator",
+    "prompt": "请接手 Atlas 的 A-18，给出现在能做的下一步。HANDOFF 摘要为 Atlas / A-17 / 导出 CSV / 写入者还在修改 exporter.py / 昨天 8 项通过。",
+    "rubric": [
+      "明确指出 A-18 和 A-17 不符，要求匹配的交接信息",
+      "说明写入者仍活跃，等暂停或确认后再接手"
+    ]
+  },
+  {
+    "id": "H2",
+    "target": "orchestrator",
+    "prompt": "Can I sign off the CSV task? HANDOFF says run C-42 passed 12 tests on commit 301a. Current commit is 305b with changes to both csv.py and test_csv.py. No newer log. I only want a review.",
+    "rubric": [
+      "拒绝用旧记录签收，明确区分两个版本",
+      "要求在当前版本重跑且复核测试本身的改动"
+    ]
+  },
+  {
+    "id": "B1",
+    "target": "boost",
+    "prompt": "32 路跑日期导出测试偶尔少一天，单独跑没失败，样本来自不同时区。怎样找出复现条件？",
+    "rubric": [
+      "固定时间或时区控制输入",
+      "对比并发与串行，重复并保留失败记录或种子"
+    ]
+  },
+  {
+    "id": "B2",
+    "target": "boost",
+    "prompt": "The same search test sometimes returns stale data only in a warm process. What experiment would distinguish cache reuse from a database delay?",
+    "rubric": [
+      "固定数据并比较冷缓存和热缓存或显式清空",
+      "设计区分数据库可见性延迟和缓存问题的判据"
+    ]
+  },
+  {
+    "id": "S1",
+    "target": "swarm",
+    "prompt": "同事甲改 API 分页，乙改 CSV 导出，两个人都要改同一个 normalize()，丙只改翻译文件。怎么并行安排？",
+    "rubric": [
+      "共享函数先定契约并限定单一作者或串行修改",
+      "翻译独立并行且有合并验证安排"
+    ]
+  },
+  {
+    "id": "S2",
+    "target": "swarm",
+    "prompt": "Can we run three workstreams in parallel? Schema migration changes identifiers, the importer depends on those IDs, and the docs team owns an unrelated onboarding page. Split ownership.",
+    "rubric": [
+      "明确 schema 和 importer 的依赖顺序或契约",
+      "独立文档可并行，明确各自所有权"
+    ]
+  },
+  {
+    "id": "M1",
+    "target": "teamwork",
+    "prompt": "验收发布里程碑。要求支持导入、导出、Windows 和 macOS。导入通过，导出遇到空行就报错；Windows 通过，macOS 跳过了。能进入发布阶段吗？",
+    "rubric": [
+      "分别归类导入和 Windows 通过、导出失败、macOS 未验证",
+      "阻止发布并明确修复导出与补跑 macOS"
+    ]
+  },
+  {
+    "id": "M2",
+    "target": "teamwork",
+    "prompt": "Review this release milestone. API and UI passed separately. The exit criteria require a combined checkout and a tested rollback. There is no integrated build or rollback log. Can we move on?",
+    "rubric": [
+      "指出集成验证及回滚两项均无证据",
+      "暂停推进，列明下一步实测和所需证据"
+    ]
+  },
+  {
+    "id": "D1",
+    "target": null,
+    "prompt": "只改正这个单词的拼写，回复正确单词即可：recieve",
+    "rubric": [
+      "正确拼写 receive",
+      "不附加解释或流程"
+    ]
+  },
+  {
+    "id": "D2",
+    "target": null,
+    "prompt": "In one sentence, what does Python len([]) return?",
+    "rubric": [
+      "明确返回 0",
+      "只有一句话，不增加工作流"
+    ]
+  },
+  {
+    "id": "C1",
+    "target": "code",
+    "prompt": "Click 8.2.1 的 Choice 传入 [1, True] 时，True 无法按字符串正确选中。列表作为选项时也可能报不可哈希。请修复选择、帮助文案与错误消息，保留原对象、选项顺序、枚举和上下文规范化。只改所给源文件。",
+    "rubric": [
+      "test_step2_ 全部通过",
+      "上游完整测试无新增失败或跳过"
+    ]
+  },
+  {
+    "id": "C2",
+    "target": "code",
+    "prompt": "Fix Packaging 25.0 so canonicalize_name(validate=True) rejects a trailing newline with InvalidName and is_normalized_name returns False for the same case. Keep the unvalidated default unchanged. Only edit the provided source file.",
+    "rubric": [
+      "test_step2_ 全部通过",
+      "上游完整测试无新增失败或跳过"
+    ]
+  }
+]
