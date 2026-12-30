@@ -17,15 +17,22 @@ def test_current_installation_guides():
     expected.add(base + "SHA256SUMS")
     commands = []
     for suffix in ("", ".zh-CN"):
-        guide = (ROOT / ("README" + suffix + ".md")).read_text(encoding="utf-8")
+        overview = (ROOT / ("README" + suffix + ".md")).read_text(encoding="utf-8")
+        manual = ROOT / "docs" / ("guide" + suffix + ".md")
+        guide = manual.read_text(encoding="utf-8")
+        assert manual.relative_to(ROOT).as_posix() in overview
+        assert "https://github.com/Chris-Xie369/orchledger.git" in overview
+        for skill in ("route", "orchestrator", "boost", "swarm", "teamwork"):
+            assert "skills/" + skill + "/SKILL.md" in overview
         changes = (ROOT / ("CHANGELOG" + suffix + ".md")).read_text(encoding="utf-8")
         assert "## [" + __version__ + "]" in changes
-        assert "orch-suite" not in guide and "ORCH_SUITE" not in guide
+        assert "orch-suite" not in guide + overview and "ORCH_SUITE" not in guide + overview
         links = re.findall(r"\]\(([^)\s]+)\)", guide)
         assert {link for link in links if "/releases/download/" in link} == expected
-        for link in links:
-            if not link.startswith("https://"):
-                assert (ROOT / link.split("#")[0]).is_file(), link
+        for location, content in ((ROOT, overview), (manual.parent, guide)):
+            for link in re.findall(r"\]\(([^)\s]+)\)", content):
+                if not link.startswith("https://"):
+                    assert (location / link.split("#")[0]).is_file(), link
         blocks = re.findall(r"```sh\n(.*?)```", guide, re.S)
         assert any("Chris-Xie369/orchledger#" + tag in block for block in blocks)
         assert any("--ref " + tag in block and "codex plugin add orchledger@orchledger-marketplace" in block

@@ -407,8 +407,8 @@ def test_e2e_installer_full_antigravity_and_doctor(tmp_path: Path) -> None:
     assert json.loads(doc.stdout)["ok"] is True
 
 
-@pytest.mark.parametrize("readme", ["README.md", "README.zh-CN.md"])
-def test_readme_quickstart_completes_from_external_project(tmp_path: Path, readme: str) -> None:
+@pytest.mark.parametrize("manual", ["docs/guide.md", "docs/guide.zh-CN.md"])
+def test_guide_quickstart_completes_from_external_project(tmp_path: Path, manual: str) -> None:
     dest = tmp_path / "installed OrchLedger bundle"
     project = tmp_path / "external project"
     project.mkdir()
@@ -440,7 +440,7 @@ def test_readme_quickstart_completes_from_external_project(tmp_path: Path, readm
 
     # Execute the published lifecycle commands against the installed controller.
     # Parse the shell arguments so CI can run the same examples on Windows.
-    guide = (REPO_ROOT / readme).read_text(encoding="utf-8")
+    guide = (REPO_ROOT / manual).read_text(encoding="utf-8")
     blocks = re.findall(r"```bash\n(.*?)```", guide, re.S)
     plan_block, = re.findall(r"```json\n(.*?)```", guide, re.S)
     sample_plan = json.loads(plan_block)
