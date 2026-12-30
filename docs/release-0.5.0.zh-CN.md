@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | Claude Code 2.1.358、Claude Desktop 配套 Code 2.1.325 | 临时市场安装并启用。发现 5 个技能、2 个代理，MCP 已连接。无任务时写入成功，规划时同一写入被拒，文件未产生。卸载后列表清空该插件。 | [真实 CLI 测试](../tests/smoke_claude.py) |
 | Codex CLI 0.180.0、ChatGPT 桌面端配套 Codex 0.180.0-alpha.5.1 | 从含空格的本地路径安装，逐文件比对缓存。读到 5 个技能、8 个工具和 4 个钩子。仅在测试目录信任核对过的命令。验证规划拒写、角色复用、受限写入、关闭及清理。卸载后清单和钩子无残留。旧版手工路径由 CI 用 0.177.4 复查。 | [市场与手工测试](../scripts/smoke_codex.py) |
-| Claude Desktop MCPB | 官方 @anthropic-ai/mcpb 2.1.2 检查、解包、验证，按清单在包外启动 Python。发现 8 个工具，新旧两套请求均能调用 orch_version。 | [发布包测试](../tests/smoke_packages.py) |
+| Claude Desktop MCPB | 官方 @anthropic-ai/mcpb 2.1.2 检查、解包、验证，按清单在包外启动 Python。发现 8 个工具，官方 Python MCP SDK 2.3.0 分别通过新版发现和旧版握手实调全部工具，核对活动任务、依赖和看板写入回读。 | [发布包测试](../tests/smoke_packages.py)、[SDK 测试](../tests/smoke_mcp_sdk.py) |
 | Antigravity CLI 1.6.4 | 对轻量包和完整包分别严格验证 ZIP，解压后从目录安装，检查钩子、技能差异、控制器版本及卸载。 | [发布包测试](../tests/smoke_packages.py) |
 | OpenCode 1.19.6 和 2.7.0 | V1 文件入口和 V2 目录入口均能拦截规划写入，尊重宿主拒绝，执行阶段授权写入后验证并关闭。 | [两代 CLI 测试](../tests/smoke_opencode.py) |
 | Hermes Agent 源码标签 v1.1.2 | 使用官方 YAML 读取器、钩子解析器和子进程执行器。无任务放行，规划时允许读取，拦截 terminal、write_file 和 patch 三种改动。 | [宿主组件测试](../tests/smoke_hermes.py) |
@@ -38,7 +38,7 @@
 
 ## 复现与发布
 
-下列命令从干净的源码提交运行。按需安装 pytest、jsonschema 和各宿主 CLI。外部 Schema 校验和公开项目试验需要网络，后者使用 Python 3.14。旧版升级演练需要本地已有 v0.4.0 对应提交。构建使用 Linux 或 macOS，输出目录必须尚不存在。
+下列命令从干净的源码提交运行。按需安装 pytest、jsonschema 和各宿主 CLI。SDK 复测单独使用 Python 3.10+ 和 mcp==2.3.0，不增加用户运行依赖。外部 Schema 校验和公开项目试验需要网络，后者使用 Python 3.14。旧版升级演练需要本地已有 v0.4.0 对应提交。构建使用 Linux 或 macOS，输出目录必须尚不存在。
 
 ```sh
 python3 scripts/gen_manifests.py --check
@@ -52,6 +52,7 @@ python3 scripts/smoke_codex.py --marketplace
 python3 tests/smoke_projects.py dist/recheck-050
 python3 scripts/build_release.py dist/v0.5.0 --check-handoff-core docs/evidence/release-050
 python3 tests/smoke_packages.py dist/v0.5.0 --agy
+python3 tests/smoke_mcp_sdk.py dist/v0.5.0/*.mcpb
 (cd dist/v0.5.0 && shasum -a 256 -c SHA256SUMS)
 ```
 

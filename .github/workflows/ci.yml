@@ -84,3 +84,5 @@ jobs:
           python tests/smoke_upgrade.py
           python scripts/build_release.py "$RUNNER_TEMP/products"
           python tests/smoke_packages.py "$RUNNER_TEMP/products"
+          python -m pip install mcp==2.3.0
+          python tests/smoke_mcp_sdk.py "$RUNNER_TEMP/products/"*.mcpb
