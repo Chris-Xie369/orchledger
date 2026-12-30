@@ -21,6 +21,6 @@ afterward. Use `orchctl close` for delivery. The OpenCode adapter currently
 implements tool hooks for V1, including the named server entrypoint supported
 by OpenCode 1.19.6.
 
-MCP exposes route, status, locked-test audit, dependency analysis, and the
+MCP exposes version, usage, route, status, locked-test audit, dependency analysis and the
 shared board. Lifecycle commands such as scope, verify and close use the
 installed CLI. See [OpenCode plugin migration documentation](https://opencode.ai/docs/build/plugins/migrate-v1).

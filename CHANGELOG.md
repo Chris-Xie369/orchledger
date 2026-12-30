@@ -6,6 +6,15 @@ All notable changes to OrchLedger are documented in this file.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+
+- Use `orchledger` for plugin IDs, the Python project and new installation directories. Both project marketplaces are named `orchledger-marketplace`. Keep `orchctl`, existing tool names and each project's `.orch/` records.
+- Install from GitHub or a local plugin archive in Claude Code and Codex. Add a Claude Desktop MCPB extension, a standalone skills archive and separate native Antigravity ledger and full bundles. Document desktop, web and cloud limits in the [installation guide](README.md).
+- Generate Hermes shell hooks and MCP settings for the active profile. Keep separate OpenCode V1 and V2 entry points. Resolve the controller from the installed bundle when working in an external project.
+- Add MCP discovery and per-request metadata for 2026-07-28 while keeping older initialization and ping support. Add `orch_version` and `orch_usage`, check arguments and avoid creating a board on a read.
+- Read existing settings when new paths are absent. Stage upgrades, keep recoverable backups and support explicit migration and removal of script-managed bundles. Stop the previous writer and review hooks before resuming.
+- Rehearse the v0.4.0 upgrade, verify both project marketplaces with real clients and scripted responses, and compare packaged code with the [fixed-edit Click and Packaging handoffs](docs/release-0.5.0.zh-CN.md).
+
 ## [0.4.0] - 2026-12-23
 
 - Archive verified Codex role threads after live tests and remove disposable checkouts. Preserve user-supplied work directories and ordinary conversations.

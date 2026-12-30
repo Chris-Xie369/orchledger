@@ -6,6 +6,15 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+
+- 插件 ID、Python 项目及新安装目录统一为 `orchledger`，两个项目市场都叫 `orchledger-marketplace`。保留 `orchctl`、原有工具名和各项目的 `.orch/` 记录。
+- Claude Code 和 Codex 支持从 GitHub 或本地插件包安装。新增 Claude Desktop 的 MCPB 扩展和独立技能包，Antigravity 分发原生轻量包与完整包。[安装指南](README.zh-CN.md) 区分桌面端、网页和云端会话。
+- 为 Hermes 生成 Shell 钩子和 MCP 配置片段。保留 OpenCode V1 和 V2 两种入口。修复在外部项目中查找已安装控制器的路径。
+- MCP 支持 2026-07-28 的服务发现和逐请求元数据，兼容旧版初始化和 ping。新增 `orch_version`、`orch_usage`，校验工具参数，读取不存在的看板时不再建库。
+- 新路径无设置时回读旧配置。脚本安装支持暂存升级、备份、显式迁移和卸载。升级前先停止旧写入者，继续任务前重新核对钩子。
+- 实测从 v0.4.0 接续任务，用真实客户端和脚本响应验证双市场安装，按 [Click、Packaging 固定改动交接记录](docs/release-0.5.0.zh-CN.md) 核对发布代码。
+
 ## [0.4.0] - 2026-12-23
 
 - 在线测试结束后核实并归档测试角色会话，清理脚本创建的临时副本。保留正常会话和调用者指定的工作目录。
