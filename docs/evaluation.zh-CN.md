@@ -1,5 +1,7 @@
 # 第二阶段 · 五个技能实际有用吗？
 
+[查看首轮对照结果](evaluation-070-results.zh-CN.md)
+
 **评测对象**　固定 [v0.7.0](https://github.com/Chris-Xie369/orchledger/tree/66e6043dc5e939ba4cab16074c6acd7278a9cef1/plugins/orchledger) 基础技能。先评估普通用户安装后直接提问的效果。控制器、手动点名技能和模拟模型单独记录。
 
 ## 首轮配对试验

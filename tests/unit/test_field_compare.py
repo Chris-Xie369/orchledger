@@ -69,3 +69,40 @@ def test_measures_receipts_not_mentions(monkeypatch, error, tmp_path):
     init["tools"].pop()
     del usage["output_tokens"]
     assert not trial.invoke("test", Path("stub"), "{}")["ok"]
+
+
+def test_published_field_results():
+    """Recompute the summary from sanitized measurements only."""
+    import hashlib
+    from statistics import median
+
+    path = Path(__file__).resolve().parents[2] / "docs/evidence/field-070/measurements.json"
+    record = json.loads(path.read_text(encoding="utf-8"))
+    cases = trial.CASES.read_text(encoding="utf-8")
+    assert record["cases_sha256"] == hashlib.sha256(cases.encode()).hexdigest()
+    cases = json.loads(cases)
+    pairs = record["pairs"]
+    assert [row["case"] for row in pairs] == [case["id"] for case in cases]
+    for row in pairs:
+        assert not row["A"]["used"]
+        for group in ("A", "B"):
+            entry = row[group]
+            assert set(entry) == {"criteria", "seconds", "tokens", "used", "attempts", "answer_sha256"}
+            assert entry["criteria"] in ("00", "01", "10", "11")
+            assert set(entry["used"]) <= trial.SKILLS and len(entry["used"]) <= entry["attempts"]
+            assert len(entry["tokens"]) == 4 and min(entry["tokens"]) >= 0
+            assert entry["seconds"] > 0 and sum(entry["tokens"]) > 0
+
+    def passed(rows, group):
+        return sum(row[group]["criteria"] == "11" for row in rows)
+
+    def ratio(measure):
+        return round(median(measure(row["B"]) / measure(row["A"]) for row in pairs), 3)
+
+    hits = [c["id"] for c, row in zip(cases[:10], pairs) if c["target"] in row["B"]["used"]]
+    assert hits == ["R1", "R2", "H1", "H2", "B1", "S1", "S2", "M1", "M2"]
+    assert sum(bool(row["B"]["used"]) for row in pairs[10:12]) == 0
+    assert [passed(pairs[:12], arm) for arm in "AB"] == [10, 11]
+    assert [passed(pairs[12:], arm) for arm in "AB"] == [2, 2]
+    assert ratio(lambda r: r["seconds"]) == 1.425
+    assert ratio(lambda r: sum(r["tokens"])) == 2.110
