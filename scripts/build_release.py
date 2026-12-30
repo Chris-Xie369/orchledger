@@ -117,6 +117,10 @@ def check_handoff_core(source, evidence, bundles):
     for project in ("click", "packaging"):
         record = json.loads((source / evidence / (project + ".json")).read_bytes())
         contract = (source / "tests" / f"trial_{project}_contract.py").read_bytes()
+        if "driver_sha256" in record:
+            driver = (source / "tests/smoke_projects.py").read_bytes()
+            if record["driver_sha256"] != hashlib.sha256(driver).hexdigest():
+                raise ValueError(f"Trial driver does not match the {project} handoff.")
         if (record["phase"] != "COMPLETED" or not record["source"].startswith(project + "-")
                 or record["core_sha256"] != hashes
                 or record["contract_sha256"] != hashlib.sha256(contract).hexdigest()):

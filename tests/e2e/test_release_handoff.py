@@ -75,3 +75,29 @@ def test_redacted_release_handoffs():
             for key in ("execution_id", "plan_sha256", "evidence_id"):
                 assert step[key] not in seen
                 seen.add(step[key])
+
+
+def test_fixed_project_handoffs_for_050():
+    import hashlib
+    import json
+    import re
+
+    seen = set()
+    for name, (source, digest, _) in check.PROJECTS.items():
+        text = (ROOT / "docs/evidence/release-050" / f"{name}.json").read_text(encoding="utf-8")
+        assert not re.search(r'/Users/|/private/|/home/|Bearer |API_KEY|"(answer|prompt|thread_id|run_id)"', text)
+        data = json.loads(text)
+        assert data["source"] == source and data["source_sha256"] == digest
+        assert data["phase"] == "COMPLETED" and data["history_matches"]
+        assert data["model_calls"] == 0 and data["test_method"] == "fixed local edits and installed controllers"
+        assert set(data["refused"]) == {"test_comment", "assertion_removed", "plan_drift", "stale_source"}
+        for field, filename in (("contract_sha256", f"trial_{name}_contract.py"), ("driver_sha256", "smoke_projects.py")):
+            content = (ROOT / "tests" / filename).read_bytes().replace(b"\r\n", b"\n")
+            assert data[field] == hashlib.sha256(content).hexdigest()
+        assert [entry["step"] for entry in data["steps"]] == [1, 2, 3]
+        for entry in data["steps"]:
+            assert entry["premature_close_blocked"] and entry["adhoc"] == (entry["step"] < 3)
+            assert "failed" in entry["red"] and "passed" in entry["result"]
+            for key in ("execution_id", "plan_sha256", "evidence_id"):
+                assert entry[key] and entry[key] not in seen
+                seen.add(entry[key])
