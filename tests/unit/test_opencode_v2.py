@@ -56,7 +56,7 @@ def test_installed_opencode_v2_hooks(tmp_path):
 
     def call(action):
         return subprocess.run([node, "--input-type=module", "-e", script, entry.as_uri(), action],
-                              cwd=project, env=dict(os.environ, ORCH_SUITE_PYTHON=sys.executable),
+                              cwd=project, env=dict(os.environ, ORCHLEDGER_PYTHON=sys.executable),
                               check=True, capture_output=True, text=True).stdout
 
     run = ledger.init_run(str(project), "orch-loop", allowed_write_paths=["app.txt"])

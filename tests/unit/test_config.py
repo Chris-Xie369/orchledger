@@ -19,7 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 def _run_orchctl(args: List[str], env_home: Path) -> subprocess.CompletedProcess:
     env = dict(os.environ)
-    env["ORCH_SUITE_CONFIG_HOME"] = str(env_home)
+    env["ORCHLEDGER_CONFIG_HOME"] = str(env_home)
     return subprocess.run(
         [sys.executable, str(REPO_ROOT / "core" / "orchctl.py")] + args,
         stdout=subprocess.PIPE,
@@ -49,7 +49,7 @@ def test_parse_role_spec_and_validation() -> None:
 
 def test_three_tier_precedence_and_mode_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     cfg_home = tmp_path / "global_cfg"
-    monkeypatch.setenv("ORCH_SUITE_CONFIG_HOME", str(cfg_home))
+    monkeypatch.setenv("ORCHLEDGER_CONFIG_HOME", str(cfg_home))
     ws = tmp_path / "ws"
     ws.mkdir()
 
@@ -154,7 +154,7 @@ def test_orchctl_config_and_init_cli(tmp_path: Path) -> None:
         cfg_home,
     )
     assert res_set_p.returncode == 0, res_set_p.stdout + res_set_p.stderr
-    assert (ws / ".orch-suite.json").is_file()
+    assert (ws / ".orchledger.json").is_file()
 
     # Init with single-run executor override records model_config in state.json & status
     res_init = _run_orchctl(
@@ -189,7 +189,7 @@ def test_orchctl_config_and_init_cli(tmp_path: Path) -> None:
     assert reset_data["resolved"]["planner"]["model"] == "inherit"
     assert reset_data["resolved"]["planner"]["effort"] == "high"
     assert not (cfg_home / "config.json").exists()
-    assert not (ws / ".orch-suite.json").exists()
+    assert not (ws / ".orchledger.json").exists()
 
     # Init without flags after closing previous run stays backward-compatible
     argv = [sys.executable, "-c", "print('verified')"]
@@ -210,7 +210,7 @@ def test_orchctl_config_and_init_cli(tmp_path: Path) -> None:
 
 def test_config_wizard_and_cli_ui(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     cfg_home = tmp_path / "global_cfg"
-    monkeypatch.setenv("ORCH_SUITE_CONFIG_HOME", str(cfg_home))
+    monkeypatch.setenv("ORCHLEDGER_CONFIG_HOME", str(cfg_home))
     ws = tmp_path / "ws"
     ws.mkdir()
 
@@ -245,7 +245,7 @@ def test_config_wizard_and_cli_ui(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
 
     # 3. Reset all via CLI subprocess `orchctl.py config ui`
     env = dict(os.environ)
-    env["ORCH_SUITE_CONFIG_HOME"] = str(cfg_home)
+    env["ORCHLEDGER_CONFIG_HOME"] = str(cfg_home)
     proc = subprocess.run(
         [sys.executable, str(REPO_ROOT / "core" / "orchctl.py"), "--workspace", str(ws), "config", "ui"],
         input="3\n3\n",
@@ -327,10 +327,10 @@ def test_discover_host_models_and_symmetric_wizard(tmp_path: Path) -> None:
     assert [m["id"] for m in agy_models] == ["pro", "flash", "flash_lite"]
     assert all(not m["supports_effort"] and m["supported_efforts"] == ["inherit"] for m in agy_models)
 
-    # 4. Generic supports live ORCH_SUITE_MODELS and combined live env cleanly
+    # 4. Generic supports live ORCHLEDGER_MODELS and combined live env cleanly
     explicit_models = config.discover_host_models(
         host="generic",
-        env={"ORCH_SUITE_MODELS": "deepseek-v4.1-flash,deepseek-v4-pro"},
+        env={"ORCHLEDGER_MODELS": "deepseek-v4.1-flash,deepseek-v4-pro"},
     )
     assert [m["id"] for m in explicit_models] == ["deepseek-v4.1-flash", "deepseek-v4-pro"]
 
@@ -381,3 +381,43 @@ def test_legacy_project_config_remains_active_until_shared_config_exists(tmp_pat
     assert config.resolve_config(str(tmp_path), home=tmp_path)["planner"]["model"] == "legacy-model"
     (tmp_path / ".orch-suite.json").write_text('{"roles":{"planner":{"model":"shared-model"}}}', encoding="utf-8")
     assert config.resolve_config(str(tmp_path), home=tmp_path)["planner"]["model"] == "shared-model"
+
+
+@pytest.mark.parametrize("scope,old,new", [
+    ("global", ".orch-suite/config.json", ".orchledger/config.json"),
+    ("project", ".orch-suite.json", ".orchledger.json"),
+    ("project", ".orch/config.json", ".orchledger.json"),
+])
+def test_config_upgrade_and_reset_leave_legacy_intact(tmp_path: Path, scope, old, new) -> None:
+    source = tmp_path / old
+    source.parent.mkdir(exist_ok=True)
+    original = '{"roles":{"planner":{"model":"old"}},"modes":{"orch-loop":{"executor":{"model":"special"}}}}'
+    source.write_text(original, encoding="utf-8")
+    workspace = str(tmp_path)
+    before = config.resolve_config(workspace, home=tmp_path)
+    assert before["planner"]["model"] == "old"
+    assert before["sources"][scope + "_path"] == str(source.resolve())
+    assert not (tmp_path / new).exists()
+
+    changed = config.update_config(scope, workspace, {"planner": {"effort": "medium"}}, home=tmp_path)
+    assert changed["path"] == str((tmp_path / new).resolve())
+    assert changed["resolved"]["planner"]["model"] == "old"
+    assert changed["resolved"]["executor"]["model"] == "special"
+    assert changed["resolved"]["planner"]["effort"] == "medium"
+    partial = config.reset_config(scope, workspace, mode="orch-loop", home=tmp_path)["resolved"]
+    assert partial["planner"]["model"] == "old" and partial["executor"]["model"] == "inherit"
+    reset = config.reset_config(scope, workspace, home=tmp_path)["resolved"]
+    assert reset["planner"]["model"] == reset["executor"]["model"] == "inherit"
+    assert source.read_text(encoding="utf-8") == original
+
+
+def test_environment_aliases_prefer_new_names(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.delenv("ORCHLEDGER_CONFIG_HOME", raising=False)
+    monkeypatch.setenv("ORCH_SUITE_CONFIG_HOME", str(tmp_path / "old"))
+    assert config.global_config_path() == tmp_path.resolve() / "old/config.json"
+    monkeypatch.setenv("ORCHLEDGER_CONFIG_HOME", str(tmp_path / "new"))
+    assert config.global_config_path() == tmp_path.resolve() / "new/config.json"
+    env = {"ORCH_SUITE_MODELS": "old"}
+    assert config.discover_host_models(env=env)[0]["id"] == "old"
+    env["ORCHLEDGER_MODELS"] = "new"
+    assert config.discover_host_models(env=env)[0]["id"] == "new"

@@ -34,7 +34,7 @@ function evaluate(event, payload, python) {
 }
 
 async function server({ directory }) {
-  const python = process.env.ORCH_SUITE_PYTHON || (process.platform === "win32" ? "python" : "python3");
+  const python = process.env.ORCHLEDGER_PYTHON || process.env.ORCH_SUITE_PYTHON || (process.platform === "win32" ? "python" : "python3");
   const payload = (input, args) => ({
     cwd: directory,
     session_id: input.sessionID,
@@ -60,4 +60,4 @@ async function server({ directory }) {
   };
 }
 
-export default { id: "orch-suite.guard", server };
+export default { id: "orchledger.guard", server };

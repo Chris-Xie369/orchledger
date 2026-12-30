@@ -15,7 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 def test_mcp_bridge_initialize_list_and_tool_calls(tmp_path: Path) -> None:
     init_resp = mcp_bridge.handle_jsonrpc_request({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
     assert init_resp is not None
-    assert init_resp["result"]["serverInfo"]["name"] == "orch-suite-bridge"
+    assert init_resp["result"]["serverInfo"]["name"] == "orchledger"
 
     notif_resp = mcp_bridge.handle_jsonrpc_request(
         {"jsonrpc": "2.0", "method": "notifications/initialized"}

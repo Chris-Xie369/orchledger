@@ -79,7 +79,7 @@ def run_config_wizard(
     action = _prompt_menu_choice(
         "Choose action / target scope:",
         [
-            ("Global (~/.orch-suite/config.json)", "global"),
+            ("Global (~/.orchledger/config.json)", "global"),
             ("Project ({})".format(current["sources"]["project_path"]), "project"),
             ("Reset config to defaults", "reset"),
             ("Exit (no changes)", "exit"),
@@ -95,7 +95,7 @@ def run_config_wizard(
         reset_scope = _prompt_menu_choice(
             "Reset which config scope?",
             [
-                ("Global (~/.orch-suite/config.json)", "global"),
+                ("Global (~/.orchledger/config.json)", "global"),
                 ("Project ({})".format(current["sources"]["project_path"]), "project"),
                 ("All (global + project)", "all"),
             ],

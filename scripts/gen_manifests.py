@@ -28,7 +28,7 @@ def rendered_files() -> Dict[Path, str]:
     }
     marketplace_path = ROOT / ".claude-plugin/marketplace.json"
     marketplace = json.loads(marketplace_path.read_text(encoding="utf-8"))
-    plugin = next(entry for entry in marketplace["plugins"] if entry["name"] == "orch-suite")
+    plugin = next(entry for entry in marketplace["plugins"] if entry["name"] == "orchledger")
     plugin["hooks"] = hooks_for("claude-code", '"${CLAUDE_PLUGIN_ROOT}/core/guard.py"')["hooks"]
     plugin["version"] = __version__
     outputs[marketplace_path] = dump_json(marketplace)

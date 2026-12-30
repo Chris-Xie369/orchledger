@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://orch-suite.dev/schemas/ledger.schema.json",
+  "$id": "https://raw.githubusercontent.com/Chris-Xie369/orchledger/main/schemas/ledger.schema.json",
   "title": "Orchestration Run Ledger State",
   "description": "Deterministic state contract for .orch/runs/<run-id>/state.json",
   "type": "object",

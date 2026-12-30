@@ -12,7 +12,7 @@ tool checks call the same Python policy as the other hosts.
 Install the bundle with `python3 scripts/install.py install --host opencode --all --dest "/path/to/OrchLedger bundle"`.
 Merge the generated `opencode.json` entries into your OpenCode configuration,
 or point `OPENCODE_CONFIG` at that file for the current shell. Restart OpenCode
-after changing the configuration. Set `ORCH_SUITE_PYTHON` to an absolute Python
+after changing the configuration. Set `ORCHLEDGER_PYTHON` to an absolute Python
 path when the default `python3` or Windows `python` is unavailable.
 
 The adapter delegates successful checks to OpenCode's permission settings.

@@ -45,7 +45,7 @@ def probe(root, server, binary, sdk):
     for name in ("HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "TMPDIR"):
         (root / name).mkdir()
         env[name] = str(root / name)
-    env.update(USERPROFILE=env["HOME"], TMP=env["TMPDIR"], TEMP=env["TMPDIR"], ORCH_SUITE_PYTHON=sys.executable,
+    env.update(USERPROFILE=env["HOME"], TMP=env["TMPDIR"], TEMP=env["TMPDIR"], ORCHLEDGER_PYTHON=sys.executable,
                NO_PROXY="127.0.0.1", HTTP_PROXY="http://127.0.0.1:1", HTTPS_PROXY="http://127.0.0.1:1",
                OPENCODE_DISABLE_AUTOUPDATE="1", OPENCODE_DISABLE_MODELS_FETCH="1",
                OPENCODE_DISABLE_DEFAULT_PLUGINS="1", OPENCODE_DISABLE_PROJECT_CONFIG="1",

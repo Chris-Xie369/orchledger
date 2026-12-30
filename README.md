@@ -38,7 +38,7 @@ The first command installs the ledger. The second explicitly selects the full sk
 Claude Code users can install from the project marketplace or use the installer. For other hosts, select the matching `--host`.
 
 ```text
-/plugin install orch-suite --marketplace Chris-Xie369/orchledger
+/plugin install orchledger --marketplace Chris-Xie369/orchledger
 ```
 
 ```bash
@@ -111,7 +111,7 @@ python3 "$ORCHCTL" close --status COMPLETED --reason "Verified"
 
 Use `python3 "$ORCHCTL" config show` or `python3 "$ORCHCTL" config ui` to inspect or change model settings.
 
-In chat, `/orch-suite:orchestrator` also supports `config` inspection/updates (`config`, `config set ...`, `config reset`) using your active host's live discovered models and per-run overrides (e.g. `/orch-suite:orchestrator <planner-model>:high <executor-model>:low <task>`). Defaults are vendor-neutral (`planner: inherit/high`, `executor: inherit/medium`) with 3-tier precedence (`override > .orch-suite.json > ~/.orch-suite/config.json > defaults`).
+In chat, `/orchledger:orchestrator` also supports `config` inspection/updates (`config`, `config set ...`, `config reset`) using your active host's live discovered models and per-run overrides (e.g. `/orchledger:orchestrator <planner-model>:high <executor-model>:low <task>`). Defaults are vendor-neutral (`planner: inherit/high`, `executor: inherit/medium`) with 3-tier precedence (`override > .orchledger.json > ~/.orchledger/config.json > defaults`).
 
 During execution, change the scope through a replan. If the plan or code changes after verification, run the required checks again. For an older in-progress run without a frozen plan, replan and register its plan before verifying. Use `verify --adhoc -- <command>` for diagnostic evidence.
 

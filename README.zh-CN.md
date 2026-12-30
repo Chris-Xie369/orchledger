@@ -35,10 +35,10 @@ python3 scripts/install.py install --host antigravity --bundle full
 
 第一条安装轻量包，第二条显式安装含五个技能的完整包。切换前请退出 Antigravity。原安装会移动到安装输出中的 `backup` 路径。回退时先退出 Antigravity，将当前安装目录移到插件目录之外，再把 `backup` 移回输出中的 `dest`。重启后加载该版本。运行账本保存在各项目的 `.orch/`。
 
-Claude Code 用户可通过项目市场安装 OrchLedger（插件 ID 为 `orch-suite`），也可用同一安装器。其他宿主使用对应的 `--host`。
+Claude Code 用户可通过项目市场安装 OrchLedger（插件 ID 为 `orchledger`），也可用同一安装器。其他宿主使用对应的 `--host`。
 
 ```text
-/plugin install orch-suite --marketplace Chris-Xie369/orchledger
+/plugin install orchledger --marketplace Chris-Xie369/orchledger
 ```
 
 ```bash
@@ -111,7 +111,7 @@ python3 "$ORCHCTL" close --status COMPLETED --reason "已验证通过"
 
 可用 `python3 "$ORCHCTL" config show` 或 `python3 "$ORCHCTL" config ui` 查看或修改模型设置。
 
-在对话框中也可以直接通过 `/orch-suite:orchestrator config` 动态读取当前宿主可用模型并选择规划/执行模型与思考强度（支持 `config set planner=<planner-model>:high executor=<executor-model>:low`），或单次运行传参覆盖（如 `/orch-suite:orchestrator <planner-model>:high <executor-model>:low <任务>`）。内置采用厂商中立默认值（规划 `inherit/high`、执行 `inherit/medium`），优先级为：`单次传参 > 项目级 .orch-suite.json > 全局 ~/.orch-suite/config.json > 默认值`。
+在对话框中也可以直接通过 `/orchledger:orchestrator config` 动态读取当前宿主可用模型并选择规划/执行模型与思考强度（支持 `config set planner=<planner-model>:high executor=<executor-model>:low`），或单次运行传参覆盖（如 `/orchledger:orchestrator <planner-model>:high <executor-model>:low <任务>`）。内置采用厂商中立默认值（规划 `inherit/high`、执行 `inherit/medium`），优先级为：`单次传参 > 项目级 .orchledger.json > 全局 ~/.orchledger/config.json > 默认值`。
 
 执行中需要调整范围时，先走重规划。验证后若计划或代码有变更，须重新运行必测项。旧的在途任务若没有冻结计划，请先重规划并登记计划。临时诊断可用 `verify --adhoc -- <command>`。
 

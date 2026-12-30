@@ -11,7 +11,7 @@ from measure_context import cli, collect_replies, sample_inputs
 
 @pytest.mark.parametrize("count", [1, 100])
 def test_brief_round_trip(tmp_path, monkeypatch, count):
-    monkeypatch.setenv("ORCH_SUITE_CONFIG_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("ORCHLEDGER_CONFIG_HOME", str(tmp_path / "home"))
     allowed, argv = sample_inputs(count)
 
     def measure(brief):

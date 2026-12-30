@@ -149,7 +149,7 @@ def handle_jsonrpc_request(request: Dict[str, Any]) -> Optional[Dict[str, Any]]:
             "result": {
                 "protocolVersion": MCP_PROTOCOL_VERSION,
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "orch-suite-bridge", "version": __version__},
+                "serverInfo": {"name": "orchledger", "version": __version__},
             },
         }
 

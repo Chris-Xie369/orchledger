@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://orch-suite.dev/schemas/plan.schema.json",
+  "$id": "https://raw.githubusercontent.com/Chris-Xie369/orchledger/main/schemas/plan.schema.json",
   "title": "Orchestration Execution Plan",
   "description": "Structured output emitted by a read-only planner before transitioning to EXECUTING",
   "type": "object",

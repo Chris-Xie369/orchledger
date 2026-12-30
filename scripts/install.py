@@ -84,12 +84,12 @@ def _copy_tree(src: Path, dst: Path, dry_run: bool, copied: List[str]) -> None:
 def _default_dest(host: str) -> Path:
     home = Path.home()
     mapping = {
-        "antigravity": home / ".gemini" / "config" / "plugins" / "orch-suite",
-        "claude-code": home / ".claude" / "plugins" / "orch-suite",
-        "codex": home / ".codex" / "orch-suite",
-        "opencode": home / ".config" / "opencode" / "orch-suite",
-        "hermes": home / ".hermes" / "plugins" / "orch-suite",
-        "all": home / ".orch-suite",
+        "antigravity": home / ".gemini" / "config" / "plugins" / "orchledger",
+        "claude-code": home / ".claude" / "plugins" / "orchledger",
+        "codex": home / ".codex" / "orchledger",
+        "opencode": home / ".config" / "opencode" / "orchledger",
+        "hermes": home / ".hermes" / "plugins" / "orchledger",
+        "all": home / ".orchledger" / "bundle",
     }
     return mapping[host]
 
@@ -157,7 +157,7 @@ def install_bundle(
                 str(dest / "skills" / skill / "SKILL.md") for skill in skills
             ]
             config["plugin"] = [(dest / "plugins/orch-guard.js").as_uri()]
-            config["mcp"]["orch-suite-bridge"]["command"] = [python, str(dest / "core/mcp_bridge.py")]
+            config["mcp"]["orchledger"]["command"] = [python, str(dest / "core/mcp_bridge.py")]
             write_config("opencode.json", config)
             # V2 loads a directory with setup(ctx), while V1 needs a file URL.
             plugin_dir = dest / "plugins" / "orch-guard-v2"
@@ -194,8 +194,8 @@ def _existing_antigravity_install(dest: Path) -> bool:
     if any(dest.iterdir()):
         manifest = dest / "plugin.json"
         installed = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else None
-        if not isinstance(installed, dict) or installed.get("name") != "orch-suite":
-            raise ValueError("Choose an empty directory or an existing OrchLedger installation (plugin ID orch-suite).")
+        if not isinstance(installed, dict) or installed.get("name") != "orchledger":
+            raise ValueError("Choose an empty directory or an existing OrchLedger installation (plugin ID orchledger).")
     return True
 
 
@@ -212,11 +212,11 @@ def install_antigravity(skills: List[str], dest: Path, dry_run: bool) -> Dict[st
 
     dest.parent.mkdir(parents=True, exist_ok=True)
     parent = dest.parent.parent if dest.parent.name == "plugins" else dest.parent
-    backups = parent / ".orch-suite-backups"
+    backups = parent / ".orchledger-backups"
     with _orch_lock(backups):
         summary["replaces_existing"] = _existing_antigravity_install(dest)
         backup = None
-        with tempfile.TemporaryDirectory(prefix=".orch-suite-install-", dir=backups) as temp:
+        with tempfile.TemporaryDirectory(prefix=".orchledger-install-", dir=backups) as temp:
             staged = Path(temp) / "bundle"
             install_bundle("antigravity", skills, staged)
             if summary["replaces_existing"]:

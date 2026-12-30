@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://orch-suite.dev/schemas/handoff.schema.json",
+  "$id": "https://raw.githubusercontent.com/Chris-Xie369/orchledger/main/schemas/handoff.schema.json",
   "title": "Orchestration Phase Handoff",
   "description": "Compact handoff payload exchanged across PLANNING, EXECUTING, REPLAN_REQUIRED, and REVIEWING phases",
   "type": "object",

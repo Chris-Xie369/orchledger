@@ -24,7 +24,7 @@
     }
   },
   "mcp": {
-    "orch-suite-bridge": {
+    "orchledger": {
       "type": "local",
       "command": ["python3", "core/mcp_bridge.py"],
       "enabled": true
