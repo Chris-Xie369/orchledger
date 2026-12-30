@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -26,6 +27,13 @@ def probe(build, clients, agy):
                 manager.config.parent.mkdir(parents=True)
                 saved = b"model: test\n" if host == "hermes" else b'{"instructions":["notes.md"]}\n'
                 manager.config.write_bytes(saved)
+            if host == "antigravity":
+                # Run the unmodified distribution once with a Unicode installation path.
+                # Unlike the GUI, this disposable test may show the launch diagnostic.
+                test_dir = home / "客户端"
+                shutil.copytree(build / "payload", test_dir)
+                raw = subprocess.check_output([test_dir / BIN, "version"], cwd=home, env=manager.env)
+                assert Path(json.loads(raw.decode("utf-8"))["install_path"]) == test_dir
             for action in ("install", "check", "install"):
                 assert manager.apply(action) == __version__
             if host == "antigravity":
@@ -38,7 +46,7 @@ def probe(build, clients, agy):
                                           tool_name="Write", tool_input={"file_path": str(home / "edit")}))
                 guard = [binary, "guard", "--host", "codex", "--event", "PreToolUse", "--fail-closed-exit"]
                 def write_check():
-                    return subprocess.run(guard, input=request, capture_output=True, text=True,
+                    return subprocess.run(guard, input=request, capture_output=True, text=True, encoding="utf-8",
                                           cwd=home, env=manager.env)
                 assert write_check().returncode == 0
                 manager.run(binary, "init", "--mode", "orch-loop", "--lock-test", "test.py")

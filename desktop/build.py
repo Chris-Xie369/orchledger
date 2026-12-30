@@ -117,7 +117,7 @@ def extension(folder, engine, target):
 def freeze(work, name, script, *args):
     cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--noupx", "--name", name,
            "--distpath", str(work / "dist"), "--workpath", str(work / "work"), "--specpath", str(work),
-           "--paths", str(ROOT), "--python-option", "utf8", *args, str(ROOT / "desktop" / script)]
+           "--paths", str(ROOT), "--python-option", "X utf8", *args, str(ROOT / "desktop" / script)]
     subprocess.run(cmd, cwd=ROOT, check=True, env=dict(os.environ, PYINSTALLER_CONFIG_DIR=str(work / "cache")))
 
 
