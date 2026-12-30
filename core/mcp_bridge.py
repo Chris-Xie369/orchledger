@@ -163,12 +163,12 @@ def _dispatch_tool(name: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
         return active.audit_locked_tests()
 
     if name == "orch_worktree_analyze":
-        ws = Path(str(arguments.get("workspace") or "."))
+        root = Path(arguments["workspace"])
         files = [str(f) for f in (arguments.get("files") or [])]
         threshold = arguments.get("fan_in_threshold", 2)
         if threshold < 1:
             raise ValueError("fan_in_threshold must be positive.")
-        return worktree.analyze_dependencies(ws, files, fan_in_threshold=threshold)
+        return worktree.analyze_dependencies(root, files, fan_in_threshold=threshold)
 
     if name == "orch_board_post":
         db_path = Path(arguments["db_path"])

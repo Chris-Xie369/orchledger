@@ -65,3 +65,21 @@ def test_board_concurrent_posts_preserve_all_messages(tmp_path: Path) -> None:
 
     all_msgs = mb.read(limit=100)
     assert len(all_msgs) == 60
+
+
+def test_post_requires_confirmation_and_rolls_back_an_ignored_insert(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "ignored.sqlite"
+    mb = board.MessageBoard(path)
+    with sqlite3.connect(path) as db:
+        db.execute("CREATE TRIGGER ignore_message BEFORE INSERT ON messages BEGIN SELECT RAISE(IGNORE); END")
+    db.close()
+    with pytest.raises(board.BoardError, match="did not confirm"):
+        mb.post("planner", "draft")
+    assert mb.read() == []
+    with sqlite3.connect(path) as db:
+        db.execute("DROP TRIGGER ignore_message")
+    db.close()
+    result = mb.post("planner", "approved")
+    assert len(mb.read()) == 1 and mb.read()[0]["id"] == result["id"]

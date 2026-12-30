@@ -421,3 +421,20 @@ def test_environment_aliases_prefer_new_names(tmp_path: Path, monkeypatch) -> No
     assert config.discover_host_models(env=env)[0]["id"] == "old"
     env["ORCHLEDGER_MODELS"] = "new"
     assert config.discover_host_models(env=env)[0]["id"] == "new"
+
+
+@pytest.mark.parametrize("answers", [[], ["2", "new-planner"], ["2", "new-planner", "1", "new-executor"]])
+def test_cancel_role_choice_before_saving_does_not_write_config(tmp_path, answers):
+    choices = iter(answers)
+
+    def prompt(_question):
+        reply = next(choices, None)
+        if reply is None:
+            raise EOFError
+        return reply
+
+    result = config.run_config_wizard(str(tmp_path), home=tmp_path, host="generic", env={},
+                                      input_fn=prompt, output_fn=lambda _message: None)
+    assert result["action"] == "noop"
+    assert not (tmp_path / ".orchledger.json").exists()
+    assert not (tmp_path / ".orchledger/config.json").exists()

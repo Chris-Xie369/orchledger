@@ -88,7 +88,7 @@ def run_config_wizard(
         input_fn=input_fn,
         output_fn=output_fn,
     )
-    if action in (None, "exit"):
+    if action is None or action == "exit":
         return {"action": "noop", "resolved": current}
 
     if action == "reset":
@@ -142,6 +142,7 @@ def run_config_wizard(
         return {"action": "noop", "resolved": current}
 
     p_efforts = get_effort_options_for_model(p_model or cur_p["model"], discovered, host=active_host)
+    p_effort: Optional[str]
     if p_efforts == ["inherit"]:
         output_fn("Planner effort: host/model manages effort automatically (inherit).")
         p_effort = "inherit" if cur_p["effort"] != "inherit" else ""
@@ -169,6 +170,7 @@ def run_config_wizard(
         return {"action": "noop", "resolved": current}
 
     e_efforts = get_effort_options_for_model(e_model or cur_e["model"], discovered, host=active_host)
+    e_effort: Optional[str]
     if e_efforts == ["inherit"]:
         output_fn("Executor effort: host/model manages effort automatically (inherit).")
         e_effort = "inherit" if cur_e["effort"] != "inherit" else ""

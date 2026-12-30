@@ -7,7 +7,7 @@ import os
 import re
 import tempfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 CONFIG_SCHEMA_VERSION = "1.0.0"
 
@@ -180,7 +180,7 @@ def resolve_config(
     overrides: Optional[Dict[str, Dict[str, Optional[str]]]] = None,
     home: Optional[Path] = None,
     host: str = "auto",
-    env: Optional[Dict[str, str]] = None,
+    env: Optional[Mapping[str, str]] = None,
 ) -> Dict[str, Any]:
     """Resolve effective planner/executor model & effort with strict 3-tier precedence."""
     g_path = global_config_path(home=home)
@@ -235,7 +235,7 @@ def resolve_config(
     }
 
 
-def detect_active_host(env: Optional[Dict[str, str]] = None) -> str:
+def detect_active_host(env: Optional[Mapping[str, str]] = None) -> str:
     """Detect the currently running agent host from environment markers."""
     environ = env if env is not None else os.environ
     keys = set(environ.keys())
@@ -285,7 +285,7 @@ def get_effort_options_for_model(
 def discover_host_models(
     home: Optional[Path] = None,
     host: str = "auto",
-    env: Optional[Dict[str, str]] = None,
+    env: Optional[Mapping[str, str]] = None,
 ) -> List[Dict[str, Any]]:
     """Discover real configured models strictly from live process env (never cross-read static CLI files)."""
     environ = env if env is not None else os.environ
