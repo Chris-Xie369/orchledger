@@ -36,7 +36,11 @@ def test_never_send_unverified_source(tmp_path):
 
 
 @pytest.mark.parametrize("error", [False, True])
-def test_measures_receipts_not_mentions(monkeypatch, error):
+def test_measures_receipts_not_mentions(monkeypatch, error, tmp_path):
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    loose = tmp_path / ".agents/skills/loose/SKILL.md"
+    loose.parent.mkdir(parents=True)
+    loose.touch()
     skills = ["orchledger:" + k for k in trial.SKILLS]
     call = dict(type="tool_use", name="Skill", id="x", input={"skill": skills[0]})
     receipt = dict(type="tool_result", tool_use_id="x", is_error=error)
@@ -48,6 +52,7 @@ def test_measures_receipts_not_mentions(monkeypatch, error):
 
     def offline(cmd, **kwargs):
         assert cmd[cmd.index("--tools") + 1] == "Skill" and kwargs["timeout"] == 120
+        assert cmd[cmd.index("--disallowedTools") + 1] == "Skill(loose)"
         return subprocess.CompletedProcess(cmd, 0, stdout="\n".join(map(json.dumps, rows)))
 
     monkeypatch.setattr(subprocess, "run", offline)

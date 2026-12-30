@@ -64,6 +64,11 @@ def invoke(text, plugin, settings):
            *sorted(f"Skill(orchledger:{name})" for name in SKILLS),
            "--output-format", "stream-json", "--verbose", "--max-turns", "4",
            "--settings", settings, "--setting-sources", "user"]
+    # User skills can remain listed even when their invocation is denied.
+    personal = {p.parent.name for root in (".agents", ".claude")
+                for p in (Path.home() / root / "skills").glob("*/SKILL.md")}
+    if personal:
+        cmd.extend(["--disallowedTools", *sorted(f"Skill({name})" for name in personal)])
     if plugin:
         cmd.extend(["--plugin-dir", str(plugin)])
     with tempfile.TemporaryDirectory(prefix="field-") as scratch:
