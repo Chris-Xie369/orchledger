@@ -1,0 +1,4 @@
+interface:
+  display_name: "Split parallel work"
+  short_description: "Divide independent changes and check the combined result"
+  default_prompt: "Use $swarm. Can the frontend and backend be developed in parallel?"

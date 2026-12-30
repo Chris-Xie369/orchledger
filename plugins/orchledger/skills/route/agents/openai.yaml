@@ -1,0 +1,4 @@
+interface:
+  display_name: "Choose a workflow"
+  short_description: "Choose a workflow based on scope and risk"
+  default_prompt: "Use $route. Which workflow fits my task, and why?"

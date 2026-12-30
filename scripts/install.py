@@ -146,7 +146,7 @@ def install_bundle(
         cc_root = REPO_ROOT / "adapters" / "claude-code"
         _copy_tree(cc_root / "agents", dest / "agents", dry_run, copied)
         _copy_tree(cc_root / "README.md", dest / "README.md", dry_run, copied)
-        manifest = read_config(".claude-plugin/plugin.json")
+        manifest = read_config("adapters/local/.claude-plugin/plugin.json")
         manifest.pop("hooks")  # Claude discovers hooks/hooks.json inside standalone bundles.
         manifest["agents"] = [f"./agents/{Path(agent).name}" for agent in manifest["agents"]]
         manifest["mcpServers"]["orchledger"]["command"] = python

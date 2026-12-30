@@ -123,14 +123,17 @@ def parse_frontmatter(md_path: Path) -> Tuple[Dict[str, Any], List[str]]:
 
 def check_manifests(errors: List[str], notes: List[str]) -> None:
     root_manifest_path = REPO_ROOT / "adapters/antigravity/plugin.json"
-    for path in ("plugin.json", "mcp.json", ".agents/plugins/marketplace.json",
-                 ".claude-plugin/marketplace.json", "adapters/claude-desktop/manifest.json"):
+    for name in ("mcp.json", ".mcp.json", "hooks/hooks.json", ".codex-plugin/plugin.json"):
+        if (REPO_ROOT / name).exists():
+            errors.append(f"Unexpected automatic entry point: {name}")
+    for path in ("plugin.json", "adapters/local/mcp.json", ".agents/plugins/marketplace.json",
+                 ".claude-plugin/marketplace.json", "adapters/local/plugin.json", "adapters/local/.claude-plugin/plugin.json"):
         try:
             record = json.loads((REPO_ROOT / path).read_text(encoding="utf-8"))
             if path.endswith("marketplace.json"):
                 if record.get("name") != "orchledger-marketplace" or [e["name"] for e in record["plugins"]] != ["orchledger"]:
                     errors.append(f"Unexpected marketplace identity in {path}")
-            elif path == "mcp.json":
+            elif path.endswith("/mcp.json"):
                 if set(record["mcpServers"]) != {"orchledger"} or record["mcpServers"]["orchledger"]["type"] != "stdio":
                     errors.append("Expected the local orchledger STDIO server.")
             elif record.get("name") != "orchledger" or record.get("version") != __version__:
@@ -329,6 +332,10 @@ def check_python_stdlib_and_compat(errors: List[str], notes: List[str]) -> None:
             elif isinstance(node, ast.ImportFrom):
                 if node.level == 0 and node.module:
                     if py_file == REPO_ROOT / "scripts" / "smoke_codex.py" and node.module == helper.stem:
+                        continue
+                    # Local script modules are already in this same audited set.
+                    if (py_file.parent == REPO_ROOT / "scripts" and node.module.startswith("scripts.")
+                            and REPO_ROOT.joinpath(*node.module.split(".")).with_suffix(".py") in py_files):
                         continue
                     top = node.module.split(".")[0]
                     if top not in STDLIB_ALLOWLIST and top != "core":

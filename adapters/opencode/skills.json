@@ -1,0 +1,7 @@
+{
+  "boost": "Investigate flaky tests, intermittent failures or high-risk changes that need a counterexample. Use for 偶发失败、定位根因、验证边界条件. Skip routine implementation and simple explanations.",
+  "orchestrator": "Plan one coding change, resume work from a project handoff, check remaining work or verify a single delivery against tests. Use for 接着上次继续、接手任务、还差什么、验收单个任务. For milestone reviews use teamwork.",
+  "route": "Decide whether a coding task needs a plan or can be answered directly. Use for workflow selection, triage, or choosing where a handoff belongs. 判断是否需要计划、选择协作方式。",
+  "swarm": "Partition independent coding work by file ownership and dependencies, or plan parallel workers. Use for 并行开发、拆分工作、避免修改冲突. Keep dependent edits in sequence.",
+  "teamwork": "Plan a multi-stage delivery or audit a milestone against its acceptance criteria. Use for 里程碑验收、分阶段交付、跨阶段交接. For a single task use orchestrator."
+}

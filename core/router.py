@@ -42,11 +42,11 @@ SWARM_RULES = _compile_rules(
     [
         ("worktree", 5, r"\bworktrees?\b"),
         ("shared-board", 5, r"\bshared\s+(message\s+)?board\b"),
-        ("multi-worker", 5, r"\b(multi[- ]?worker|parallel\s+agents?|swarm)\b"),
+        ("multi-worker", 5, r"\b(multi[- ]?worker|parallel\s+(?:agents?|workers?)|swarm)\b"),
         ("parallel-files", 4, r"\bparallel\b.{0,35}\b(files?|modules?|packages?|services?)\b"),
         ("many-files-parallel", 4, r"\b(many|multiple|across\s+\d+)\s+(files?|modules?|services?)\b.{0,25}\b(parallel|concurrent)\b"),
         ("fan-out", 4, r"\bfan[- ]?out\b"),
-        ("zh-swarm", 5, r"批量并行|多文件并行|共享看板|并行派发|多\s*worker|拆分成?多个子任务并行|多模块并行"),
+        ("zh-swarm", 5, r"可以.{0,6}并行|可以一起做|并行开发|批量并行|多文件并行|共享看板|并行派发|多\s*worker|拆分成?多个子任务并行|多模块并行"),
     ]
 )
 
@@ -60,7 +60,7 @@ BOOST_INVESTIGATOR_RULES = _compile_rules(
         ("intermittent", 4, r"\bintermittent(ly)?\b"),
         ("root-cause", 4, r"\broot\s+cause\b"),
         ("perf-regression", 4, r"\b(performance\s+drop|latency\s+spike|cpu\s+spike)\b"),
-        ("zh-investigator", 5, r"竞态|死锁|内存泄漏|偶现|根因排查|疑难\s*bug|性能骤降|深度排查"),
+        ("zh-investigator", 5, r"竞态|死锁|内存泄漏|偶现|偶发|根因排查|疑难\s*bug|性能骤降|深度排查"),
     ]
 )
 
@@ -97,6 +97,25 @@ DIRECT_RULES = _compile_rules(
     ]
 )
 
+# Handoff and acceptance prompts concern existing work, even if they
+# describe a hard bug or a parallel change. Never infer write authorization.
+RESUME_RE = re.compile(
+    r"\b(resume (the |our |my |this |last |previous )?(task|project|work|run|handoff|implementation|development)"
+    r"|take over|pick up where|continue (from|the|this|our|my|working|with)|what('s| is) (left|outstanding)|what remains)\b"
+    r"|^(?:please )?(?:resume|continue)[.!?]?$|接手|接着上次|继续上次|还差什么|还有哪些没测|做到哪"
+    r"|^(?:请|帮我)?继续(?:$|[，。！]|开发|做|完成|推进|之前|昨天|上回|刚才|这个|任务|排查|调查|修复|实现)", re.I)
+ACCEPT_RE = re.compile(
+    r"\b(acceptance (review|check)|(?:review|verify|audit|accept|check) (?:the |this |our |last )?"
+    r"(milestone|delivery|deliverable|completed work|task|test results)|is (?:this|it) (?:done|complete))\b"
+    r"|验收(?!标准|条件|用例|测试|流程|是什么)|核对.{0,10}(交付|测试)|检查.{0,22}(是否完成|是否真的完成|上次测试)", re.I)
+IGNORE_INTENT_RE = re.compile(
+    r"(?:^|\s)(?:explain|summarize|how does|what does|what is (?!left\b|outstanding\b))\b.*"
+    r"|(?:do not|don['’]t|never|avoid)\s+(?:resume|continue|take over|review|verify|accept)\b"
+    r"|(?:解释(?:一下)?|什么是|总结一下|怎么理解).*|(?:不要|不用|无需|别|不必|暂不|不想)(?:再)?(?:继续|接手|验收)"
+    r"|(?:接手|验收)(?:是什么|什么意思)", re.I)
+MILESTONE_RE = re.compile(r"\b(milestones?|roadmap|sprint)\b|里程碑|跨阶段|多阶段", re.I)
+
+
 WORKFLOW_ACTION_RE = re.compile(
     r"\b(implement|refactor|migrate|parallel|audit|fix|debug|investigate|rewrite|deliver)\b|实现|重构|迁移|并行|排查|修复|重写|交付",
     re.IGNORECASE,
@@ -126,6 +145,19 @@ def classify_intent(prompt: str) -> Dict[str, Any]:
         }
 
     direct_score, direct_signals = _score_rules(text, DIRECT_RULES)
+    # Ignore negated actions and definitions within their own clause. A
+    # separate request to see status must not erase an explicit takeover.
+    clauses = [IGNORE_INTENT_RE.sub("", part).strip() for part in re.split(r"[,，。；;!?！？\n]", text)]
+    resume = any(RESUME_RE.search(part) for part in clauses)
+    acceptance = any(ACCEPT_RE.search(part) for part in clauses)
+    if resume or acceptance:
+        return {
+            "target": "orch-teamwork" if MILESTONE_RE.search(text) else "orch-loop",
+            "boost_track": None,
+            "confidence": 0.9,
+            "matched_signals": (["resume"] if resume else []) + (["acceptance"] if acceptance else []),
+            "rationale": "Inspect existing work and evidence read-only. Match the task before continuing.",
+        }
     team_score, team_signals = _score_rules(text, TEAMWORK_RULES)
     swarm_score, swarm_signals = _score_rules(text, SWARM_RULES)
     inv_score, inv_signals = _score_rules(text, BOOST_INVESTIGATOR_RULES)

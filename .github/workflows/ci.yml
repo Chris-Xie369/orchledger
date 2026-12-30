@@ -23,7 +23,8 @@ jobs:
             python-version: "3.12"
           - os: ubuntu-latest
             python-version: "3.13"
-          - os: macos-latest
+          # Complement the Apple Silicon desktop trials with an x86_64 hosted run.
+          - os: macos-26-intel
             python-version: "3.12"
           - os: windows-latest
             python-version: "3.12"
@@ -55,10 +56,6 @@ jobs:
       - name: Run doctor health probes
         run: python scripts/install.py doctor
 
-      - name: Enable YAML profile tests
-        if: matrix.python-version == '3.12'
-        run: python -m pip install PyYAML==6.0.5
-
       - name: Run unit, hook, trigger, adversarial, and E2E tests
         run: pytest tests/unit/ tests/hooks/ tests/triggers/ tests/e2e/ tests/adversarial/ -v
 
@@ -69,64 +66,31 @@ jobs:
           npm install --global @openai/codex@0.177.4
           python scripts/smoke_codex.py
 
-      - name: Install and exercise the native marketplace plugin on a temporary Codex home
+      - name: Exercise the opt-in local integration on a temporary Codex home
         if: matrix.python-version == '3.12'
         timeout-minutes: 6
         run: |
           npm install --global @openai/codex@0.180.0
           python scripts/smoke_codex.py --marketplace
 
-      - name: Check Claude Code, MCPB and the publication archives
+      - name: Check native skills, upgrade paths and optional integrations
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
-        timeout-minutes: 6
+        timeout-minutes: 10
         run: |
-          npm install --global @anthropic-ai/claude-code@2.1.358 @anthropic-ai/mcpb@2.1.2
-          claude plugin validate .
+          npm install --global @anthropic-ai/claude-code@2.1.358
+          claude plugin validate plugins/orchledger --profile directory --strict
+          python tests/smoke_market.py
+          python tests/smoke_skills.py
+          node tests/smoke_opencode_skills.mjs
           python tests/smoke_claude.py
-          mcpb validate adapters/claude-desktop/manifest.json
+          python tests/smoke_cross_host.py
           git fetch --depth=1 origin b647aa731e57607d82827f5e600dab15bc63babf
           git fetch --depth=1 origin 3aa08bd31c52e1edaac3ac89bf68d33cc27c8f6c
+          git fetch --depth=1 origin 73c26c9019df8347ad14b5db010eb12575e2dc83
+          python tests/smoke_market.py --upgrade-from 3aa08bd31c52e1edaac3ac89bf68d33cc27c8f6c
+          python tests/smoke_market.py --upgrade-from 73c26c9019df8347ad14b5db010eb12575e2dc83
           python tests/smoke_upgrade.py
-          python scripts/build_release.py "$RUNNER_TEMP/products"
+          python scripts/build_release.py "$RUNNER_TEMP/products" --check-handoff-core docs/evidence/release-070
           python tests/smoke_packages.py "$RUNNER_TEMP/products"
           python -m pip install mcp==2.3.0
-          python tests/smoke_mcp_sdk.py "$RUNNER_TEMP/products/"*.mcpb
-
-      - name: Build native distributions and verify isolated installation without Python on PATH
-        if: matrix.python-version == '3.12'
-        timeout-minutes: 12
-        shell: bash
-        run: |
-          python -m venv "$RUNNER_TEMP/native-env"
-          py="$RUNNER_TEMP/native-env/bin/python"
-          if [[ "$RUNNER_OS" == Windows ]]; then py="$RUNNER_TEMP/native-env/Scripts/python.exe"; fi
-          "$py" -m pip install -r desktop/requirements.txt
-          "$py" desktop/build.py "$RUNNER_TEMP/desktop"
-          "$py" tests/smoke_desktop.py "$RUNNER_TEMP/desktop"
-          export ORCHLEDGER_TEST_PAYLOAD="$RUNNER_TEMP/desktop/payload"
-          python scripts/smoke_codex.py --marketplace
-          if [[ "$RUNNER_OS" == Linux ]]; then
-            xvfb-run -a "$RUNNER_TEMP/desktop/dist/OrchLedger" --check-window
-            python tests/smoke_claude.py
-          else
-            python -m pip install mcp==2.3.0
-            python tests/smoke_mcp_sdk.py "$RUNNER_TEMP/desktop/products/"*.mcpb
-          fi
-
-      - name: Open the Windows application and verify both layouts and bundled worker
-        if: runner.os == 'Windows'
-        timeout-minutes: 3
-        shell: pwsh
-        run: |
-          $process = Start-Process "$env:RUNNER_TEMP/desktop/dist/OrchLedger.exe" -ArgumentList '--check-window' -Wait -PassThru
-          exit $process.ExitCode
-
-      - name: Retain platform builds for release verification
-        if: matrix.python-version == '3.12'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: desktop-${{ runner.os }}-${{ runner.arch }}
-          path: ${{ runner.temp }}/desktop/products/*
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 5
+          python tests/smoke_mcp_sdk.py "$RUNNER_TEMP/products/"*-local.zip

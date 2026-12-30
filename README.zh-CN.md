@@ -2,46 +2,40 @@
 
 # OrchLedger
 
-**给 AI 编程助手用的开发流程插件。** 帮你把任务拆成计划、记录进度、核对测试。换助手时，打开同一个项目就能查到之前登记的任务，聊天记录仍保留在原客户端。
+**给 AI 编程助手用的五个技能。** 帮你规划开发、接着上次的进度做、检查交付还差什么。
 
-```mermaid
-flowchart LR
-    A[定计划] --> B[改代码] --> C[跑测试] --> D[核对后交付]
-    C -->|代码又改了| B
-```
-
-## 五个技能
-
-| 想做什么 | 用哪个技能 |
+| 想做什么 | 技能 |
 | --- | --- |
-| 判断任务需不需要先做计划 | [route](skills/route/SKILL.md) |
-| 从计划、执行一直跟到验收 | [orchestrator](skills/orchestrator/SKILL.md) |
-| 追查难复现的问题 | [boost](skills/boost/SKILL.md) |
-| 拆分可以并行做的工作 | [swarm](skills/swarm/SKILL.md) |
-| 分阶段交付，每个阶段单独验收 | [teamwork](skills/teamwork/SKILL.md) |
+| 判断改动是否需要先做计划 | [route](skills/route/SKILL.md) |
+| 规划、接手或验收一个任务 | [orchestrator](skills/orchestrator/SKILL.md) |
+| 找到偶发错误的复现条件 | [boost](skills/boost/SKILL.md) |
+| 拆分可并行的工作，避免改到同一文件 | [swarm](skills/swarm/SKILL.md) |
+| 按里程碑核对交付，列出漏测项 | [teamwork](skills/teamwork/SKILL.md) |
 
 ## 安装
 
-**Claude Code**　打开 **Plugins → Add → Add marketplace**，粘贴下面的地址，选 `orchledger` 安装。
+**Claude 桌面版**　切到 **Code → Plugins → Add → Add marketplace**，粘贴下面的地址，点 **Sync**。找到 `orchledger`，点 **Add**。
 
 ```text
 https://github.com/Chris-Xie369/orchledger.git
 ```
 
-**ChatGPT 本地 Codex**　如果已经添加仓库市场，打开 **Plugins → orchledger-marketplace**，选择 `orchledger`。目前还未上架公共目录。
+**ChatGPT / Codex**　已加载项目市场时，在插件目录选择 **OrchLedger** 来源，点安装。若网页版提供 **Plugins → Add ZIP file**，可导入[技能插件 ZIP](https://github.com/Chris-Xie369/orchledger/releases/download/v0.7.0/OrchLedger-0.7.0-plugin.zip)。导入的副本不会自动更新。
 
-仓库版需要 Git 和 Python 3.9+（`python3`）。第一次添加 Codex 市场、想免终端安装，或使用 Hermes、OpenCode、Antigravity、Claude 普通聊天，见[安装手册](docs/guide.zh-CN.md)。
+五个技能无需额外运行环境。[公共目录进度](https://github.com/Chris-Xie369/orchledger/issues/11) · [首次添加市场、其他客户端和卸载](docs/guide.zh-CN.md) · [旧版用户升级前请读](docs/migration-0.7.0.md)
 
 ## 使用
 
-新开一个本地项目会话，审核插件权限。试试这三句话。
+新开项目会话，试试下面三句话。在 Claude Code 里也可输入 `/orchledger:` 选择技能。
 
-- **开始**　“用 OrchLedger 规划登录功能，先列出要改的文件和测试，等我确认。”
-- **接手**　“读取这个项目的 OrchLedger 任务，告诉我做到哪了，还有哪些没测。先别改代码。”
-- **验收**　“检查当前代码和上次测试的版本是否一致。改过的部分重新测试。”
+- **开始**　“用 OrchLedger 规划登录功能，列出要改的文件和测试，先别改代码。”
+- **接手**　“读取交接单，告诉我做到哪了，还有哪些没测。”
+- **验收**　“对照当前代码和测试记录，分别列出通过、失败和未验证的项目。”
+
+换助手前，可以让它把进度写入项目的 `HANDOFF.md`。新助手需要能读到这份文件。聊天记录不会自动同步。需要强制限制写入或核验测试记录时，见[本地增强版](docs/guide.zh-CN.md#本地增强版)。
 
 ## 卸载
 
-在原客户端的 **Plugins** 中移除 `orchledger`。用安装器装的，打开它选择原客户端，点 **卸载**。保留项目里的 `.orch/` 就能保留任务记录。
+在原客户端的插件列表中移除 `orchledger`。保留交接单和 `.orch/` 就能保留项目记录。
 
-[安装与技术手册](docs/guide.zh-CN.md) · [更新日志](CHANGELOG.zh-CN.md) · [发布版本](https://github.com/Chris-Xie369/orchledger/releases)
+[更新日志](CHANGELOG.zh-CN.md) · [发布版本](https://github.com/Chris-Xie369/orchledger/releases) · [反馈问题](https://github.com/Chris-Xie369/orchledger/issues)

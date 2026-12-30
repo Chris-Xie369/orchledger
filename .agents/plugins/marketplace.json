@@ -8,7 +8,7 @@
       "name": "orchledger",
       "source": {
         "source": "local",
-        "path": "./"
+        "path": "./plugins/orchledger"
       },
       "policy": {
         "installation": "AVAILABLE",

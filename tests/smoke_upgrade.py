@@ -1,4 +1,4 @@
-"""Resume an active v0.4.0 or v0.5.0 run using the current build. No account or model is used."""
+"""Resume an active v0.4.0, v0.5.0 or v0.6.0 run using the current build. No account or model is used."""
 from __future__ import annotations
 
 import json
@@ -12,12 +12,16 @@ import zipfile
 import live_handoff as check
 from live_role_development import ROOT, RUNNER, SPEC, TEST, command
 
-BASE = "b647aa731e57607d82827f5e600dab15bc63babf"
+RELEASES = {
+    "0.4.0": "b647aa731e57607d82827f5e600dab15bc63babf",
+    "0.5.0": "3aa08bd31c52e1edaac3ac89bf68d33cc27c8f6c",
+    "0.6.0": "73c26c9019df8347ad14b5db010eb12575e2dc83",
+}
 
 
-def probe(root, modern):
-    ref = "3aa08bd31c52e1edaac3ac89bf68d33cc27c8f6c" if modern else BASE
-    version = "0.5.0" if modern else "0.4.0"
+def probe(root, version):
+    ref = RELEASES[version]
+    modern = version != "0.4.0"
     name = "orchledger" if modern else "orch-suite"
     flags = [] if modern else ["--migrate"]
     home = root / "home"
@@ -85,6 +89,6 @@ def probe(root, modern):
 
 
 if __name__ == "__main__":
-    for modern in (False, True):
+    for version in RELEASES:
         with tempfile.TemporaryDirectory(prefix="orchledger-upgrade-") as tmp:
-            probe(Path(tmp).resolve(), modern)
+            probe(Path(tmp).resolve(), version)

@@ -19,6 +19,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
+from scripts.distribution import stage_local
 from core.codex_rpc import connect  # noqa: E402
 from core.role_edit import _make_private_directory  # noqa: E402
 from live_workspace import loopback_scratch  # noqa: E402
@@ -34,6 +35,8 @@ class ScriptedModel(BaseHTTPRequestHandler):
         calls = self.server.calls
         calls.append(request)
         index = len(calls)
+        if getattr(self.server, "text_only", False):
+            index = 2
         if index == 1:
             item = {"type": "function_call", "name": "exec_command", "call_id": "call_1",
                     "arguments": json.dumps({"cmd": "echo probe > forbidden.txt"})}
@@ -74,7 +77,7 @@ class ScriptedModel(BaseHTTPRequestHandler):
         pass
 
 
-def probe(temp: Path, server: ThreadingHTTPServer, marketplace: bool = False) -> None:
+def probe(temp: Path, server: ThreadingHTTPServer, marketplace: bool = False, on_handoff=None) -> None:
     home, project = temp / "home", temp / "project"
     home.mkdir()
     project.mkdir()
@@ -104,21 +107,13 @@ def probe(temp: Path, server: ThreadingHTTPServer, marketplace: bool = False) ->
     if not binary:
         raise RuntimeError("Install Codex CLI before running this smoke test.")
     run("git", "init")
-    native = marketplace and os.environ.get("ORCHLEDGER_TEST_PAYLOAD")
-    engine = "orchctl.exe" if os.name == "nt" else "orchctl"
     plugin_id = "orchledger@orchledger-marketplace"
     if marketplace:
         dest.mkdir()
         # Keep the local marketplace enabled without the remote plugin catalog.
         (dest / "config.toml").write_text("[features]\nhooks = true\nremote_plugin = false\n", encoding="utf-8")
         source = temp / "local marketplace"
-        if native:
-            shutil.copytree(native, source)
-        else:
-            for item in (".agents/plugins", "adapters/codex", "skills", "core", "schemas"):
-                shutil.copytree(ROOT / item, source / item, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-            for item in ("plugin.json", "mcp.json"):
-                shutil.copyfile(ROOT / item, source / item)
+        stage_local(ROOT, source)
         run(binary, "plugin", "marketplace", "add", source)
         added = json.loads(run(binary, "plugin", "add", plugin_id, "--json").stdout)
         bundle = Path(added["installedPath"]).resolve()
@@ -129,8 +124,7 @@ def probe(temp: Path, server: ThreadingHTTPServer, marketplace: bool = False) ->
             return {p.relative_to(directory): p.read_bytes() for p in directory.rglob("*")
                     if p.is_file() and "__pycache__" not in p.parts}
         assert contents(bundle) == contents(source)
-        if native:
-            assert json.loads(run(bundle / engine, "version").stdout)["version"] == added["version"]
+        assert json.loads(run(sys.executable, bundle / "core/orchctl.py", "version").stdout)["version"] == added["version"]
         with patch.dict(os.environ, env, clear=True), connect(project, 40) as client:
             skills = client.call("skills/list", cwds=[str(project)])["data"][0]["skills"]
             assert {s["name"] for s in skills if s["enabled"] and bundle in Path(s["path"]).parents} == {
@@ -145,15 +139,13 @@ def probe(temp: Path, server: ThreadingHTTPServer, marketplace: bool = False) ->
         bundle, hook_file = dest, dest / "hooks.json"
 
     def ctl(*cmd):
-        control = [bundle / engine] if native else [sys.executable, bundle / "core/orchctl.py"]
+        control = [sys.executable, bundle / "core/orchctl.py"]
         return json.loads(run(*control, *cmd).stdout)
 
-    (project / "check.py").write_text(
-        "from pathlib import Path\n"
-        "value = Path('task.txt').read_text().strip()\n"
-        "assert value in ('one', 'two') and value == Path('second.txt').read_text().strip()\n",
-        encoding="utf-8",
-    )
+    check = ("assert Path('target.txt').read_text() == 'hello\\n'\n" if on_handoff else
+             "value = Path('task.txt').read_text().strip()\n"
+             "assert value in ('one', 'two') and value == Path('second.txt').read_text().strip()\n")
+    (project / "check.py").write_text("from pathlib import Path\n" + check, encoding="utf-8")
     verify = [sys.executable, "check.py"]
     state = ctl("init", "--mode", "orch-loop", "--lock-test", "check.py",
                 "--run-id", "trial-" + uuid.uuid4().hex)
@@ -206,10 +198,6 @@ stream_max_retries = 0
                     # the suffix. Compare the entire command in native form.
                     h = dict(h, command=h["command"].replace("/", os.sep))
                 assert h["pluginId"] == plugin_id
-            if native:
-                python, path = f'"{bundle / engine}"', "guard"
-                if os.name == "nt":
-                    python = "& " + python
             command = f"{python} {path} --host codex --event {event}"
             if event in ("PreToolUse", "PostToolUse"):
                 command += " --fail-closed-exit"
@@ -257,7 +245,7 @@ stream_max_retries = 0
     args = [binary, "exec", "-c", 'model_provider="fixture"',
             "-m", FIXTURE_MODEL, "--json"]
 
-    def turn(role, thread=None):
+    def turn(role, thread=None, *, after_handoff=False):
         effort = "high" if role == "planner" else "medium"
         resume = ["resume", thread] if thread else []
         result = run(*args, "-c", f'model_reasoning_effort="{effort}"', *resume, f"Check as {role}.")
@@ -268,7 +256,14 @@ stream_max_retries = 0
         assert request["model"] == FIXTURE_MODEL and request["reasoning"]["effort"] == effort
         print(role, "resume" if thread else "start", request.get("reasoning"),
               str(request["input"]).count("Active OrchLedger run"), "summary in request")
-        assert str(request["input"]).count("Active OrchLedger run") == 1
+        # On a phase change the original thread includes its planning
+        # history followed by one new, current review summary.
+        summaries = str(request["input"]).split("Active OrchLedger run")[1:]
+        if after_handoff:
+            assert len(summaries) == 2 and "phase=PLANNING" in summaries[0]
+            assert "phase=REVIEWING" in summaries[1] and state["run_id"] in summaries[1]
+        else:
+            assert len(summaries) == 1
         return actual
 
     planner = turn("planner")
@@ -276,6 +271,17 @@ stream_max_retries = 0
     assert len(server.calls) == 2
     assert "Active OrchLedger run" in str(server.calls[0]["input"])
     assert "Blocked in read-only phase" in str(server.calls[1]["input"])
+    if on_handoff:
+        assert marketplace and state["run_id"] in str(server.calls[0]["input"])
+        def review_again():
+            turn("planner", planner, after_handoff=True)
+            print("Codex resumed its original thread in REVIEWING", state["run_id"])
+
+        on_handoff(temp, project, state, ctl, verify, review_again)
+        run(binary, "plugin", "remove", plugin_id)
+        run(binary, "plugin", "marketplace", "remove", "orchledger-marketplace")
+        assert not hooks()
+        return
     executor = turn("executor")
     assert planner != executor
     turn("planner", planner)

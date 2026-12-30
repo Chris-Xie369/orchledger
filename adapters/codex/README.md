@@ -10,7 +10,7 @@ This directory provides Codex CLI profile templates, hook mappings, and workspac
 
 ## Install the native plugin
 
-Install once per local Codex host. The portable Agent Plugins manifest at the repository root provides the MCP server, skills and an OpenAI extension pointing at the plugin hooks.
+Install once per local Codex host. The project marketplace loads the five skills from `plugins/orchledger`. The skills require no separate runtime.
 
 ```sh
 codex plugin marketplace add Chris-Xie369/orchledger
@@ -18,7 +18,7 @@ codex plugin add orchledger@orchledger-marketplace
 codex plugin list
 ```
 
-Open a fresh session. Review the four commands in `/hooks` or **Settings → Hooks** in the desktop app. Confirm the paths refer to the installed cache and review again after updates. Inspect `/mcp` and the five namespaced skills. Do not enable a second set of manual hooks or another copy of the same server. The native plugin uses `python3` on PATH.
+Open a fresh session and check the five namespaced skills. For the optional local MCP server and guard commands, use the [local integration](../local/README.md) with `python3` on PATH. Review the installed paths in `/hooks` or **Settings → Hooks** and check `/mcp` before use and after updates. Use only one edition per host.
 
 Update the source with `codex plugin marketplace upgrade orchledger-marketplace`, then check the installed version and re-install the plugin if needed. Remove with `codex plugin remove orchledger@orchledger-marketplace`, then `codex plugin marketplace remove orchledger-marketplace`. See [OpenAI packaging](https://developers.openai.com/plugins/build/plugins) and [hook review](https://learn.chatgpt.com/docs/hooks).
 

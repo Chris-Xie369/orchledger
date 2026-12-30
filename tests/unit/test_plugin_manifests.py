@@ -6,8 +6,8 @@ from pathlib import Path
 import sys
 import subprocess
 
-from core import __version__, mcp_bridge
-from scripts.gen_manifests import rendered_files
+from core import __version__
+from scripts.gen_manifests import LOCAL, PLUGIN, SKILLS, rendered_files
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -19,15 +19,48 @@ def read(path):
 def test_marketplace_and_manifests_share_identity():
     portable = read("plugin.json")
     claude = read(".claude-plugin/plugin.json")
-    for obj in [portable, claude, read("adapters/antigravity/plugin.json"),
-                read("adapters/hermes/config.json"), read("adapters/claude-desktop/manifest.json")]:
+    for obj in [portable, claude, read("kimi.plugin.json"), read(".cursor-plugin/plugin.json"),
+                read("gemini-extension.json"), read("package.json"), read("adapters/antigravity/plugin.json"),
+                read("adapters/hermes/config.json"), read("adapters/antigravity/skills.json")]:
         assert obj["name"] == "orchledger" and obj["version"] == __version__
-    for path in [".agents/plugins/marketplace.json", ".claude-plugin/marketplace.json"]:
-        market = read(path)
-        assert market["name"] == "orchledger-marketplace"
-        entry, = market["plugins"]
-        assert entry["name"] == portable["name"]
-        assert entry["source"] in ("./", {"source": "local", "path": "./"})
+    for base, rel in ((ROOT, "./" + PLUGIN), (ROOT / LOCAL, "./")):
+        for path in [".agents/plugins/marketplace.json", ".claude-plugin/marketplace.json"]:
+            market = read(base / path)
+            assert market["name"] == "orchledger-marketplace"
+            entry, = market["plugins"]
+            assert entry["name"] == portable["name"]
+            if path.startswith(".claude-plugin"):
+                # The desktop catalog displays this before the plugin is added.
+                assert entry["description"] == read(base / ".claude-plugin/plugin.json")["description"]
+            assert entry["source"] in (rel, {"source": "local", "path": rel})
+    assert set(portable["extensions"]["com.openai"]) == {"interface"}
+    assert not set(claude).intersection({"agents", "hooks", "mcpServers"})
+    assert read("kimi.plugin.json")["skills"] == "./skills/"
+    assert not set(read("kimi.plugin.json")) & {"hooks", "mcpServers", "sessionStart"}
+    assert not (ROOT / "mcp.json").exists()
+    assert not (ROOT / ".codex-plugin/plugin.json").exists()
+    for path, expected in rendered_files().items():
+        assert path.read_text(encoding="utf-8") == expected
+
+
+def test_portable_market_is_exact_and_static():
+    directory = ROOT / PLUGIN
+    files = {p.relative_to(directory).as_posix() for p in directory.rglob("*") if p.is_file()}
+    common = {"plugin.json", ".claude-plugin/plugin.json", "assets/logo.svg", "LICENSE", "README.md"}
+    expected = {f"skills/{skill}/{rel}" for skill in SKILLS for rel in ("SKILL.md", "agents/openai.yaml")}
+    assert files == common | expected
+    for rel in expected:
+        assert (directory / rel).read_bytes() == (ROOT / rel).read_bytes()
+    for skill in SKILLS:
+        doc = (directory / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+        assert "allowed-tools:" not in doc and "orchctl" not in doc and "python3" not in doc
+        assert "read-only" in doc and "Do not download" in doc
+    assert set(p.name for p in (ROOT / "skills").iterdir() if p.is_dir()) == set(SKILLS)
+
+
+def test_enhanced_manifests():
+    portable = read(ROOT / LOCAL / "plugin.json")
+    claude = read(ROOT / LOCAL / ".claude-plugin/plugin.json")
     assert all((ROOT / name).is_file() for name in claude["agents"])
     assert len(claude["agents"]) == 2
     for manifest, host, variable in [(portable["extensions"]["com.openai"], "codex", "PLUGIN_ROOT"),
@@ -39,18 +72,8 @@ def test_marketplace_and_manifests_share_identity():
             group, = groups
             handler, = group["hooks"]
             assert f'"{root}/core/guard.py" --host {host} --event {event}' in handler["command"]
-        args = (read("mcp.json") if host == "codex" else claude)["mcpServers"]["orchledger"]["args"]
+        args = (read(ROOT / LOCAL / "mcp.json") if host == "codex" else claude)["mcpServers"]["orchledger"]["args"]
         assert args == [f"{root}/core/mcp_bridge.py"]
-    for path, expected in rendered_files().items():
-        assert path.read_text(encoding="utf-8") == expected
-
-
-def test_mcpb_tool_inventory_matches_server():
-    desktop = read("adapters/claude-desktop/manifest.json")
-    assert {tool["name"] for tool in desktop["tools"]} == set(mcp_bridge.TOOLS)
-    server = desktop["server"]
-    assert server["entry_point"] == "core/mcp_bridge.py"
-    assert server["mcp_config"]["args"] == ["${__dirname}/" + server["entry_point"]]
 
 
 def test_standalone_claude_bundle_resolves_from_its_own_root(tmp_path):

@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -12,6 +11,9 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from scripts.distribution import stage_local
+
 PLUGIN = "orchledger@orchledger-marketplace"
 
 
@@ -30,6 +32,8 @@ class Fixture(BaseHTTPRequestHandler):
         if not self.path.startswith("/v1/messages"):
             self.send_error(404)
             return
+        if hasattr(self.server, "requests"):
+            self.server.requests.append(data)
         tools = {t["name"] for t in data.get("tools", [])}
         call = False
         if "Write" in tools:
@@ -66,14 +70,12 @@ class Fixture(BaseHTTPRequestHandler):
             self.wfile.write(f'event: {event["type"]}\ndata: {json.dumps(event)}\n\n'.encode())
 
 
-def probe(root, server):
-    project, source = root / "project", root / "plugin source"
-    project.mkdir()
-    native = os.getenv("ORCHLEDGER_TEST_PAYLOAD")
-    if native:
-        shutil.copytree(native, source)
-    for rel in ([] if native else [".claude-plugin", "adapters/claude-code", "core", "schemas", "skills"]):
-        shutil.copytree(ROOT / rel, source / rel, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+def probe(root, server, project=None, handoff=None):
+    source = root / "plugin source"
+    if project is None:
+        project = root / "project"
+        project.mkdir()
+    stage_local(ROOT, source)
     env = dict(PATH=os.environ["PATH"], HOME=str(root), USERPROFILE=str(root), CLAUDE_CONFIG_DIR=str(root / ".claude"),
                GIT_CONFIG_NOSYSTEM="1", GIT_ALLOW_PROTOCOL="file", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1",
                ANTHROPIC_API_KEY="local-fixture-only", ANTHROPIC_BASE_URL=f"http://127.0.0.1:{server.server_port}",
@@ -108,15 +110,17 @@ def probe(root, server):
         assert len(server.history) >= 2, str(events)[-600:]
         return str(server.history[1])
 
-    write()
-    assert server.target.read_text() == "hello\n"
-    server.target.unlink()
-    control = [source / ("orchctl.exe" if os.name == "nt" else "orchctl")] if native else [
-        sys.executable, source / "core/orchctl.py"]
-    run(*control, "init", "--mode", "orch-loop")
-    response = write()
-    assert "Blocked in read-only phase" in response and not server.target.exists(), response[:350]
-    print("PASS: five skills, two agents, connected MCP, idle Write and planning refusal via plugin.")
+    control = [sys.executable, Path(plugin["installPath"]) / "core/orchctl.py"]
+    if handoff:
+        handoff(write, lambda *cmd: json.loads(run(*control, *cmd)))
+    else:
+        write()
+        assert server.target.read_text() == "hello\n"
+        server.target.unlink()
+        run(*control, "init", "--mode", "orch-loop")
+        response = write()
+        assert "Blocked in read-only phase" in response and not server.target.exists(), response[:350]
+        print("PASS: five skills, two agents, connected MCP, idle Write and planning refusal via plugin.")
     run("claude", "plugin", "uninstall", PLUGIN, "--json")
     assert not any(p["id"] == PLUGIN for p in json.loads(run("claude", "plugin", "list", "--json")))
     print("PASS: isolated uninstall.")
