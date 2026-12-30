@@ -11,7 +11,8 @@ def test_current_installation_guides():
     tag = "v" + __version__
     base = "https://github.com/Chris-Xie369/orchledger/releases/download/" + tag + "/"
     archives = ("antigravity-full.zip", "antigravity-ledger.zip", "source.zip", "skills.zip",
-                "plugin.zip", "claude-desktop.mcpb")
+                "plugin.zip", "claude-desktop.mcpb", "macOS-arm64.zip", "macOS-arm64.mcpb",
+                "Windows-x64.exe", "Windows-x64.mcpb", "Linux-x64.zip")
     expected = {base + "OrchLedger-" + __version__ + "-" + tail for tail in archives}
     expected.add(base + "SHA256SUMS")
     commands = []
@@ -29,5 +30,9 @@ def test_current_installation_guides():
         assert any("Chris-Xie369/orchledger#" + tag in block for block in blocks)
         assert any("--ref " + tag in block and "codex plugin add orchledger@orchledger-marketplace" in block
                    for block in blocks)
+        intro = guide.split("```sh", 1)[0]
+        for asset in archives[-5:]:
+            assert asset in intro and intro.index(asset) < intro.index("source.zip")
+        assert "orch_version" in intro and "ChatGPT · Codex" in intro
         commands.append(blocks)
     assert commands[0] == commands[1]

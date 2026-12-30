@@ -1,6 +1,6 @@
 {
   "name": "orchledger",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Plan work, check locked tests and verify delivery across local coding agents.",
   "author": {
     "name": "OrchLedger contributors"

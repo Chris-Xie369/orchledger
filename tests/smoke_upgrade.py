@@ -1,4 +1,4 @@
-"""Resume an active v0.4.0 run using v0.5.0. No account or model is used."""
+"""Resume an active v0.4.0 or v0.5.0 run using the current build. No account or model is used."""
 from __future__ import annotations
 
 import json
@@ -15,14 +15,18 @@ from live_role_development import ROOT, RUNNER, SPEC, TEST, command
 BASE = "b647aa731e57607d82827f5e600dab15bc63babf"
 
 
-def probe(root):
+def probe(root, modern):
+    ref = "3aa08bd31c52e1edaac3ac89bf68d33cc27c8f6c" if modern else BASE
+    version = "0.5.0" if modern else "0.4.0"
+    name = "orchledger" if modern else "orch-suite"
+    flags = [] if modern else ["--migrate"]
     home = root / "home"
     home.mkdir()
     os.environ.update(HOME=str(home), USERPROFILE=str(home), ORCH_SUITE_CONFIG_HOME=str(root / "settings"),
                       ORCHLEDGER_CONFIG_HOME=str(root / "settings"), PYTHONDONTWRITEBYTECODE="1")
-    old = root / "0.4.0"
+    old = root / version
     archive = root / "old.zip"
-    subprocess.run(["git", "archive", "--format=zip", "-o", archive, BASE], check=True, cwd=ROOT)
+    subprocess.run(["git", "archive", "--format=zip", "-o", archive, ref], check=True, cwd=ROOT)
     with zipfile.ZipFile(archive) as package:
         package.extractall(old)
     project = root / "client project"
@@ -33,13 +37,13 @@ def probe(root):
                                   "install", "--host", host, "--dest", folder, *args))
 
     call = check.controller
-    predecessor = root / "plugins/orch-suite"
+    predecessor = root / f"plugins/{name}"
     dest = root / "plugins/orchledger"
     install(old, "codex", root / "codex")
     install(old, "antigravity", predecessor)
-    assert call(project, "codex", "version")["version"] == "0.4.0"
+    assert call(project, "codex", "version")["version"] == version
     call(project, "codex", "config", "set", "--scope", "project", "--planner", "trial-model")
-    original = (project / ".orch-suite.json").read_bytes()
+    original = (project / f".{name}.json").read_bytes()
     (predecessor / "custom").write_bytes(b"local edit")
     (project / SPEC).parent.mkdir()
     (project / SPEC).write_text("from src import value\n\ndef test_value():\n    assert value == 42\n", encoding="utf-8")
@@ -50,20 +54,21 @@ def probe(root):
     call(project, "codex", "phase", "--to", "EXECUTING")
     (project / "src.py").write_text("value = 42\n", encoding="utf-8")
     call(project, "codex", "phase", "--to", "REVIEWING")
-    verified = call(project, "plugins/orch-suite", "verify", "--", *TEST, "tests")
+    verified = call(project, f"plugins/{name}", "verify", "--", *TEST, "tests")
     before = call(project, "codex", "status", "--brief")
-    preview = install(ROOT, "antigravity", dest, "--migrate", "--dry-run")
-    assert not dest.exists() and Path(preview["previous"]) == predecessor
-    result = install(ROOT, "antigravity", dest, "--migrate")
+    preview = install(ROOT, "antigravity", dest, *flags, "--dry-run")
+    assert dest.exists() == modern and Path(preview["previous"]) == predecessor
+    result = install(ROOT, "antigravity", dest, *flags)
     backup = Path(result["backup"])
-    assert not predecessor.exists() and (backup / "custom").read_bytes() == b"local edit"
+    assert predecessor.exists() == modern and (backup / "custom").read_bytes() == b"local edit"
     assert (backup / "core/ledger.py").read_bytes() == (old / "core/ledger.py").read_bytes()
-    assert call(project, "plugins/orchledger", "version")["version"] == "0.5.0"
+    assert call(project, "plugins/orchledger", "version")["version"] == json.loads((ROOT / "plugin.json").read_bytes())["version"]
     after = call(project, "plugins/orchledger", "status", "--brief")
     for key in ("run_id", "phase", "execution_id", "planned_sha256", "latest_verification"):
         assert after[key] == before[key], key
     assert "trial-model" in json.dumps(call(project, "plugins/orchledger", "config", "show"))
-    assert not (project / ".orchledger.json").exists()
+    assert (project / ".orchledger.json").exists() == modern
+    assert (project / f".{name}.json").read_bytes() == original
     install(ROOT, "claude-code", root / "claude-code")
     check.receive(project, "claude-code", after)
     check.reject_change(project, "src.py", "stale:")
@@ -72,12 +77,14 @@ def probe(root):
     history = call(project, "plugins/orchledger", "status", "--run-id", run["run_id"])
     assert history["latest_verification"]["evidence_id"] == verified["evidence"]["evidence_id"]
     call(project, "plugins/orchledger", "config", "set", "--scope", "project", "--planner-effort", "medium")
-    assert (project / ".orch-suite.json").read_bytes() == original
+    if not modern:
+        assert (project / ".orch-suite.json").read_bytes() == original
     assert "trial-model" in (project / ".orchledger.json").read_text(encoding="utf-8")
-    print("PASS: migrated the v0.4.0 installation and preserved a live run, evidence, settings and local edits.")
-    print("PASS: v0.5.0 refused drift, then closed the original run in a different installation.")
+    print(f"PASS: upgraded the v{version} installation and preserved a live run, evidence, settings and local edits.")
+    print("PASS: the current version refused drift, then closed the original run in a different installation.")
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory(prefix="orchledger-upgrade-") as tmp:
-        probe(Path(tmp).resolve())
+    for modern in (False, True):
+        with tempfile.TemporaryDirectory(prefix="orchledger-upgrade-") as tmp:
+            probe(Path(tmp).resolve(), modern)

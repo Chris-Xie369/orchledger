@@ -4,37 +4,64 @@
 
 让不同的 AI 编程助手接着做同一个任务。比如用 Claude Code 定计划，换到 Codex 改代码，再回来检查测试。它们打开同一个项目，就能看到允许改哪些文件、做到了哪一步、哪些测试已经通过。代码或计划又变了，旧的验证结果就不能用来结项。
 
-[下载 v0.5.0](https://github.com/Chris-Xie369/orchledger/releases/tag/v0.5.0) · [SHA256SUMS](https://github.com/Chris-Xie369/orchledger/releases/download/v0.5.0/SHA256SUMS) · [更新日志](CHANGELOG.zh-CN.md) · [平台规范](docs/platforms-0.5.0.zh-CN.md) · [验收记录](docs/release-0.5.0.zh-CN.md)
+[下载 v0.6.0](https://github.com/Chris-Xie369/orchledger/releases/tag/v0.6.0) · [SHA256SUMS](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/SHA256SUMS) · [更新日志](CHANGELOG.zh-CN.md) · [平台规范](docs/platforms-0.6.0.zh-CN.md) · [验收记录](docs/release-0.6.0.zh-CN.md)
 
-## 该装哪个版本
+## 桌面安装（试用版）
 
-**在 Claude Code 或 ChatGPT 的本地 Codex 项目里写代码，选插件。只想在 Claude 桌面聊天里查进度，选扩展。** 每个客户端只启用一套相同的钩子和工具。
+已经装好客户端？按系统下载 **一份**对应的文件。左栏的安装器用于本地编程，右栏的扩展用于在 Claude 普通聊天里查进度。这些包自带运行环境，无需打开终端、安装 Python 或手动改配置。
+
+| 系统 | 本地编程 | Claude Desktop 普通聊天 |
+| --- | --- | --- |
+| macOS 13+，Apple 芯片 | [下载 Mac 安装器](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-macOS-arm64.zip) | [下载 Mac 扩展](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-macOS-arm64.mcpb) |
+| Windows x64 | [下载 Windows 安装器](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-Windows-x64.exe) | [下载 Windows 扩展](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-Windows-x64.mcpb) |
+| Linux x64 桌面 | [下载 Linux 安装器](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-Linux-x64.zip) | 无 |
+
+**先看限制。** 这是项目自行分发的桌面预览，尚未上架各平台公共目录。Mac 只有本地签名，未经 Apple 公证。Windows 程序和扩展没有发布者签名。系统或组织可能阻止打开，此时请停下，保留系统保护。只在 Mac 实机点过安装器，尚未逐平台验证登录后聊天里的全过程。[各平台限制和来源](docs/platforms-0.6.0.zh-CN.md) · [实测范围](docs/release-0.6.0.zh-CN.md)
+
+### 在 ChatGPT 或 Claude 里编程
+
+1. 先打开客户端，进入 **ChatGPT 的本地 Codex 项目**或 **Claude 的 Code 标签页**。普通 ChatGPT 聊天、网页和云端任务不能靠这个包连接本机。暂停现有任务。已装旧版的用户先在原客户端卸载同名插件并移除旧市场，保留项目记录。
+2. 解压 ZIP 后双击 **OrchLedger**，Windows 直接打开下载的程序。选 **ChatGPT · Codex** 或 **Claude Code**，点 **安装或更新**，核对位置后确认。只想体验可以勾选 **隔离试装**，退出即清理，日常客户端不会生效。
+3. 点 **检查**，重启客户端，打开本地项目，在 **Plugins** 中查看 `orchledger`。Claude 也可以点输入框旁的 **+ → Add plugins**。按提示审核权限和钩子。安装器会调用客户端自带的插件管理程序，找不到时会停止。
+4. 新开会话，说“请调用 orch_version 告诉我版本”。预期为 **0.6.0**。这表示工具可用。还要在客户端检查操作钩子是否已获批准，才可依赖规划时的只读检查。
+
+**其他编程客户端**也用左栏。Antigravity 重启后在 **Installed** 查看技能和钩子。OpenCode 要选对 1 或 2，Hermes Agent 只支持 macOS 和 Linux。后两者请先关闭客户端，安装器会备份并更新默认配置。遇到自定义路径、JSONC、同名插件或不兼容的已有设置会停止。适配范围见实测记录。
+
+**更新或卸载**时重新打开安装器，选择原客户端，再点 **安装或更新** 或 **卸载**。只处理本安装器登记的文件，保留项目的 `.orch/`。检测到文件或配置被改动时会停止，避免覆盖你的修改。
+
+### 在 Claude 普通聊天里查进度
+
+下载右栏的 `.mcpb`，**不要解压**。双击后检查权限并安装。也可以在 **Settings → Desktop app → Extensions → Manage → Advanced settings → Extension Developer → Install Extension…** 选择文件。新开聊天，在 **+ → Connectors** 检查工具，试着说“请调用 orch_version”。在 **Extensions** 卸载。扩展提供 8 个本地工具，不含编程钩子。[Claude 官方说明](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
+
+## 开发者安装和旧版兼容包
+
+下面的源码和手动安装方式需要单独的运行环境。桌面用户完成上面的步骤即可。
 
 | 使用场景 | 建议安装 | 可以做什么 |
 | --- | --- | --- |
 | Claude Desktop 的 Code 标签页、Claude Code CLI | Claude Code 插件 | 5 个技能、2 个子代理、4 个钩子和 8 个本地工具 |
 | ChatGPT 桌面端的本地 Codex、Codex CLI | Codex 插件 | 5 个技能、4 个需审核的钩子和 8 个本地工具 |
-| Claude Desktop 普通聊天 | [下载 .mcpb](https://github.com/Chris-Xie369/orchledger/releases/download/v0.5.0/OrchLedger-0.5.0-claude-desktop.mcpb) | 8 个本地工具，无编程钩子 |
-| Antigravity | [轻量包](https://github.com/Chris-Xie369/orchledger/releases/download/v0.5.0/OrchLedger-0.5.0-antigravity-ledger.zip) 或 [完整包](https://github.com/Chris-Xie369/orchledger/releases/download/v0.5.0/OrchLedger-0.5.0-antigravity-full.zip) | 账本和原生钩子，完整版另含 5 个技能 |
-| OpenCode V1 / V2、Hermes Agent | [源码包](https://github.com/Chris-Xie369/orchledger/releases/download/v0.5.0/OrchLedger-0.5.0-source.zip) 中的安装器 | 生成对应平台的配置、技能、工具和调用前后检查 |
-| 只支持 Agent Skills 的客户端 | [技能包](https://github.com/Chris-Xie369/orchledger/releases/download/v0.5.0/OrchLedger-0.5.0-skills.zip) | 5 份操作说明，执行完整流程还需要本地控制器 |
+| Claude Desktop 普通聊天 | [Python 版 .mcpb](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-claude-desktop.mcpb) | 8 个本地工具，无编程钩子 |
+| Antigravity | [轻量包](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-antigravity-ledger.zip) 或 [完整包](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-antigravity-full.zip) | 账本和原生钩子，完整版另含 5 个技能 |
+| OpenCode V1 / V2、Hermes Agent | [源码包](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-source.zip) 中的安装器 | 生成对应平台的配置、技能、工具和调用前后检查 |
+| 只支持 Agent Skills 的客户端 | [技能包](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-skills.zip) | 5 份操作说明，执行完整流程还需要本地控制器 |
 
 **插件**负责把功能一起装进客户端。**技能（Skill）**告诉助手如何做事。**钩子（Hook）**在工具调用前后等时机检查操作。**MCP** 是客户端调用本地工具的协议。共用的 Python 控制器 `orchctl.py` 把任务记录在项目的 `.orch/` 目录里。不同客户端可读取这份记录，聊天历史仍留在各自的客户端。
 
-## 安装和第一次检查
+### 源码环境
 
 本地运行需要 Python 3.9 及以上，核心只用标准库。Git 市场和工作树功能还需要 Git。在终端执行下面的命令。两个市场插件都要能在客户端的 PATH 中找到 `python3`。Windows 只有 `python` 时，可用下方的手工安装方式。请先检查代码来源、钩子命令及工具权限。
 
 ### Claude Desktop 的 Code 标签页或 Claude Code CLI
 
 ```sh
-claude plugin install orchledger --marketplace "Chris-Xie369/orchledger#v0.5.0"
+claude plugin install orchledger --marketplace "Chris-Xie369/orchledger#v0.6.0"
 claude plugin list
 ```
 
 同一电脑上使用相同设置的本地 Code 会话共享用户级安装。新开一个本地项目，在输入框旁点 **+ → Add plugins**，或从 **Plugins → Manage plugins** 查看已启用的插件。终端会话可检查 `/plugin`、`/hooks`、`/mcp`。在测试项目里试用 `/orchledger:route 帮我判断这个任务需要先做计划吗`。[官方安装说明](https://code.claude.com/docs/en/plugins/install) · [手工加载和卸载](adapters/claude-code/README.md)
 
-### Claude Desktop 的普通聊天
+### 供开发者使用的 Python 版聊天扩展
 
 1. 下载上表中的 `.mcpb` 文件，保持原样。macOS 使用 `python3`，Windows 使用 `python`。
 2. 打开 **Settings → Desktop app → Extensions → Manage**。旧版可直接进入 **Settings → Extensions**。
@@ -46,14 +73,14 @@ claude plugin list
 ### ChatGPT 桌面端的本地 Codex 或 Codex CLI
 
 ```sh
-codex plugin marketplace add Chris-Xie369/orchledger --ref v0.5.0
+codex plugin marketplace add Chris-Xie369/orchledger --ref v0.6.0
 codex plugin add orchledger@orchledger-marketplace
 codex plugin list
 ```
 
 1. 用与桌面端相同的本地主机和 Codex 配置运行命令。重新打开本地项目，在 **Plugins** 中查看 OrchLedger，CLI 可用 `/plugins`。支持仓库市场的桌面端也可打开下方解压的插件目录，从 **Plugins** 的本地来源里安装。
 2. 在 **Settings → Hooks** 或 `/hooks` 逐条核对四个命令的安装路径，确认后才信任。更新后重新审核。
-3. 新开会话，检查 `/mcp` 和五个带 `orchledger` 前缀的技能，请助手调用 `orch_version`，应看到 `0.5.0`。能查版本只说明工具已连通。另用临时项目初始化一次规划，确认尝试写入时有 OrchLedger 的只读提示。
+3. 新开会话，检查 `/mcp` 和五个带 `orchledger` 前缀的技能，请助手调用 `orch_version`，应看到 `0.6.0`。能查版本只说明工具已连通。另用临时项目初始化一次规划，确认尝试写入时有 OrchLedger 的只读提示。
 
 本项目通过 GitHub 项目市场分发，尚未上架公共插件目录。ChatGPT 网页或云端会话无法直接读取这台电脑的 STDIO 服务。本版没有公网 MCP 地址。[OpenAI 插件说明](https://developers.openai.com/plugins/build/plugins) · [Codex 配置和卸载](adapters/codex/README.md)
 
@@ -63,7 +90,7 @@ codex plugin list
 
 ### 离线包、其他客户端和独立控制器
 
-- **本地插件包**。解压 [plugin.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.5.0/OrchLedger-0.5.0-plugin.zip) 到固定目录，保留隐藏目录。进入解压根目录，按 `INSTALL.md` 为对应客户端添加 `./` 市场，再安装 `orchledger@orchledger-marketplace`。不要同时添加 Git 和本地两个同名市场。
+- **本地插件包**。解压 [plugin.zip](https://github.com/Chris-Xie369/orchledger/releases/download/v0.6.0/OrchLedger-0.6.0-plugin.zip) 到固定目录，保留隐藏目录。进入解压根目录，按 `INSTALL.md` 为对应客户端添加 `./` 市场，再安装 `orchledger@orchledger-marketplace`。不要同时添加 Git 和本地两个同名市场。
 - **Antigravity**。把轻量包或完整包解压到单独的 `orchledger` 目录，运行 `agy plugin validate --strict ./orchledger`、`agy plugin install ./orchledger` 和 `agy plugin list`。使用内置编排时优先选轻量包。仓库根目录提供通用清单，Antigravity 的原生钩子随专用包提供。
 - **OpenCode**。从源码根目录运行 `python3 scripts/install.py install --host opencode`。将 `OPENCODE_CONFIG` 指向安装目录下的 [V1](adapters/opencode/README.md) `opencode.json` 或 [V2](adapters/opencode-v2/README.md) `opencode-v2.json`，重启。V2 误用 V1 配置时可能启动成功却没有拦截。
 - **Hermes**。从源码根目录运行 `python3 scripts/install.py install --host hermes`。按 [Hermes 指南](adapters/hermes/README.md) 把 `config.fragment.yaml` 的条目合并到当前配置，保留已有设置，重启后确认授权。只有 `pre_tool_call` 能拦截操作。
@@ -132,9 +159,9 @@ python3 "$ORCHCTL" close --status COMPLETED --reason "已验证通过"
 
 任务范围有变化时先重新规划。计划、代码或验证输入有变更时，重新运行必测命令。`verify --adhoc -- <命令>` 只记录诊断结果。验证依赖的本地配置、文件、目录或通配符可写入计划的 `verification_inputs`。所有条目都要匹配。计划允许写入的文件也参与指纹检查，包括被 Git 忽略的文件。
 
-## 升级、回退和卸载
+## 手动安装的升级、回退和卸载
 
-1. 停止旧的写入者，保留项目的 `.orch/`。通过市场安装的旧版请先在原客户端停用并卸载，保留数据，移除不用的旧市场。上面的命令固定到 v0.5.0。切换固定版本时先移除当前插件和对应市场，再按目标标签安装。卸载 Claude 聊天扩展请在 **Extensions** 中操作，Antigravity 原生安装使用 `agy plugin uninstall orchledger`。
+1. 停止旧的写入者，保留项目的 `.orch/`。通过市场安装的旧版请先在原客户端停用并卸载，保留数据，移除不用的旧市场。上面的命令固定到 v0.6.0。切换固定版本时先移除当前插件和对应市场，再按目标标签安装。卸载 Claude 聊天扩展请在 **Extensions** 中操作，Antigravity 原生安装使用 `agy plugin uninstall orchledger`。
 2. 通过脚本安装的旧版，先运行 `python3 scripts/install.py install --host antigravity --migrate --dry-run`。将宿主换成实际名称，完整版补上 `--bundle full`。确认旧目录和目标正确后去掉 `--dry-run`。仅支持相邻的旧版独立目录，目标必须不存在。自定义目录、旧版 `--host all` 和冲突目录须分开处理，避免移动用户全局配置。
 3. 同名脚本安装可重复运行安装命令更新。卸载用 `python3 scripts/install.py uninstall --host antigravity`，自定义路径沿用原来的 `--dest`。移除手工添加的配置项。安装器将旧文件移动到输出中的 `backup`。回退时停止客户端，移开新目录，把备份移回原路径，恢复相应配置。
 4. 在原项目核对 `version`、`status --brief` 和 `audit-tests`，确认任务、计划和执行编号一致，再继续工作。没有冻结计划的旧任务请先重新规划。旧版验收与恢复见 [0.4.0](docs/release-0.4.0.zh-CN.md) 和 [0.3.0](docs/release-0.3.0.zh-CN.md)。
@@ -145,5 +172,5 @@ python3 "$ORCHCTL" close --status COMPLETED --reason "已验证通过"
 
 - 仅在需要额外模型调用时使用 `role`。它会消耗 Codex 模型额度。默认只读，规划和评审复用同一条会话，执行使用另一条。切换阶段本身不调用模型。`close` 保留日常会话。只发送获准的计划和文件。[会话复用、受限写入、压缩与用量](docs/roles.zh-CN.md)
 - 钩子检查客户端交给它的操作。Shell 命令识别有局限，系统权限和隔离仍由宿主负责。没有活动任务时沿用客户端权限。结项时由控制器检查冻结计划、锁定测试和验证证据。
-- 查不到工具时，先检查客户端能否运行 Python、是否选择了正确的本地主机、有无同名旧插件，再新建会话。找不到进度时检查项目绝对路径。能查进度却没拦截写入时检查钩子授权和任务阶段。
-- 源码目录可运行 `python3 scripts/install.py doctor`。这会检查运行环境和模拟事件。还应在真实客户端检查安装是否生效。详见[开发计划](docs/plan-0.5.0.zh-CN.md)和[复测命令](docs/release-0.5.0.zh-CN.md)。
+- 查不到工具时，先检查是否选择了正确的本地主机、有无同名旧插件。源码安装还要检查客户端能否运行 Python，再新建会话。找不到进度时检查项目绝对路径。能查进度却没拦截写入时检查钩子授权和任务阶段。
+- 源码目录可运行 `python3 scripts/install.py doctor`。这会检查运行环境和模拟事件。还应在真实客户端检查安装是否生效。详见[开发计划](docs/plan-0.6.0.zh-CN.md)和[复测命令](docs/release-0.6.0.zh-CN.md)。

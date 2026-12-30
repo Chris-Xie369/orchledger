@@ -6,6 +6,13 @@ All notable changes to OrchLedger are documented in this file.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-30
+
+- Added a bilingual desktop installer with a bundled runtime, isolated trials, installation checks, updates and removal for local coding clients.
+- Added platform-specific Claude Desktop chat extensions for Apple silicon and Windows x64. The original Python packages remain available for developers.
+- Added safeguards for changed files, default-profile backups, rollback tests, native build checks and active task upgrades from 0.4.0 and 0.5.0.
+- Desktop downloads are a preview. Publisher signing, store listing and signed-in client acceptance remain open. See the [test record](docs/release-0.6.0.zh-CN.md).
+
 ## [0.5.0] - 2026-12-30
 
 - Use `orchledger` for plugin IDs, the Python project and new installation directories. Both project marketplaces are named `orchledger-marketplace`. Keep `orchctl`, existing tool names and each project's `.orch/` records.

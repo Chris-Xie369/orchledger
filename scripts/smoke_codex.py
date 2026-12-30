@@ -104,16 +104,21 @@ def probe(temp: Path, server: ThreadingHTTPServer, marketplace: bool = False) ->
     if not binary:
         raise RuntimeError("Install Codex CLI before running this smoke test.")
     run("git", "init")
+    native = marketplace and os.environ.get("ORCHLEDGER_TEST_PAYLOAD")
+    engine = "orchctl.exe" if os.name == "nt" else "orchctl"
     plugin_id = "orchledger@orchledger-marketplace"
     if marketplace:
         dest.mkdir()
         # Keep the local marketplace enabled without the remote plugin catalog.
         (dest / "config.toml").write_text("[features]\nhooks = true\nremote_plugin = false\n", encoding="utf-8")
         source = temp / "local marketplace"
-        for item in (".agents/plugins", "adapters/codex", "skills", "core", "schemas"):
-            shutil.copytree(ROOT / item, source / item, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-        for item in ("plugin.json", "mcp.json"):
-            shutil.copyfile(ROOT / item, source / item)
+        if native:
+            shutil.copytree(native, source)
+        else:
+            for item in (".agents/plugins", "adapters/codex", "skills", "core", "schemas"):
+                shutil.copytree(ROOT / item, source / item, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+            for item in ("plugin.json", "mcp.json"):
+                shutil.copyfile(ROOT / item, source / item)
         run(binary, "plugin", "marketplace", "add", source)
         added = json.loads(run(binary, "plugin", "add", plugin_id, "--json").stdout)
         bundle = Path(added["installedPath"]).resolve()
@@ -124,6 +129,8 @@ def probe(temp: Path, server: ThreadingHTTPServer, marketplace: bool = False) ->
             return {p.relative_to(directory): p.read_bytes() for p in directory.rglob("*")
                     if p.is_file() and "__pycache__" not in p.parts}
         assert contents(bundle) == contents(source)
+        if native:
+            assert json.loads(run(bundle / engine, "version").stdout)["version"] == added["version"]
         with patch.dict(os.environ, env, clear=True), connect(project, 40) as client:
             skills = client.call("skills/list", cwds=[str(project)])["data"][0]["skills"]
             assert {s["name"] for s in skills if s["enabled"] and bundle in Path(s["path"]).parents} == {
@@ -138,7 +145,8 @@ def probe(temp: Path, server: ThreadingHTTPServer, marketplace: bool = False) ->
         bundle, hook_file = dest, dest / "hooks.json"
 
     def ctl(*cmd):
-        return json.loads(run(sys.executable, bundle / "core/orchctl.py", *cmd).stdout)
+        control = [bundle / engine] if native else [sys.executable, bundle / "core/orchctl.py"]
+        return json.loads(run(*control, *cmd).stdout)
 
     (project / "check.py").write_text(
         "from pathlib import Path\n"
@@ -198,6 +206,8 @@ stream_max_retries = 0
                     # the suffix. Compare the entire command in native form.
                     h = dict(h, command=h["command"].replace("/", os.sep))
                 assert h["pluginId"] == plugin_id
+            if native:
+                python, path = f'"{bundle / engine}"', "guard"
             command = f"{python} {path} --host codex --event {event}"
             if event in ("PreToolUse", "PostToolUse"):
                 command += " --fail-closed-exit"
