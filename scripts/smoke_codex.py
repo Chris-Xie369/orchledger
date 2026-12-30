@@ -208,6 +208,8 @@ stream_max_retries = 0
                 assert h["pluginId"] == plugin_id
             if native:
                 python, path = f'"{bundle / engine}"', "guard"
+                if os.name == "nt":
+                    python = "& " + python
             command = f"{python} {path} --host codex --event {event}"
             if event in ("PreToolUse", "PostToolUse"):
                 command += " --fail-closed-exit"

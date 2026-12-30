@@ -77,7 +77,10 @@ def payload(dst, engine):
         ("claude-code", "${CLAUDE_PLUGIN_ROOT}", "adapters/claude-code/hooks/hooks.json"),
     ):
         command = root + "/" + BIN
-        write(dst / hooks, dump_json(hooks_for(host, "guard", '"' + command + '"')))
+        # Windows Codex runs hooks in PowerShell. A quoted path alone is a
+        # string expression, so invoke it with the call operator.
+        invoke = '& ' if WINDOWS and host == "codex" else ''
+        write(dst / hooks, dump_json(hooks_for(host, "guard", invoke + '"' + command + '"')))
         path = "mcp.json" if host == "codex" else ".claude-plugin/plugin.json"
         manifest = json.loads((ROOT / path).read_bytes())
         manifest["mcpServers"]["orchledger"].update(command=command, args=["mcp"])
