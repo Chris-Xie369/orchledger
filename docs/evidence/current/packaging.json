@@ -1,0 +1,76 @@
+{
+  "source": "packaging-25.0",
+  "source_sha256": "d443872c98d677bf60f6a1f2f8c1cb748e8fe762d2bf9d3148b5599295b0fc4f",
+  "phase": "COMPLETED",
+  "steps": [
+    {
+      "step": 1,
+      "red": "2 failed, 5 deselected in 0.02s",
+      "result": "2 passed, 5 deselected in 0.01s",
+      "premature_close_blocked": true,
+      "execution_id": "1a6f16d907d4413aab7f16e9bbbeff7d",
+      "plan_sha256": "54d510d1746e3363d849e4b7344220352bcda75d750bdc656cfe3baa5b6009b3",
+      "evidence_id": "5f4edec929dc425b887e32b6f285b6fb",
+      "adhoc": true
+    },
+    {
+      "step": 2,
+      "red": "2 failed, 1 passed, 4 deselected in 0.02s",
+      "result": "5 passed, 2 deselected in 0.01s",
+      "premature_close_blocked": true,
+      "execution_id": "0d12f485661545be958df8faeb3440c3",
+      "plan_sha256": "ebad0a40a76bb599292ee203f012308ccf686c8adc4104bb42c0855711fd4ea2",
+      "evidence_id": "ce1b191eda5a47cb9e2bad6e91717138",
+      "adhoc": true
+    },
+    {
+      "step": 3,
+      "red": "1 failed, 1 passed, 5 deselected in 0.02s",
+      "result": "26954 passed, 1 skipped, 6 warnings in 4.90s",
+      "premature_close_blocked": true,
+      "execution_id": "a0cd433de85c496099c48cc55364cc17",
+      "plan_sha256": "fab6a8b9cceafc50a96bafb7f400da44c44fb526e7e599840a5fb85b0c8d6199",
+      "evidence_id": "99ffae976e4649ccb0fd3b135d3ec924",
+      "adhoc": false
+    }
+  ],
+  "test_method": "fixed local edits and installed controllers",
+  "model_calls": 0,
+  "refused": [
+    "test_comment",
+    "assertion_removed",
+    "plan_drift",
+    "stale_source"
+  ],
+  "history_matches": true,
+  "contract_sha256": "e67ccf97aae502dcde989027fc4198273f9fc45b8e376352344fda314688aed0",
+  "driver_sha256": "89997632879945bbd86650511e386ea541a546197c83f79cf5e94d2d63b91b17",
+  "core_sha256": {
+    "__init__.py": "4ac85a74842974cf044755331c858f2dc2729c9b00fbf936fb116f86253d011a",
+    "board.py": "031e9642d19ed29cb383518204b64e5a1446b2b237d59065e6102b0e20e2cb11",
+    "codex_rpc.py": "d9438f50ea7bb28e1eab45bf4298323bf0f67a1e0f96e7428f0932230ee18ea1",
+    "config.py": "09db98743e44c3de26b5c54d72cb139a6f3432a8dc3c99f5d37a06e996cbbfbd",
+    "config_ui.py": "cbb229d1046b5e3e11c0dac9e622b166621fd4194f00c1f4477d65fa7f33982d",
+    "evidence.py": "2bff33e3419c4169e50f2c8ab8037c2d4287e2c256a301741d52c05ae6806e4f",
+    "guard.py": "c185716e2625e595a25b2f32ec1c1fbfff4f4d6d3bd9fe8dc2ac8d56afa0df12",
+    "ledger.py": "6cda32f76b128381098e8c2cd39236dc062f9a6968fc0e4d049eb5e322c4abc7",
+    "manifests.py": "905d70512aa208510a053cd355eb616eed7d1835e69384a9dc275857a602275a",
+    "mcp_bridge.py": "69ee036b4be2d0bc303e5a42980f69561b92e208d8bc29c2758f9a3cb93d386d",
+    "orchctl.py": "5444c5fef6d5d329cec60cc2abed851694562a457e5206b022971895bcfbc910",
+    "plan.py": "624a738704c8c8b8f581282079e6534fe7f15c829cad5556bc75a7368ff44263",
+    "role_context.py": "afb9bda427776e1d6171dbfebd3405585e221cc91d596e2d2c72e3df73c08984",
+    "role_delta.py": "b0444e082928da7608d03b7a4635340c265b499d950028738fda267a2c90ddda",
+    "role_edit.py": "15a99f165576aaf2905fb07897c0d5575951463752571eed6494aa2243acbdb9",
+    "role_focus.py": "6c5106910485e9286a1501d21b08e2744efff71bfcb7713bbff1ed0c9dcf4afb",
+    "role_imports.py": "f24767534ccb1be90277d7e5fc26372d5a6d43faf7e7351e7ebf0dfee56bcb33",
+    "role_memory.py": "032cea235917ac68d7ef91c52a60fcd429b4b82e48ef2921d690d7253df1021b",
+    "role_notes.py": "e9be749f6374b34b739ba9bece3ab162be402ed39bea54680766af3b0c0446f7",
+    "role_policy.py": "56d7c0cff6c70225d25b94363e59bd187b019d4ba4c4b757dd30670e4c56b475",
+    "roles.py": "5ec37e31a1078e3d5780264a8388ec592e09fa11da220e6f23b8d775fc7f1f72",
+    "router.py": "9abcfbb321ff76a47f27361e8c99553188246893400ce1e782b146eef8ca2c45",
+    "shellparse.py": "4d0b35ab78ad17374a17b0585a9586f39d978f6dab76ba3ed9456ec25832c0dc",
+    "teamwork.py": "dd20faa9fc528d14f8d75426391fcab2f94045adf7d165f0eff3a4a962b57506",
+    "usage.py": "89910b2770ce2551aefffde41d391c5665aa2391a19f2114b2d8ef2c44067c7c",
+    "worktree.py": "17d138e67948973790b87982db8d2e4cf248165a601c967423b3a2352b10cab7"
+  }
+}

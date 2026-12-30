@@ -6,6 +6,8 @@ All notable changes to OrchLedger are documented in this file.
 
 ## [Unreleased]
 
+- Fixed missed handoffs and negated milestone requests in the optional local router. Updated the configuration and two-worker examples.
+
 ## [0.7.0] - 2026-12-30
 
 - Install five standalone skills through native plugin managers. Removed the desktop installer, bundled runtimes and chat extension.

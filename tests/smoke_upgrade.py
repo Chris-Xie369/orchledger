@@ -19,7 +19,7 @@ RELEASES = {
 }
 
 
-def probe(root, version):
+def probe(root, version, keep_change):
     ref = RELEASES[version]
     modern = version != "0.4.0"
     name = "orchledger" if modern else "orch-suite"
@@ -77,18 +77,29 @@ def probe(root, version):
     check.receive(project, "claude-code", after)
     check.reject_change(project, "src.py", "stale:")
     check.reject_change(project, "plan.json", "Frozen plan changed")
+    expected_id = verified["evidence"]["evidence_id"]
+    assert after["latest_verification"]["evidence_id"] == expected_id
+    if keep_change:
+        (project / "src.py").write_text("value = 40 + 2\n", encoding="utf-8")
+        assert "stale:" in call(project, "claude-code", "close", code=1)["message"]
+        fresh = call(project, "claude-code", "verify", "--", *TEST, "tests")
+        assert fresh["ok"] and fresh["audit"]["ok"] and fresh["evidence"]["passed"]
+        assert fresh["evidence"]["evidence_id"] != verified["evidence"]["evidence_id"]
+        assert fresh["evidence"]["execution_id"] == before["execution_id"]
+        expected_id = fresh["evidence"]["evidence_id"]
     assert call(project, "claude-code", "close", "--brief")["phase"] == "COMPLETED"
     history = call(project, "plugins/orchledger", "status", "--run-id", run["run_id"])
-    assert history["latest_verification"]["evidence_id"] == verified["evidence"]["evidence_id"]
+    assert history["latest_verification"]["evidence_id"] == expected_id
     call(project, "plugins/orchledger", "config", "set", "--scope", "project", "--planner-effort", "medium")
     if not modern:
         assert (project / ".orch-suite.json").read_bytes() == original
     assert "trial-model" in (project / ".orchledger.json").read_text(encoding="utf-8")
     print(f"PASS: upgraded the v{version} installation and preserved a live run, evidence, settings and local edits.")
-    print("PASS: the current version refused drift, then closed the original run in a different installation.")
+    print("PASS: original run closed with", "fresh evidence" if keep_change else "the original evidence after restoration")
 
 
 if __name__ == "__main__":
     for version in RELEASES:
-        with tempfile.TemporaryDirectory(prefix="orchledger-upgrade-") as tmp:
-            probe(Path(tmp).resolve(), version)
+        for keep_change in (False, True):
+            with tempfile.TemporaryDirectory(prefix="orchledger-upgrade-") as tmp:
+                probe(Path(tmp).resolve(), version, keep_change)

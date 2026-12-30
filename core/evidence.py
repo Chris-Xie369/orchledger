@@ -353,68 +353,73 @@ def _walk_fingerprint_inputs(path: Path, excluded: Set[str]) -> Iterator[Path]:
 def _fingerprint_inputs(workspace: Path, patterns: List[str], required: bool) -> Set[str]:
     selected: Set[str] = set()
     for pattern in patterns:
-        matches: Set[str] = set()
-        # Skip incidental caches, but honor a cache or environment named by the plan.
-        excluded = (_GENERATED_DIRS - set(Path(pattern).parts)) | {".git", ".orch"}
-        expanded_targets: Set[Path] = set()
-
-        def resolve_input(candidate: Path) -> Path:
-            relative = candidate.relative_to(workspace)
-            try:
-                resolved = candidate.resolve()
-            except RuntimeError as exc:
-                raise ValueError("Unresolvable verification input: " + relative.as_posix()) from exc
-            if not resolved.is_relative_to(workspace):
-                raise ValueError("Verification input leaves the worktree: " + relative.as_posix())
-            if {".git", ".orch"}.intersection(resolved.relative_to(workspace).parts):
-                raise ValueError("Verification input points to internal metadata: " + relative.as_posix())
-            return resolved
-
-        def collect(candidate: Path) -> None:
-            resolved = resolve_input(candidate)
-            if not resolved.exists():
-                return
-            matches.add(candidate.relative_to(workspace).as_posix())
-            if candidate.is_symlink() and resolved not in expanded_targets:
-                expanded_targets.add(resolved)
-                for child in _walk_fingerprint_inputs(resolved, excluded):
-                    collect(child)
-
-        def write_matches(alias: Path, ancestors: Set[Path]) -> Iterator[Path]:
-            # Match against the plan's spelling, even when an intermediate directory
-            # is a link. Each alias needs its own matches, but cycles must stop.
-            target = resolve_input(alias)
-            if target in ancestors:
-                return
-            for item in _walk_fingerprint_inputs(target, excluded):
-                candidate = alias / item.relative_to(target)
-                if plan.matches_path(candidate.relative_to(workspace).as_posix(), [pattern]):
-                    yield candidate
-                elif item.is_symlink() and item.is_dir():
-                    yield from write_matches(candidate, ancestors | {target})
-
-        candidates: Iterator[Path]
-        if required:
-            candidates = (
-                child for path in workspace.glob(pattern)
-                if not excluded.intersection(path.relative_to(workspace).parts)
-                for child in _walk_fingerprint_inputs(path, excluded)
-            )
-        else:
-            prefix = []
-            for part in Path(pattern).parts:
-                if any(symbol in part for symbol in "*?["):
-                    break
-                prefix.append(part)
-            start = workspace.joinpath(*prefix)
-            candidates = write_matches(start, set())
-        for candidate in candidates:
-            if not excluded.intersection(candidate.relative_to(workspace).parts):
-                collect(candidate)
-        if required and not matches:
-            raise ValueError("Missing required verification input: " + pattern)
-        selected.update(matches)
+        selected.update(_fingerprint_pattern(workspace, pattern, required))
     return selected
+
+
+def _fingerprint_pattern(workspace: Path, pattern: str, required: bool) -> Set[str]:
+    """Resolve one pattern with its own cache exclusions and visited links."""
+    matches: Set[str] = set()
+    # Skip incidental caches, but honor a cache or environment named by the plan.
+    excluded = (_GENERATED_DIRS - set(Path(pattern).parts)) | {".git", ".orch"}
+    expanded_targets: Set[Path] = set()
+
+    def resolve_input(candidate: Path) -> Path:
+        relative = candidate.relative_to(workspace)
+        try:
+            resolved = candidate.resolve()
+        except RuntimeError as exc:
+            raise ValueError("Unresolvable verification input: " + relative.as_posix()) from exc
+        if not resolved.is_relative_to(workspace):
+            raise ValueError("Verification input leaves the worktree: " + relative.as_posix())
+        if {".git", ".orch"}.intersection(resolved.relative_to(workspace).parts):
+            raise ValueError("Verification input points to internal metadata: " + relative.as_posix())
+        return resolved
+
+    def collect(candidate: Path) -> None:
+        resolved = resolve_input(candidate)
+        if not resolved.exists():
+            return
+        matches.add(candidate.relative_to(workspace).as_posix())
+        if candidate.is_symlink() and resolved not in expanded_targets:
+            expanded_targets.add(resolved)
+            for child in _walk_fingerprint_inputs(resolved, excluded):
+                collect(child)
+
+    def write_matches(alias: Path, ancestors: Set[Path]) -> Iterator[Path]:
+        # Match against the plan's spelling, even when an intermediate directory
+        # is a link. Each alias needs its own matches, but cycles must stop.
+        target = resolve_input(alias)
+        if target in ancestors:
+            return
+        for item in _walk_fingerprint_inputs(target, excluded):
+            candidate = alias / item.relative_to(target)
+            if plan.matches_path(candidate.relative_to(workspace).as_posix(), [pattern]):
+                yield candidate
+            elif item.is_symlink() and item.is_dir():
+                yield from write_matches(candidate, ancestors | {target})
+
+    candidates: Iterator[Path]
+    if required:
+        candidates = (
+            child for path in workspace.glob(pattern)
+            if not excluded.intersection(path.relative_to(workspace).parts)
+            for child in _walk_fingerprint_inputs(path, excluded)
+        )
+    else:
+        prefix = []
+        for part in Path(pattern).parts:
+            if any(symbol in part for symbol in "*?["):
+                break
+            prefix.append(part)
+        start = workspace.joinpath(*prefix)
+        candidates = write_matches(start, set())
+    for candidate in candidates:
+        if not excluded.intersection(candidate.relative_to(workspace).parts):
+            collect(candidate)
+    if required and not matches:
+        raise ValueError("Missing required verification input: " + pattern)
+    return matches
 
 
 def workspace_fingerprint(

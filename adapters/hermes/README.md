@@ -1,4 +1,6 @@
-# OrchLedger for Hermes Agent
+# Optional local integration for Hermes Agent
+
+For the five standalone skills, see the [installation guide](https://github.com/Chris-Xie369/orchledger/blob/main/docs/guide.md#other-clients). Use one edition per client.
 
 Run from the source checkout with Python 3.9+ and Git on PATH.
 

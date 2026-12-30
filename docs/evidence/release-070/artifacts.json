@@ -1,0 +1,51 @@
+{
+  "assets": [
+    {
+      "digest": "sha256:8cad4461e49dda18e71d9169236ecc7307799fb5fcddd1a8cad9b8b8bdfc6b20",
+      "name": "OrchLedger-0.7.0-antigravity-full.zip",
+      "size": 149492
+    },
+    {
+      "digest": "sha256:751b950e323115e4c65917b0a64076977367157063ce959d430dd46c2ec8d6cc",
+      "name": "OrchLedger-0.7.0-antigravity-ledger.zip",
+      "size": 120279
+    },
+    {
+      "digest": "sha256:e1b67b5edcc02fd17ab717bcd1cc70f154c5a43e6a8da30d8b712823276c2fc5",
+      "name": "OrchLedger-0.7.0-antigravity.zip",
+      "size": 10793
+    },
+    {
+      "digest": "sha256:08bd3896b00c71ebd6997d9f262cb976d930f1c2ea7aafc0baa46a99b688be72",
+      "name": "OrchLedger-0.7.0-local.zip",
+      "size": 153851
+    },
+    {
+      "digest": "sha256:f0023ec38fec205ec2a10c7464c46a7442a299deb45b04a2ee368ebc604f401b",
+      "name": "OrchLedger-0.7.0-plugin.zip",
+      "size": 11013
+    },
+    {
+      "digest": "sha256:7dca3e013e53783117d6c5a7c10ef260def6d84e7eb947924ca7f0e8618e3c92",
+      "name": "OrchLedger-0.7.0-skills.zip",
+      "size": 8816
+    },
+    {
+      "digest": "sha256:1a5c1e05122fda933319ebab890c450dd5fe95ffd9684d62fc4a7ca52a5df3d0",
+      "name": "OrchLedger-0.7.0-source.zip",
+      "size": 1280100
+    },
+    {
+      "digest": "sha256:7f933b4f659a16bc4642d50ab9139d2cc181025453e6ddd3e96e950a0cdad903",
+      "name": "SHA256SUMS",
+      "size": 684
+    }
+  ],
+  "tag_name": "v0.7.0",
+  "commit": "66e6043dc5e939ba4cab16074c6acd7278a9cef1",
+  "url": "https://github.com/Chris-Xie369/orchledger/releases/tag/v0.7.0",
+  "ci": {
+    "pull_request": 52776013696,
+    "main": 52777922819
+  }
+}

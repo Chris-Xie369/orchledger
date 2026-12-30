@@ -6,6 +6,13 @@ from core.router import classify_intent
 
 @pytest.mark.parametrize("prompt, target, signals", [
     ("接着上次登录功能继续，之前有个偶发错误", "orch-loop", ["resume"]),
+    ("继续上个任务", "orch-loop", ["resume"]),
+    ("继续分析上次的死锁", "orch-loop", ["resume"]),
+    ("不要验收里程碑，只接手这个任务", "orch-loop", ["resume"]),
+    ("先不要验收里程碑，只验收这个任务", "orch-loop", ["acceptance"]),
+    ("Do not review the milestone, resume the task", "orch-loop", ["resume"]),
+    ("Do not review the milestone. Resume the task.", "orch-loop", ["resume"]),
+    ("请接手这个里程碑，暂不验收", "orch-teamwork", ["resume"]),
     ("请继续昨天的开发", "orch-loop", ["resume"]),
     ("接手这个项目，先看看状态", "orch-loop", ["resume"]),
     ("验收这个里程碑，先看看状态", "orch-teamwork", ["acceptance"]),
@@ -37,6 +44,9 @@ def test_incidental_language(prompt):
 
 
 @pytest.mark.parametrize("prompt, target", [
+    ("不需要验收这个任务", "direct"), ("先不要验收里程碑", "direct"),
+    ("Do not resume the task about a deadlock", "direct"),
+    ("不要继续排查偶发错误", "direct"), ("暂不接手，先解释一下接口", "direct"),
     ("这个改动需要做计划吗", "direct"), ("Which workflow should I choose?", "direct"),
     ("找出偶发失败原因", "orch-boost"), ("Investigate a flaky test", "orch-boost"),
     ("前后端可以一起做吗", "orch-swarm"), ("Split across parallel workers", "orch-swarm"),

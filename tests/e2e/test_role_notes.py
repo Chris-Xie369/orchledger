@@ -5,7 +5,7 @@ import json
 import pytest
 
 from core import codex_rpc
-from test_role_cli import READ, WRITE, client, scoped
+from test_role_cli import READ, WRITE
 from test_role_auto_memory import facts, messages
 from test_role_delta_cli import OLD, NEW, OPTS, message
 
@@ -108,7 +108,7 @@ def test_never_override_a_pinned_decision_or_stage_a_notes_file(scoped):
 
 
 def test_changed_notes_during_write_are_rejected_and_charged(scoped, monkeypatch):
-    cli, calls, run, target = scoped
+    cli, _, run, target = scoped
     flags = write_notes(cli, run)
     original = codex_rpc.Codex.turn
 

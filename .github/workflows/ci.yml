@@ -90,7 +90,7 @@ jobs:
           python tests/smoke_market.py --upgrade-from 3aa08bd31c52e1edaac3ac89bf68d33cc27c8f6c
           python tests/smoke_market.py --upgrade-from 73c26c9019df8347ad14b5db010eb12575e2dc83
           python tests/smoke_upgrade.py
-          python scripts/build_release.py "$RUNNER_TEMP/products" --check-handoff-core docs/evidence/release-070
+          python scripts/build_release.py "$RUNNER_TEMP/products" --check-handoff-core docs/evidence/current
           python tests/smoke_packages.py "$RUNNER_TEMP/products"
           python -m pip install mcp==2.3.0
           python tests/smoke_mcp_sdk.py "$RUNNER_TEMP/products/"*-local.zip

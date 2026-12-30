@@ -19,7 +19,7 @@ Never tell the user to manually edit config files. Execute via `orchctl.py confi
      - **Q3 (`Executor模型`)**: `Keep current (<cur>)` + the **exact same `discovered_models` list** + `inherit` *(Other = any custom model ID)*.
      - **Q4 (`Executor强度`)**: `Keep current (<cur>)` + options from `supported_efforts` for the active host/models (if `supports_effort` is `false` or only `["inherit"]`, show `inherit` / explain effort is host-managed).
   4. Immediately run `python3 "$ORCHCTL" config set --scope <scope> ...` once after Submit and print the updated effective config table.
-  - *Tip*: For instant zero-LLM terminal setup, users can run `orch-config` or `python3 "$ORCHCTL" config ui`.
+  - *Tip*: To configure the controller without a model call, run `python3 "$ORCHCTL" config ui`.
 - `/orchledger:orchestrator config set ...` or natural-language requests (e.g. "remember my global planner as <model>:high and executor as <model>:medium") → parse flags (`--scope global|project`, default `global`, optional `--mode orch-loop`, `--planner <model[:effort]>`, `--executor <model[:effort]>`, `--planner-effort`, `--executor-effort`) and run `python3 "$ORCHCTL" config set ...`.
 - `/orchledger:orchestrator config reset [--global|--project|--all]` → run `python3 "$ORCHCTL" config reset --scope <scope>`.
 

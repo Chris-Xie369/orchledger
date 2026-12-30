@@ -542,7 +542,6 @@ def evaluate_policy(norm_event: Dict[str, Any]) -> GuardDecision:
     cb = state["circuit_breaker"]
     ws_root = Path(state["workspace_root"]).resolve()
     locked_tests = list(state.get("locked_tests") or [])
-    allowed_write_paths = list(state.get("allowed_write_paths") or [])
     integrity_mode = str(state.get("integrity_mode") or "development")
     neg_constraints = list(state.get("negative_constraints") or [])
 
