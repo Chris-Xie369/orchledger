@@ -75,6 +75,7 @@ STDLIB_ALLOWLIST: Set[str] = set(getattr(sys, "stdlib_module_names", ())) | {
     "sys",
     "tempfile",
     "textwrap",
+    "queue",
     "threading",
     "time",
     "traceback",
